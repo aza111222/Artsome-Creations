@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="web_dashboard" name="shell-type"/>
+<title>Sales Dashboard — FrameCraft</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              bg: '#0e1420',
+              cardFrom: '#1b2436',
+              cardTo: '#151c2a',
+              mint: '#34d399',
+              purple: '#a78bfa',
+              amber: '#f59e0b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #0e1420;
+        color: #e2e8f0;
+        font-family: 'Outfit', sans-serif;
+      }
+      ::-webkit-scrollbar {
+        display: none;
+      }
+    }
+    .action-stacked-card {
+      box-shadow: 0 7px 0 -3px #151c2a, 0 14px 0 -6px #121a27;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body class="bg-[#0e1420] text-slate-200 min-h-screen antialiased flex">
+<!-- Full Height Sidebar -->
+<aside class="fixed left-0 top-0 h-full w-72 bg-[#0b0f1a] border-r border-white/[0.06] z-50 flex flex-col justify-between py-6 px-4">
+<div class="flex flex-col gap-8">
+<!-- Workspace Brand -->
+<div class="flex items-center gap-3 px-2">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1b2436] to-[#151c2a] border border-white/[0.08] flex items-center justify-center shadow-inner">
+<span class="material-symbols-outlined text-[#34d399] text-[24px]">animation</span>
+</div>
+<div class="flex flex-col">
+<span class="font-semibold text-white text-base tracking-tight leading-tight">FrameCraft</span>
+<span class="text-xs text-slate-400">Sales Lead Workspace</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-1.5"><a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#1b2436] border border-white/[0.08] text-white font-medium text-sm transition-all group shadow-sm" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-[#34d399] text-[20px]">grid_view</span><span>Dashboard</span></div><span class="w-2 h-2 rounded-full bg-[#34d399]"></span></a><a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#161f30] transition-colors font-medium text-sm group" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-slate-400 group-hover:text-slate-200 text-[20px]">description</span><span>Briefs</span></div></a><a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#161f30] transition-colors font-medium text-sm group" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-slate-400 group-hover:text-slate-200 text-[20px]">groups</span><span>Clients</span></div></a><a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#161f30] transition-colors font-medium text-sm group" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-slate-400 group-hover:text-slate-200 text-[20px]">forum</span><span>Client Chats</span></div><span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#34d399]/15 text-[#34d399] text-xs font-semibold">4</span></a><a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#161f30] transition-colors font-medium text-sm group" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-slate-400 group-hover:text-slate-200 text-[20px]">account_balance_wallet</span><span>Advances</span></div></a><a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#161f30] transition-colors font-medium text-sm group" href="#"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-slate-400 group-hover:text-slate-200 text-[20px]">outgoing_mail</span><span>Follow-ups</span></div></a></nav>
+</div>
+<!-- Bottom Studio Status Box -->
+<div class="px-2 pt-4">
+<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#141b29] border border-white/[0.08]">
+<span class="w-2.5 h-2.5 rounded-full bg-[#34d399] animate-pulse"></span>
+<div class="flex flex-col">
+<span class="text-xs font-medium text-white">Studio Connection</span>
+<span class="text-xs text-slate-400">Active</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="pl-72 flex flex-col min-h-screen flex-1 w-full">
+<!-- Top Bar -->
+<header class="fixed top-0 left-72 right-0 h-16 bg-[#0e1420] border-b border-white/[0.06] z-40 flex items-center justify-between px-8">
+<div class="flex items-center gap-2 text-sm"><span class="text-slate-400">Sales Lead</span><span class="text-slate-600">/</span><span class="text-white font-medium">Dashboard</span></div>
+<div class="flex items-center gap-5">
+<!-- Notification Bell -->
+<button aria-label="Notifications" class="relative p-2 text-slate-400 hover:text-white transition-colors rounded-full hover:bg-white/[0.05] focus:outline-none">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-[#34d399] rounded-full ring-2 ring-[#0e1420]"></span>
+</button>
+<!-- User Profile Pill -->
+<div class="flex items-center gap-2.5 py-1.5 pl-2 pr-3.5 rounded-full bg-[#1b2436] border border-white/[0.08] shadow-sm"><div class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#a78bfa] to-[#7c3aed] flex items-center justify-center text-slate-950 font-bold text-xs">MC</div><div class="flex flex-col pr-0.5"><span class="text-xs font-medium text-white leading-tight">Mika Chen</span><span class="text-xs text-slate-400 leading-tight">Sales Lead</span></div></div>
+</div>
+</header>
+<!-- Main Content Container (24px gaps between sections) -->
+<main class="w-full pt-20 pb-12 px-8 flex-1">
+<div class="flex flex-col gap-6 max-w-7xl mx-auto">
+<!-- Page Header -->
+<div class="flex items-center justify-between gap-4 pt-1"><div class="flex flex-col gap-1"><h1 class="text-2xl font-bold text-white tracking-tight">Sales Lead Dashboard</h1><p class="text-sm text-slate-400">Finalize briefs, collect advances, and keep every client in the loop.</p></div></div>
+<!-- ROW 1 — Four Stat Cards (1 row, 4 equal columns) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-2"><div class="rounded-2xl bg-[#141b29]/70 hover:bg-[#141b29] border border-white/[0.06] px-5 py-4 flex flex-col justify-between transition-all duration-200"><div class="text-xs font-medium text-slate-400">New Briefs</div><div class="text-3xl font-semibold text-white tracking-tight my-1.5">1</div><div class="text-xs text-slate-500">from salespeople</div></div><div class="rounded-2xl bg-[#141b29]/70 hover:bg-[#141b29] border border-white/[0.06] px-5 py-4 flex flex-col justify-between transition-all duration-200"><div class="text-xs font-medium text-slate-400">Ready for PM</div><div class="text-3xl font-semibold text-white tracking-tight my-1.5">1</div><div class="text-xs text-slate-500">advance confirmed</div></div><div class="rounded-2xl bg-[#141b29]/70 hover:bg-[#141b29] border border-white/[0.06] px-5 py-4 flex flex-col justify-between transition-all duration-200"><div class="text-xs font-medium text-slate-400">Ready to Deliver</div><div class="text-3xl font-semibold text-white tracking-tight my-1.5">1</div><div class="text-xs text-slate-500">completed step for client</div></div><div class="rounded-2xl bg-[#141b29]/70 hover:bg-[#141b29] border border-white/[0.06] px-5 py-4 flex flex-col justify-between transition-all duration-200"><div class="text-xs font-medium text-slate-400">Advance Pending</div><div class="text-3xl font-semibold text-white tracking-tight my-1.5">$1,700</div><div class="flex items-center gap-1.5 text-xs text-[#f59e0b] font-medium"><span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span><span>awaiting accountant</span></div></div></div>
+<!-- ROW 2 — "Needs your action" -->
+<div class="flex flex-col gap-3">
+<!-- 1) Section Header with Filters -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<h2 class="text-lg font-bold text-white tracking-tight leading-[1.3] whitespace-nowrap">Needs Your Action</h2>
+<div class="flex items-center gap-2 flex-wrap" id="action-filters-container"><button class="action-filter-chip h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-semibold bg-[#0e1420] border border-white/10 text-white whitespace-nowrap transition-all shadow-sm" data-category="all"><span>All</span><span class="chip-count inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-[#34d399] text-[#0e1420] text-[10px] font-bold">4</span></button><button class="action-filter-chip h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-[#94a3b8] hover:text-white whitespace-nowrap transition-all" data-category="new_briefs"><span>Briefs</span><span class="chip-count inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-white/10 text-[#94a3b8] text-[10px] font-bold">1</span></button><button class="action-filter-chip h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-[#94a3b8] hover:text-white whitespace-nowrap transition-all" data-category="advance"><span>Advance</span><span class="chip-count inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-white/10 text-[#94a3b8] text-[10px] font-bold">1</span></button><button class="action-filter-chip h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-[#94a3b8] hover:text-white whitespace-nowrap transition-all" data-category="send_to_pm"><span>PM Handoff</span><span class="chip-count inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-white/10 text-[#94a3b8] text-[10px] font-bold">1</span></button><button class="action-filter-chip h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-[#94a3b8] hover:text-white whitespace-nowrap transition-all" data-category="deliver"><span>Deliveries</span><span class="chip-count inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-white/10 text-[#94a3b8] text-[10px] font-bold">1</span></button></div>
+</div>
+<!-- Cards Row -->
+<div class="flex flex-col lg:flex-row gap-5 items-stretch"><div class="action-stacked-card relative flex-1 rounded-[20px] bg-[#121a27] border border-white/[0.07] px-6 py-5 box-border flex justify-between items-stretch gap-6" style="height: 176px; min-height: 176px; max-height: 176px; padding: 20px 24px; box-sizing: border-box;"><div class="flex flex-col justify-between h-full flex-1 min-w-0"><div class="flex items-start gap-3"><div class="w-[44px] h-[44px] rounded-full bg-purple-500/20 text-purple-300 font-semibold flex items-center justify-center text-sm flex-shrink-0" id="action-avatar">SI</div><div class="flex flex-col min-w-0"><div class="inline-flex items-center gap-2 flex-wrap"><span class="text-[18px] font-semibold text-white whitespace-nowrap leading-tight" id="action-title">Chrono Echoes</span><span class="h-[22px] px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap inline-flex items-center leading-[1.3] bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30" id="action-badge">Step Completed</span></div><span class="text-[13px] text-slate-400 mt-1 whitespace-nowrap truncate" id="action-client">Sora Interactive</span></div></div><div class="mt-auto"><p class="text-[13px] text-slate-400 leading-snug max-w-[80%]" id="action-subtitle">Sora Interactive, Milestone 2 of 7 complete</p></div></div><div class="w-[164px] flex flex-col justify-between items-end h-full flex-shrink-0"><div class="flex items-center gap-1.5 text-xs text-slate-400 select-none" id="action-pager"><span class="text-xs font-medium text-slate-400 whitespace-nowrap leading-none" id="action-pager-text">1 of 4</span><div class="flex items-center gap-0.5"><button aria-label="Previous task" class="w-5 h-5 flex items-center justify-center rounded hover:bg-white/10 text-slate-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none" disabled="" id="action-prev-btn"><span class="material-symbols-outlined text-[16px]">chevron_left</span></button><button aria-label="Next task" class="w-5 h-5 flex items-center justify-center rounded hover:bg-white/10 text-slate-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none" id="action-next-btn"><span class="material-symbols-outlined text-[16px]">chevron_right</span></button></div></div><div class="flex flex-col gap-3 w-[164px]"><button class="w-[164px] h-[38px] min-h-[38px] max-h-[38px] rounded-full bg-[#34d399] hover:bg-[#2ec58d] text-[#0e1420] font-semibold text-[13px] flex items-center justify-center transition-colors whitespace-nowrap shadow-sm" id="action-primary-btn">Deliver to Client</button><button class="w-[164px] h-[38px] min-h-[38px] max-h-[38px] rounded-full border border-white/20 hover:border-white/40 text-slate-200 font-semibold text-[13px] flex items-center justify-center transition-colors whitespace-nowrap" id="action-outline-btn">Review Step</button></div></div></div><div class="w-full lg:w-[340px] shrink-0 rounded-[20px] bg-[#121a27] border border-white/[0.07] flex flex-col justify-between mb-[14px]" style="height: 176px; min-height: 176px; max-height: 176px; padding: 20px; box-sizing: border-box;"><div class="flex items-center justify-between h-6 leading-none"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-slate-400 text-[18px]">forum</span><h3 class="text-base font-semibold text-slate-100 whitespace-nowrap">Follow-ups</h3></div><a class="text-xs font-semibold text-[#34d399] hover:underline whitespace-nowrap inline-flex items-center gap-[6px]" href="#"><span>View all</span><span class="text-[11px]">→</span></a></div><div class="flex items-center justify-between gap-3 h-[52px] border-t border-white/[0.06]"><div class="w-7 h-7 rounded-full bg-[#1b2436] border border-white/[0.08] flex items-center justify-center text-[11px] font-bold text-slate-300 shrink-0">SI</div><div class="flex-1 min-w-0 flex flex-col justify-center"><span class="text-[13.5px] font-semibold text-slate-200 whitespace-nowrap truncate leading-tight">Sora Interactive</span><span class="text-[12px] text-slate-400 whitespace-nowrap truncate leading-tight">Revision request</span></div><span class="px-2 py-0.5 rounded-full bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/30 text-[11px] font-semibold whitespace-nowrap shrink-0">2/3 used</span></div><div class="flex items-center justify-between gap-3 h-[52px] border-t border-white/[0.06]"><div class="w-7 h-7 rounded-full bg-[#1b2436] border border-white/[0.08] flex items-center justify-center text-[11px] font-bold text-slate-300 shrink-0">LG</div><div class="flex-1 min-w-0 flex flex-col justify-center"><span class="text-[13.5px] font-semibold text-slate-200 whitespace-nowrap truncate leading-tight">Lumina Games</span><span class="text-[12px] text-slate-400 whitespace-nowrap truncate leading-tight">Update due Nov 25</span></div><span class="px-2 py-0.5 rounded-full bg-[#a78bfa]/15 text-[#a78bfa] border border-[#a78bfa]/20 text-[11px] font-semibold whitespace-nowrap shrink-0">Nov 25</span></div></div></div>
+</div>
+<!-- ROW 3 — Three Equal Widget Cards / Sales Team Table -->
+<div class="flex flex-col gap-4">
+<!-- Section Switcher Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div class="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-[#0b0f1a] border border-white/[0.08]">
+<button class="px-4 py-1.5 rounded-xl bg-[#1b2436] border border-white/20 text-white text-xs font-semibold transition-all shadow-sm flex items-center gap-2" id="tab-btn-pipeline">
+<span>Project Pipeline</span>
+<span class="px-1.5 py-0.2 rounded-full bg-white/10 text-slate-300 text-[11px]" id="tab-count-pipeline">3</span>
+</button>
+<button class="px-4 py-1.5 rounded-xl border border-transparent text-slate-400 hover:text-white hover:bg-white/[0.05] text-xs font-medium transition-all flex items-center gap-2" id="tab-btn-team">
+<span>Sales Team</span>
+<span class="px-1.5 py-0.2 rounded-full bg-white/10 text-slate-400 text-[11px]" id="tab-count-team">4</span>
+</button>
+</div>
+<!-- Pipeline Header Controls -->
+<div class="flex items-center gap-1.5 flex-wrap" id="pipeline-filter-group"><div class="flex items-center gap-1.5 mr-2"><button class="pipeline-filter-btn px-3.5 py-1.5 rounded-full bg-[#1b2436] border border-white/20 text-xs font-semibold text-white shadow-sm transition-all inline-flex items-center gap-[6px]" data-filter="all"><span>All</span><span class="text-slate-400 font-normal">(3)</span></button><button class="pipeline-filter-btn px-3.5 py-1.5 rounded-full border border-transparent text-xs font-medium text-slate-400 hover:text-white hover:bg-[#161f30] transition-all inline-flex items-center gap-[6px]" data-filter="in-production"><span>In Production</span><span class="text-slate-400 font-normal">(1)</span></button><button class="pipeline-filter-btn px-3.5 py-1.5 rounded-full border border-transparent text-xs font-medium text-slate-400 hover:text-white hover:bg-[#161f30] transition-all inline-flex items-center gap-[6px]" data-filter="advance-stage"><span>Advance Stage</span><span class="text-slate-400 font-normal">(1)</span></button><button class="pipeline-filter-btn px-3.5 py-1.5 rounded-full border border-transparent text-xs font-medium text-slate-400 hover:text-white hover:bg-[#161f30] transition-all inline-flex items-center gap-[6px]" data-filter="ready-for-pm"><span>Ready for PM</span><span class="text-slate-400 font-normal">(1)</span></button></div><a class="text-[#34d399] font-medium text-xs hover:underline inline-flex items-center gap-[6px] ml-1 transition-colors" href="#"><span>View All (3)</span><span>→</span></a></div>
+<!-- Sales Team Controls (Visible in team view) -->
+<div class="hidden items-center gap-2" id="team-header-controls">
+<div class="inline-flex items-center p-0.5 rounded-full bg-[#0b0f1a] border border-white/[0.08] text-xs">
+<button class="px-3 py-1 rounded-full bg-[#1b2436] border border-white/20 text-white font-medium shadow-sm transition-all">This month</button>
+<button class="px-3 py-1 rounded-full text-slate-400 hover:text-white transition-all font-medium">Last month</button>
+</div>
+<a class="text-[#34d399] font-medium text-xs hover:underline inline-flex items-center gap-[6px] ml-1 transition-colors" href="#"><span>Team Overview</span><span>→</span></a>
+</div>
+</div>
+<!-- VIEW 1: Project Pipeline Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="pipeline-cards-container"><div class="pipeline-card transition-all duration-300 rounded-2xl bg-[#141b29]/70 border border-white/[0.06] p-5 flex flex-col justify-between gap-5 hover:border-white/20" data-status="in-production"><div class="flex flex-col gap-1.5"><div class="flex items-start justify-between gap-2"><h3 class="font-semibold text-white text-base leading-snug">Chrono Echoes</h3><span class="px-2.5 py-0.5 rounded-full bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/20 text-xs font-semibold whitespace-nowrap">In Production</span></div><p class="text-xs text-slate-400">Client: Sora Interactive</p></div><div class="flex flex-col gap-2"><div class="flex items-center justify-between text-xs"><span class="text-slate-400 font-medium">Milestone 2 of 7</span><span class="text-[#34d399] font-semibold">42%</span></div><div class="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden"><div class="h-full bg-[#34d399] rounded-full" style="width: 42%;"></div></div><p class="text-[11px] text-slate-400">Step 2 complete</p></div><div class="flex items-center justify-end pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline inline-flex items-center gap-[6px] transition-colors" href="#"><span>Deliver to Client</span><span>→</span></a></div></div><div class="pipeline-card transition-all duration-300 rounded-2xl bg-[#141b29]/70 border border-white/[0.06] p-5 flex flex-col justify-between gap-5 hover:border-white/20" data-status="advance-stage"><div class="flex flex-col gap-1.5"><div class="flex items-start justify-between gap-2"><h3 class="font-semibold text-white text-base leading-snug">Chibi Emote &amp; Sticker Pack</h3><span class="px-2.5 py-0.5 rounded-full bg-[#a78bfa]/15 text-[#a78bfa] border border-[#a78bfa]/20 text-xs font-semibold whitespace-nowrap">Advance Stage</span></div><p class="text-xs text-slate-400">Client: Lumina Games</p></div><div class="grid grid-cols-2 gap-2 text-xs"><div class="flex items-center gap-1.5 text-slate-300"><span class="text-[#34d399] font-bold">✓</span> Budget</div><div class="flex items-center gap-1.5 text-slate-300"><span class="text-[#34d399] font-bold">✓</span> Timeline</div><div class="flex items-center gap-1.5 text-slate-300"><span class="text-[#34d399] font-bold">✓</span> Revisions</div><div class="flex items-center gap-1 text-[#f59e0b] font-medium truncate" title="50% Advance (Accountant reviewing)"><span>⏱</span> 50% Adv.</div></div><div class="flex items-center justify-end pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline inline-flex items-center gap-[6px] transition-colors" href="#"><span>View Advance</span><span>→</span></a></div></div><div class="pipeline-card transition-all duration-300 rounded-2xl bg-[#141b29]/70 border border-white/[0.06] p-5 flex flex-col justify-between gap-5 hover:border-white/20" data-status="ready-for-pm"><div class="flex flex-col gap-1.5"><div class="flex items-start justify-between gap-2"><h3 class="font-semibold text-white text-base leading-snug">Hero Mascot Spine Rig</h3><span class="px-2.5 py-0.5 rounded-full bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/20 text-xs font-semibold whitespace-nowrap">Ready for PM</span></div><p class="text-xs text-slate-400">Client: Aetherworks</p></div><div class="grid grid-cols-2 gap-2 text-xs"><div class="flex items-center gap-1.5 text-slate-300"><span class="text-[#34d399] font-bold">✓</span> Budget</div><div class="flex items-center gap-1.5 text-slate-300"><span class="text-[#34d399] font-bold">✓</span> Timeline</div><div class="flex items-center gap-1.5 text-slate-300"><span class="text-[#34d399] font-bold">✓</span> Revisions</div><div class="flex items-center gap-1.5 text-[#34d399] font-medium"><span class="text-[#34d399] font-bold">✓</span> 50% Adv.</div></div><div class="flex items-center justify-end pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline inline-flex items-center gap-[6px] transition-colors" href="#"><span>Send to PM</span><span>→</span></a></div></div></div>
+<!-- VIEW 2: Sales Team Performance Table (Initially Hidden) -->
+<div class="hidden transition-all duration-300" id="sales-team-container">
+<div class="w-full rounded-2xl bg-[#141b29]/70 border border-white/[0.06] overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left text-xs border-collapse">
+<thead>
+<tr class="border-b border-white/[0.06] text-slate-400 bg-white/[0.02]">
+<th class="py-3 px-5 font-semibold">Salesperson</th>
+<th class="py-3 px-4 font-semibold text-center">Active Leads</th>
+<th class="py-3 px-4 font-semibold text-center">Briefs Sent</th>
+<th class="py-3 px-4 font-semibold text-center">Conversion</th>
+<th class="py-3 px-4 font-semibold text-center">Avg. Brief Time</th>
+<th class="py-3 px-4 font-semibold text-center">Status</th>
+<th class="py-3 px-5 font-semibold text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-white/[0.04]">
+<!-- Person 1 -->
+<tr class="hover:bg-white/[0.02] transition-colors">
+<td class="py-3.5 px-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-[#1b2436] border border-white/10 flex items-center justify-center font-semibold text-xs text-[#cebdff]">JV</div>
+<div class="flex flex-col">
+<span class="font-semibold text-white text-sm">Julian Vane</span>
+<span class="text-[11px] text-slate-400">Senior Account Executive</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-4 text-center font-medium text-slate-200">12</td>
+<td class="py-3.5 px-4 text-center font-medium text-slate-200">5</td>
+<td class="py-3.5 px-4 text-center">
+<span class="inline-flex items-center gap-1 font-semibold text-[#34d399]">
+<span>41.6%</span>
+<span class="text-[10px]">↑</span>
+</span>
+</td>
+<td class="py-3.5 px-4 text-center text-slate-300">1.8 days</td>
+<td class="py-3.5 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/20">Active</span>
+</td>
+<td class="py-3.5 px-5 text-right">
+<a class="text-xs font-semibold text-[#34d399] hover:underline inline-flex items-center gap-1 transition-colors" href="#">
+<span>View Pipeline</span>
+<span>→</span>
+</a>
+</td>
+</tr>
+<!-- Person 2 -->
+<tr class="hover:bg-white/[0.02] transition-colors">
+<td class="py-3.5 px-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-[#1b2436] border border-white/10 flex items-center justify-center font-semibold text-xs text-[#34d399]">HM</div>
+<div class="flex flex-col">
+<span class="font-semibold text-white text-sm">Hira Malik</span>
+<span class="text-[11px] text-slate-400">Mid Account Executive</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-4 text-center font-medium text-slate-200">9</td>
+<td class="py-3.5 px-4 text-center font-medium text-slate-200">4</td>
+<td class="py-3.5 px-4 text-center">
+<span class="inline-flex items-center gap-1 font-semibold text-[#34d399]">
+<span>38.0%</span>
+<span class="text-[10px]">↑</span>
+</span>
+</td>
+<td class="py-3.5 px-4 text-center text-slate-300">2.1 days</td>
+<td class="py-3.5 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/20">Active</span>
+</td>
+<td class="py-3.5 px-5 text-right">
+<a class="text-xs font-semibold text-[#34d399] hover:underline inline-flex items-center gap-1 transition-colors" href="#">
+<span>View Pipeline</span>
+<span>→</span>
+</a>
+</td>
+</tr>
+<!-- Person 3 -->
+<tr class="hover:bg-white/[0.02] transition-colors">
+<td class="py-3.5 px-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-[#1b2436] border border-white/10 flex items-center justify-center font-semibold text-xs text-[#f59e0b]">OS</div>
+<div class="flex flex-col">
+<span class="font-semibold text-white text-sm">Omar Sheikh</span>
+<span class="text-[11px] text-slate-400">Junior Sales Specialist</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-4 text-center font-medium text-slate-200">7</td>
+<td class="py-3.5 px-4 text-center font-medium text-slate-200">2</td>
+<td class="py-3.5 px-4 text-center">
+<span class="inline-flex items-center gap-1 font-semibold text-[#f59e0b]">
+<span>28.5%</span>
+<span class="text-[10px]">→</span>
+</span>
+</td>
+<td class="py-3.5 px-4 text-center text-slate-300">3.4 days</td>
+<td class="py-3.5 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/20">Reviewing</span>
+</td>
+<td class="py-3.5 px-5 text-right">
+<a class="text-xs font-semibold text-[#34d399] hover:underline inline-flex items-center gap-1 transition-colors" href="#">
+<span>View Pipeline</span>
+<span>→</span>
+</a>
+</td>
+</tr>
+<!-- Person 4 -->
+<tr class="hover:bg-white/[0.02] transition-colors">
+<td class="py-3.5 px-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-[#1b2436] border border-white/10 flex items-center justify-center font-semibold text-xs text-[#a78bfa]">SR</div>
+<div class="flex flex-col">
+<span class="font-semibold text-white text-sm">Sana Raza</span>
+<span class="text-[11px] text-slate-400">Account Executive</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-4 text-center font-medium text-slate-200">11</td>
+<td class="py-3.5 px-4 text-center font-medium text-slate-200">6</td>
+<td class="py-3.5 px-4 text-center">
+<span class="inline-flex items-center gap-1 font-semibold text-[#34d399]">
+<span>45.2%</span>
+<span class="text-[10px]">↑</span>
+</span>
+</td>
+<td class="py-3.5 px-4 text-center text-slate-300">1.6 days</td>
+<td class="py-3.5 px-4 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/20">Active</span>
+</td>
+<td class="py-3.5 px-5 text-right">
+<a class="text-xs font-semibold text-[#34d399] hover:underline inline-flex items-center gap-1 transition-colors" href="#">
+<span>View Pipeline</span>
+<span>→</span>
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Pipeline vs Sales Team view toggle
+    const tabBtnPipeline = document.getElementById('tab-btn-pipeline');
+    const tabBtnTeam = document.getElementById('tab-btn-team');
+    const tabCountPipeline = document.getElementById('tab-count-pipeline');
+    const tabCountTeam = document.getElementById('tab-count-team');
+    const pipelineFilterGroup = document.getElementById('pipeline-filter-group');
+    const teamHeaderControls = document.getElementById('team-header-controls');
+    const pipelineCardsContainer = document.getElementById('pipeline-cards-container');
+    const salesTeamContainer = document.getElementById('sales-team-container');
+
+    const tabActiveClasses = ['bg-[#1b2436]', 'border-white/20', 'text-white', 'font-semibold', 'shadow-sm'];
+    const tabInactiveClasses = ['border-transparent', 'text-slate-400', 'font-medium', 'hover:text-white', 'hover:bg-white/[0.05]'];
+
+    function switchView(view) {
+      if (view === 'pipeline') {
+        // Tab buttons styling
+        tabBtnPipeline.classList.remove(...tabInactiveClasses);
+        tabBtnPipeline.classList.add(...tabActiveClasses);
+        tabCountPipeline.classList.remove('text-slate-400');
+        tabCountPipeline.classList.add('text-slate-300');
+
+        tabBtnTeam.classList.remove(...tabActiveClasses);
+        tabBtnTeam.classList.add(...tabInactiveClasses);
+        tabCountTeam.classList.remove('text-slate-300');
+        tabCountTeam.classList.add('text-slate-400');
+
+        // Header controls toggle
+        pipelineFilterGroup.classList.remove('hidden');
+        pipelineFilterGroup.classList.add('flex');
+        teamHeaderControls.classList.add('hidden');
+        teamHeaderControls.classList.remove('flex');
+
+        // Container displays
+        salesTeamContainer.classList.add('hidden');
+        pipelineCardsContainer.classList.remove('hidden');
+      } else {
+        // Tab buttons styling
+        tabBtnTeam.classList.remove(...tabInactiveClasses);
+        tabBtnTeam.classList.add(...tabActiveClasses);
+        tabCountTeam.classList.remove('text-slate-400');
+        tabCountTeam.classList.add('text-slate-300');
+
+        tabBtnPipeline.classList.remove(...tabActiveClasses);
+        tabBtnPipeline.classList.add(...tabInactiveClasses);
+        tabCountPipeline.classList.remove('text-slate-300');
+        tabCountPipeline.classList.add('text-slate-400');
+
+        // Header controls toggle
+        pipelineFilterGroup.classList.add('hidden');
+        pipelineFilterGroup.classList.remove('flex');
+        teamHeaderControls.classList.remove('hidden');
+        teamHeaderControls.classList.add('flex');
+
+        // Container displays
+        pipelineCardsContainer.classList.add('hidden');
+        salesTeamContainer.classList.remove('hidden');
+      }
+    }
+
+    if (tabBtnPipeline && tabBtnTeam) {
+      tabBtnPipeline.addEventListener('click', () => switchView('pipeline'));
+      tabBtnTeam.addEventListener('click', () => switchView('team'));
+    }
+
+    // Pipeline filtering
+    const filterButtons = document.querySelectorAll('.pipeline-filter-btn');
+    const cards = document.querySelectorAll('.pipeline-card');
+
+    const activeClasses = ['bg-[#1b2436]', 'border-white/20', 'text-white', 'shadow-sm', 'font-semibold'];
+    const inactiveClasses = ['border-transparent', 'text-slate-400', 'hover:text-white', 'hover:bg-[#161f30]', 'font-medium'];
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetFilter = btn.getAttribute('data-filter');
+
+        // Update button visual states
+        filterButtons.forEach(b => {
+          b.classList.remove(...activeClasses);
+          b.classList.add(...inactiveClasses);
+        });
+        btn.classList.remove(...inactiveClasses);
+        btn.classList.add(...activeClasses);
+
+        // Filter cards smoothly
+        cards.forEach(card => {
+          const status = card.getAttribute('data-status');
+          const isMatch = (targetFilter === 'all' || status === targetFilter);
+
+          if (isMatch) {
+            card.style.display = 'flex';
+            requestAnimationFrame(() => {
+              card.style.opacity = '1';
+              card.style.transform = 'scale(1)';
+            });
+          } else {
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.96)';
+            setTimeout(() => {
+              if (btn.getAttribute('data-filter') !== 'all' && card.getAttribute('data-status') !== btn.getAttribute('data-filter')) {
+                card.style.display = 'none';
+              }
+            }, 200);
+          }
+        });
+      });
+    });
+
+    // Needs Your Action Interactive Section
+    const tasksDataset = [
+      {
+        id: 1,
+        category: 'deliver',
+        title: 'Chrono Echoes',
+        badge: 'Step Completed',
+        badgeClass: 'bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30',
+        subtitle: 'Sora Interactive, Milestone 2 of 7 complete',
+        primaryBtn: 'Deliver to Client',
+        outlineBtn: 'Review Step',
+        avatar: 'SI'
+      },
+      {
+        id: 2,
+        category: 'revisions',
+        title: 'Chrono Echoes',
+        badge: 'Revision Requested',
+        badgeClass: 'bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30',
+        subtitle: 'Sora Interactive, 2 of 3 revisions used',
+        primaryBtn: 'Send Revision to PM',
+        outlineBtn: 'Reply to Client',
+        avatar: 'SI'
+      },
+      {
+        id: 3,
+        category: 'send_to_pm',
+        title: 'Hero Mascot Spine Rig',
+        badge: 'Advance Confirmed',
+        badgeClass: 'bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/30',
+        subtitle: 'Aetherworks, Advance confirmed by accountant',
+        primaryBtn: 'Send to PM',
+        outlineBtn: 'Review Brief',
+        avatar: 'AW'
+      },
+      {
+        id: 4,
+        category: 'new_briefs',
+        title: 'Neon Drift Intro',
+        badge: 'New Brief',
+        badgeClass: 'bg-[#a78bfa]/15 text-[#a78bfa] border border-[#a78bfa]/30',
+        subtitle: 'Pixel Pulse, Scoping and timeline required',
+        primaryBtn: 'Review Brief',
+        outlineBtn: 'Open Chat',
+        avatar: 'PP'
+      }
+    ];
+
+    let currentFilter = 'all';
+    let filteredTasks = [...tasksDataset];
+    let currentIndex = 0;
+
+    const actionChips = document.querySelectorAll('.action-filter-chip');
+    const avatarEl = document.getElementById('action-avatar');
+    const titleEl = document.getElementById('action-title');
+    const badgeEl = document.getElementById('action-badge');
+    const subtitleEl = document.getElementById('action-subtitle');
+    const primaryBtn = document.getElementById('action-primary-btn');
+    const outlineBtn = document.getElementById('action-outline-btn');
+    const pagerEl = document.getElementById('action-pager');
+    const pagerText = document.getElementById('action-pager-text');
+    const prevBtn = document.getElementById('action-prev-btn');
+    const nextBtn = document.getElementById('action-next-btn');
+
+    function renderTask() {
+      if (filteredTasks.length === 0) return;
+      const task = filteredTasks[currentIndex];
+
+      avatarEl.textContent = task.avatar;
+      titleEl.textContent = task.title;
+      badgeEl.textContent = task.badge;
+      badgeEl.className = `h-[22px] px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap inline-flex items-center leading-[1.3] ${task.badgeClass}`;
+      subtitleEl.textContent = task.subtitle;
+      primaryBtn.textContent = task.primaryBtn;
+      outlineBtn.textContent = task.outlineBtn;
+
+      // Pager state
+      if (filteredTasks.length > 1) {
+        pagerEl.classList.remove('hidden');
+        pagerText.textContent = `${currentIndex + 1} of ${filteredTasks.length}`;
+        prevBtn.disabled = currentIndex === 0;
+        nextBtn.disabled = currentIndex === filteredTasks.length - 1;
+      } else {
+        pagerEl.classList.add('hidden');
+      }
+    }
+
+    actionChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        const cat = chip.getAttribute('data-category');
+        currentFilter = cat;
+
+        // Visual chip active/inactive states
+        actionChips.forEach(c => {
+          c.className = 'action-filter-chip h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-[#94a3b8] hover:text-white whitespace-nowrap transition-all';
+          const cnt = c.querySelector('.chip-count');
+          if (cnt) {
+            cnt.className = 'chip-count inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-white/10 text-[#94a3b8] text-[10px] font-bold';
+          }
+        });
+
+        chip.className = 'action-filter-chip h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-semibold bg-[#0e1420] border border-white/10 text-white whitespace-nowrap transition-all shadow-sm';
+        const activeCnt = chip.querySelector('.chip-count');
+        if (activeCnt) {
+          activeCnt.className = 'chip-count inline-flex items-center justify-center w-[18px] h-[18px] rounded-full bg-[#34d399] text-[#0e1420] text-[10px] font-bold';
+        }
+
+        // Filter dataset
+        if (cat === 'all') {
+          filteredTasks = [...tasksDataset];
+        } else {
+          filteredTasks = tasksDataset.filter(t => t.category === cat);
+        }
+        currentIndex = 0;
+        renderTask();
+      });
+    });
+
+    if (prevBtn && nextBtn) {
+      prevBtn.addEventListener('click', () => {
+        if (currentIndex > 0) {
+          currentIndex--;
+          renderTask();
+        }
+      });
+      nextBtn.addEventListener('click', () => {
+        if (currentIndex < filteredTasks.length - 1) {
+          currentIndex++;
+          renderTask();
+        }
+      });
+    }
+
+    // Initial render
+    renderTask();
+  });
+</script>
+</body></html>

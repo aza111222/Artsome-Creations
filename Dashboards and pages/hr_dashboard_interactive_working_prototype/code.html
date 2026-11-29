@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300..900;1,300..900&amp;family=Outfit:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; } button, a, [role="button"] { cursor: pointer; }</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: 'class', theme: { extend: { 'colors': { 'inverse-primary': '#674bb5', 'primary-fixed': '#e8ddff', 'tertiary': '#eec200', 'on-secondary-container': '#00452e', 'surface-container-lowest': '#0a0e15', 'on-secondary-fixed': '#002114', 'inverse-surface': '#dfe2ec', 'tertiary-fixed': '#ffe083', 'surface-container-low': '#181c23', 'on-surface-variant': '#cac4d4', 'secondary': '#45dfa4', 'on-secondary': '#003825', 'outline-variant': '#494552', 'inverse-on-surface': '#2d3038', 'surface-container': '#1c2027', 'background': '#0f131b', 'on-tertiary-fixed-variant': '#574500', 'secondary-fixed': '#68fcbf', 'on-tertiary-container': '#413300', 'surface-tint': '#cebdff', 'secondary-fixed-dim': '#45dfa4', 'surface-container-high': '#262a32', 'error-container': '#93000a', 'surface-variant': '#31353d', 'on-error-container': '#ffdad6', 'tertiary-container': '#bd9900', 'primary-container': '#a78bfa', 'tertiary-fixed-dim': '#eec200', 'on-primary': '#381385', 'on-tertiary-fixed': '#231b00', 'on-tertiary': '#3c2f00', 'surface-container-highest': '#31353d', 'surface': '#0f131b', 'outline': '#948e9d', 'on-surface': '#dfe2ec', 'on-background': '#dfe2ec', 'on-primary-fixed-variant': '#4f319c', 'secondary-container': '#00bd85', 'on-primary-fixed': '#21005e', 'on-error': '#690005', 'on-secondary-fixed-variant': '#005137', 'primary': '#cebdff', 'on-primary-container': '#3c1989', 'primary-fixed-dim': '#cebdff', 'error': '#ffb4ab', 'surface-dim': '#0f131b', 'surface-bright': '#353941' }, 'borderRadius': { 'DEFAULT': '0.25rem', 'lg': '0.5rem', 'xl': '0.75rem', 'full': '9999px' }, 'spacing': { 'space-xs': '0.25rem', 'gutter': '1rem', 'space-md': '1rem', 'space-2xl': '3rem', 'gutter-desktop': '1.5rem', 'space-sm': '0.5rem', 'margin-desktop': '2rem', 'space-xl': '2rem', 'margin': '1rem', 'space-lg': '1.5rem' }, 'fontFamily': { 'label-md': ['Hanken Grotesk'], 'display-lg': ['Outfit'], 'headline-md': ['Outfit'], 'headline-lg-mobile': ['Outfit'], 'body-sm': ['Hanken Grotesk'], 'label-xs': ['Hanken Grotesk'], 'body-lg': ['Hanken Grotesk'], 'body-md': ['Hanken Grotesk'], 'headline-sm': ['Outfit'], 'display-lg-mobile': ['Outfit'], 'label-sm': ['Hanken Grotesk'], 'headline-lg': ['Outfit'] }, 'fontSize': { 'label-md': ['0.875rem', { 'lineHeight': '1.25rem', 'letterSpacing': '0.01em', 'fontWeight': '600' }], 'display-lg': ['3rem', { 'lineHeight': '3.5rem', 'letterSpacing': '-0.02em', 'fontWeight': '600' }], 'headline-md': ['1.25rem', { 'lineHeight': '1.75rem', 'fontWeight': '500' }], 'headline-lg-mobile': ['1.5rem', { 'lineHeight': '2rem', 'letterSpacing': '-0.015em', 'fontWeight': '600' }], 'body-sm': ['0.75rem', { 'lineHeight': '1.2rem', 'fontWeight': '400' }], 'label-xs': ['0.6875rem', { 'lineHeight': '0.875rem', 'letterSpacing': '0.04em', 'fontWeight': '700' }], 'body-lg': ['1rem', { 'lineHeight': '1.6rem', 'fontWeight': '400' }], 'body-md': ['0.875rem', { 'lineHeight': '1.4rem', 'fontWeight': '400' }], 'headline-sm': ['1.125rem', { 'lineHeight': '1.5rem', 'fontWeight': '500' }], 'display-lg-mobile': ['2.25rem', { 'lineHeight': '2.75rem', 'letterSpacing': '-0.02em', 'fontWeight': '600' }], 'label-sm': ['0.75rem', { 'lineHeight': '1rem', 'letterSpacing': '0.02em', 'fontWeight': '600' }], 'headline-lg': ['2rem', { 'lineHeight': '2.5rem', 'letterSpacing': '-0.015em', 'fontWeight': '600' }] } } } }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-screen w-72 bg-surface-container-lowest border-r border-surface-container-high/40 z-50 flex flex-col justify-between"><div class="flex flex-col"><div class="h-16 px-space-lg flex items-center gap-space-sm border-b border-surface-container-high/40"><div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center border border-outline-variant/30 text-primary"><span class="material-symbols-outlined text-[20px]">animation</span></div><div class="flex flex-col min-w-0"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-normal leading-tight truncate">FrameCraft</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight truncate">2D creative suite / HR workspace</span></div></div><div class="px-space-md py-space-lg"><div class="px-space-sm pb-space-sm font-label-xs text-label-xs text-outline uppercase tracking-wider">Workspace navigation</div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-surface-container text-on-surface font-semibold shadow-inner"><a aria-current="page" class="group flex items-center justify-between px-space-md py-space-sm rounded-lg transition-colors bg-surface-container text-on-surface font-semibold shadow-inner" data-path="dashboard" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-primary transition-colors">grid_view</span><span>Dashboard</span></div><span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span></a><a class="group flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="team" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-primary transition-colors">group</span><span>Team</span></div></a><a class="group flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="attendance-and-leave" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-primary transition-colors">event_available</span><span>Attendance &amp; Leave</span></div><span class="px-space-xs py-0.5 rounded-full bg-tertiary-container/30 border border-tertiary/40 font-label-xs text-label-xs text-tertiary font-bold min-w-[1.25rem] text-center">1</span></a><a class="group flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="overtime-and-commissions" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-primary transition-colors">timelapse</span><span>Overtime &amp; Commissions</span></div><span class="px-space-xs py-0.5 rounded-full bg-tertiary-container/30 border border-tertiary/40 font-label-xs text-label-xs text-tertiary font-bold min-w-[1.25rem] text-center">2</span></a><a class="group flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors font-body-md text-body-md" data-path="payroll" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-primary transition-colors">payments</span><span>Payroll</span></div><span class="px-space-xs py-0.5 rounded-full bg-tertiary-container/30 border border-tertiary/40 font-label-xs text-label-xs text-tertiary font-bold min-w-[1.25rem] text-center">2</span></a></nav></div></div><div class="p-space-md border-t border-surface-container-high/40"><div class="p-space-sm rounded-lg bg-surface-container-low/70 border border-surface-container-high/60 flex items-center justify-between"><div class="flex items-center gap-space-sm"><span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span></span><span class="font-label-sm text-label-sm text-on-surface font-medium">Studio connection</span></div><span class="font-label-xs text-label-xs text-secondary bg-secondary/10 px-space-xs py-0.5 rounded">Active</span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-surface-container-high/40 z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-xs font-body-md text-body-md text-on-surface-variant"><span class="hover:text-on-surface transition-colors cursor-pointer">HR</span><span class="text-outline">/</span><span class="text-on-surface font-medium">Dashboard</span></div><div class="w-96 max-w-md"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">search</span><input class="w-full bg-surface-container-low border border-surface-container-high/60 rounded-lg pl-9 pr-12 py-1.5 font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition-colors" placeholder="Search people..." type="text"/><div class="absolute right-2 px-1.5 py-0.5 rounded bg-surface-container-high border border-outline-variant/40 text-on-surface-variant font-label-xs text-label-xs pointer-events-none">⌘K</div></div></div><div class="flex items-center gap-space-md"><button aria-label="Notifications" class="relative p-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-secondary"></span></button><div class="h-5 w-px bg-surface-container-high/60"></div><div class="flex items-center gap-space-sm pl-space-xs"><div class="w-8 h-8 rounded-full bg-[#2e3047] flex items-center justify-center border border-outline-variant/30 text-on-surface font-label-sm text-label-sm font-semibold">NQ</div><div class="flex flex-col leading-none"><span class="font-label-md text-label-md text-on-surface">Nadia Qureshi</span><span class="font-label-xs text-label-xs text-on-surface-variant">HR</span></div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-16 w-full min-h-screen bg-surface"><div class="flex flex-col w-full bg-[#0b0f18] text-[#f1f5f9] font-['Hanken_Grotesk',sans-serif] px-6 py-8 selection:bg-[#34d399]/20 selection:text-[#34d399]">
+<!-- 1. HEADER -->
+<header class="flex flex-col mb-8">
+<div class="flex items-center gap-1.5 text-[#34d399] font-['Hanken_Grotesk'] text-xs font-semibold tracking-wider select-none">
+<span>•</span>
+<span>PEOPLE DESK</span>
+</div>
+<h1 class="font-['Outfit'] text-3xl font-bold text-[#f1f5f9] tracking-tight mt-1 leading-tight">
+      HR Dashboard
+    </h1>
+<p class="font-['Hanken_Grotesk'] text-sm text-[#94a3b8] mt-1 leading-normal">
+      Track attendance, approve requests and send payouts to the Accountant.
+    </p>
+</header>
+<!-- 2. KPI ROW (4 Cards) -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+<!-- KPI 1 -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] p-5 flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between">
+<span class="text-[13px] text-[#94a3b8] font-medium leading-none">Headcount</span>
+<div class="w-8 h-8 rounded-[10px] bg-[#111520] border border-[#1e2430] flex items-center justify-center text-[#94a3b8]">
+<span class="material-symbols-outlined text-[16px]">group</span>
+</div>
+</div>
+<div class="my-[14px]">
+<div class="text-[28px] font-bold text-[#f1f5f9] tabular-nums font-['Outfit'] leading-none">32</div>
+</div>
+<div class="flex items-center gap-2">
+<div class="h-[22px] px-2 rounded-full bg-[#94a3b8]/15 text-[#94a3b8] flex items-center gap-1 text-[11px] font-semibold leading-none">
+<span class="material-symbols-outlined text-[12px] leading-none" style="font-variation-settings: 'FILL' 1;">arrow_drop_up</span>
+<span>3.2%</span>
+</div>
+<span class="text-[12px] text-[#94a3b8] leading-none">1 joined in Nov</span>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] p-5 flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between">
+<span class="text-[13px] text-[#94a3b8] font-medium leading-none">Present Today</span>
+<div class="w-8 h-8 rounded-[10px] bg-[#111520] border border-[#1e2430] flex items-center justify-center text-[#34d399]">
+<span class="material-symbols-outlined text-[16px]">person_check</span>
+</div>
+</div>
+<div class="my-[14px]">
+<div class="flex items-baseline gap-1 leading-none">
+<span class="text-[28px] font-bold text-[#f1f5f9] tabular-nums font-['Outfit'] leading-none">26</span>
+<span class="text-lg text-[#94a3b8] font-normal leading-none"> of 32</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<div class="h-[22px] px-2 rounded-full bg-[#34d399]/15 text-[#34d399] flex items-center gap-1 text-[11px] font-semibold leading-none">
+<span class="material-symbols-outlined text-[12px] leading-none" style="font-variation-settings: 'FILL' 1;">arrow_drop_up</span>
+<span>1.4%</span>
+</div>
+<span class="text-[12px] text-[#94a3b8] leading-none">4 on leave</span>
+</div>
+</div>
+<!-- KPI 3 -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] p-5 flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between">
+<span class="text-[13px] text-[#94a3b8] font-medium leading-none">Payouts This Month</span>
+<div class="w-8 h-8 rounded-[10px] bg-[#111520] border border-[#1e2430] flex items-center justify-center text-[#94a3b8]">
+<span class="material-symbols-outlined text-[16px]">account_balance_wallet</span>
+</div>
+</div>
+<div class="my-[14px]">
+<div class="text-[28px] font-bold text-[#f1f5f9] tabular-nums font-['Outfit'] leading-none">$36,175</div>
+</div>
+<div class="flex items-center gap-2">
+<div class="h-[22px] px-2 rounded-full bg-[#94a3b8]/15 text-[#94a3b8] flex items-center gap-1 text-[11px] font-semibold leading-none">
+<span class="material-symbols-outlined text-[12px] leading-none" style="font-variation-settings: 'FILL' 1;">arrow_drop_up</span>
+<span>3.1%</span>
+</div>
+<span class="text-[12px] text-[#94a3b8] leading-none">Due by Dec 1</span>
+</div>
+</div>
+<!-- KPI 4 -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] p-5 flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between">
+<span class="text-[13px] text-[#94a3b8] font-medium leading-none">Overtime Bank</span>
+<div class="w-8 h-8 rounded-[10px] bg-[#111520] border border-[#1e2430] flex items-center justify-center text-[#fbbf24]">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+</div>
+</div>
+<div class="my-[14px]">
+<div class="text-[28px] font-bold text-[#f1f5f9] tabular-nums font-['Outfit'] leading-none">85h</div>
+</div>
+<div class="flex items-center gap-2">
+<div class="h-[22px] px-2 rounded-full bg-[#fbbf24]/15 text-[#fbbf24] flex items-center gap-1 text-[11px] font-semibold leading-none">
+<span class="material-symbols-outlined text-[12px] leading-none" style="font-variation-settings: 'FILL' 1;">arrow_drop_up</span>
+<span>12%</span>
+</div>
+<span class="text-[12px] text-[#94a3b8] leading-none">$2,975 to pay</span>
+</div>
+</div>
+</section>
+<!-- 3. NEEDS YOUR ACTION SECTION -->
+<section class="flex flex-col mb-8">
+<!-- Header Row -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+<h2 class="font-['Outfit'] text-xl font-bold text-[#f1f5f9] leading-tight">Needs Your Action</h2>
+<div class="flex items-center flex-wrap gap-2">
+<button class="action-filter-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1d2031] border border-[#1e2430] text-[#f1f5f9] text-xs font-medium transition-colors hover:brightness-110 cursor-pointer" data-action-filter="all" type="button">
+<span>All</span>
+<span class="w-4 h-4 rounded-full bg-[#34d399]/20 text-[#34d399] text-[10px] font-bold flex items-center justify-center">5</span>
+</button>
+<button class="action-filter-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-transparent border border-transparent text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#111520] text-xs font-medium transition-colors cursor-pointer" data-action-filter="requests" type="button">
+<span>Requests</span>
+<span class="w-4 h-4 rounded-full bg-[#1e2430] text-[#94a3b8] text-[10px] font-bold flex items-center justify-center">2</span>
+</button>
+<button class="action-filter-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-transparent border border-transparent text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#111520] text-xs font-medium transition-colors cursor-pointer" data-action-filter="overtime" type="button">
+<span>Overtime</span>
+<span class="w-4 h-4 rounded-full bg-[#1e2430] text-[#94a3b8] text-[10px] font-bold flex items-center justify-center">1</span>
+</button>
+<button class="action-filter-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-transparent border border-transparent text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#111520] text-xs font-medium transition-colors cursor-pointer" data-action-filter="commission" type="button">
+<span>Commission</span>
+<span class="w-4 h-4 rounded-full bg-[#1e2430] text-[#94a3b8] text-[10px] font-bold flex items-center justify-center">1</span>
+</button>
+<button class="action-filter-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-transparent border border-transparent text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#111520] text-xs font-medium transition-colors cursor-pointer" data-action-filter="payroll" type="button">
+<span>Payroll</span>
+<span class="w-4 h-4 rounded-full bg-[#1e2430] text-[#94a3b8] text-[10px] font-bold flex items-center justify-center">1</span>
+</button>
+<a class="text-[#34d399] inline-flex items-center gap-1.5 text-sm font-medium hover:underline ml-2 cursor-pointer" href="#bottom-section"><span>View All</span><span class="material-symbols-outlined text-[16px]">arrow_forward</span></a>
+</div>
+</div>
+<!-- 2-Column Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 items-stretch">
+<!-- LEFT ACTION DECK (Stacked visual layers underneath) -->
+<div class="relative flex flex-col justify-end">
+<!-- Underneath layer 2 -->
+<div class="absolute inset-x-6 -bottom-4 h-4 bg-[#0a0e16] rounded-[20px] border border-[#171e28]/40 pointer-events-none"></div>
+<!-- Underneath layer 1 -->
+<div class="absolute inset-x-3 -bottom-2 h-4 bg-[#0d121c] rounded-[20px] border border-[#171e28]/60 pointer-events-none"></div>
+<!-- Main Card Deck Container -->
+<div class="p-5 rounded-[20px] bg-[#121824] border border-[#171e28] relative z-10 flex flex-col justify-between min-h-[360px] shadow-md">
+<!-- Stepper Pager -->
+<div class="flex items-center justify-between mb-4">
+<span class="text-xs font-semibold text-[#94a3b8] tracking-wide" id="action-category-label">Leave request</span>
+<div class="flex items-center gap-2">
+<span class="text-xs text-[#94a3b8] tabular-nums" id="action-pager-text">1 of 5</span>
+<div class="flex items-center gap-1">
+<button aria-label="Previous item" class="w-7 h-7 rounded-lg bg-[#111520] border border-[#1e2430] text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#1e2430] flex items-center justify-center transition-colors cursor-pointer" id="prev-action-btn" type="button">
+<span class="material-symbols-outlined text-[16px]">chevron_left</span>
+</button>
+<button aria-label="Next item" class="w-7 h-7 rounded-lg bg-[#111520] border border-[#1e2430] text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#1e2430] flex items-center justify-center transition-colors cursor-pointer" id="next-action-btn" type="button">
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Dynamic Card State Wrapper -->
+<div class="flex flex-col flex-1 justify-between transition-opacity duration-150" id="action-card-content">
+<!-- Top Avatar & Identity Row -->
+<div>
+<div class="flex items-center gap-4">
+<div class="w-[52px] h-[52px] rounded-full bg-[#2e3047] text-[#f1f5f9] font-bold text-base flex items-center justify-center shrink-0" id="action-avatar">
+                  AK
+                </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2.5">
+<span class="font-['Outfit'] text-lg font-bold text-[#f1f5f9] truncate" id="action-title">Casual Leave</span>
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#a78bfa]/15 text-[#a78bfa] border border-[#a78bfa]/30" id="action-badge">Leave</span>
+</div>
+<span class="text-xs text-[#94a3b8] mt-0.5 truncate" id="action-subline">From Ayesha Khan, Artist</span>
+</div>
+</div>
+<!-- Description -->
+<p class="text-sm text-[#cbd5e1] mt-3 leading-relaxed" id="action-desc">
+                Dec 2 to Dec 4, 3 working days. Check the team before you approve.
+              </p>
+<!-- Match Strip -->
+<div class="rounded-[12px] bg-[#111520] border border-[#1e2430] p-3 mt-4 grid grid-cols-3 divide-x divide-[#1e2430] text-center">
+<div class="px-2">
+<div class="text-[12px] text-[#94a3b8]" id="strip-label-1">Requested</div>
+<div class="text-[16px] font-semibold text-[#f1f5f9] mt-0.5 tabular-nums" id="strip-val-1">3</div>
+</div>
+<div class="px-2">
+<div class="text-[12px] text-[#94a3b8]" id="strip-label-2">Balance</div>
+<div class="text-[16px] font-semibold text-[#f1f5f9] mt-0.5 tabular-nums" id="strip-val-2">8</div>
+</div>
+<div class="px-2">
+<div class="text-[12px] text-[#94a3b8]" id="strip-label-3">After approval</div>
+<div class="text-[16px] font-semibold text-[#34d399] mt-0.5 tabular-nums" id="strip-val-3">5</div>
+</div>
+</div>
+</div>
+<!-- Bottom Row: Meta items & Buttons -->
+<div class="mt-5 pt-3 border-t border-[#151922] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<!-- Meta items -->
+<div class="flex items-center gap-3.5 flex-wrap text-xs text-[#94a3b8]" id="action-meta-list">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">calendar_month</span>
+<span id="meta-tag-1">Dec 2 - 4</span>
+</div>
+<div class="flex items-center gap-1.5 text-[#fbbf24]">
+<span class="material-symbols-outlined text-[16px]">group</span>
+<span id="meta-tag-2">2 others off</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span id="meta-tag-3">Waiting 4h</span>
+</div>
+</div>
+<!-- Buttons -->
+<div class="flex items-center gap-2 shrink-0">
+<button class="w-[140px] sm:w-[164px] h-[38px] rounded-full border border-[#1e2430] bg-[#111520] text-[#f1f5f9] text-xs font-semibold hover:border-[#34d399] hover:bg-[#1a202c] transition-all flex items-center justify-center cursor-pointer" id="action-secondary-btn" type="button">
+                  Decline
+                </button>
+<button class="w-[140px] sm:w-[164px] h-[38px] rounded-full bg-[#34d399] text-[#0b0f18] text-xs font-semibold hover:bg-[#2ecd8e] hover:shadow-[0_0_12px_rgba(52,211,153,0.3)] transition-all flex items-center justify-center cursor-pointer" id="action-primary-btn" type="button">
+                  Approve Leave
+                </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT TABBED CARD (380px wide) -->
+<div class="w-full lg:w-[380px] p-5 rounded-[20px] bg-[#121824] border border-[#171e28] flex flex-col justify-between shadow-sm">
+<div>
+<!-- Segmented Tab Header (3 Equal Tabs: Today, Payroll Steps, Hiring) -->
+<div class="h-9 rounded-full bg-[#111520] border border-[#1e2430] p-1 flex mb-4 select-none">
+<button class="right-tab-btn flex-1 py-1 text-xs text-center font-medium rounded-full bg-[#1d2031] text-[#f1f5f9] transition-all hover:brightness-110 cursor-pointer" data-right-tab="today" type="button">Today</button>
+<button class="right-tab-btn flex-1 py-1 text-xs text-center text-[#94a3b8] hover:text-[#f1f5f9] rounded-full transition-all cursor-pointer" data-right-tab="payroll" type="button">Payroll Steps</button>
+<button class="right-tab-btn flex-1 py-1 text-xs text-center text-[#94a3b8] hover:text-[#f1f5f9] rounded-full transition-all cursor-pointer" data-right-tab="hiring" type="button">Hiring</button>
+</div>
+<!-- TAB 1 PANEL: Today -->
+<div class="flex flex-col" id="tab-panel-today">
+<div class="flex items-center justify-between text-xs">
+<span class="text-[#94a3b8]">Mon, Nov 23</span>
+<span class="font-semibold text-[#34d399]">26 of 32 present</span>
+</div>
+<!-- 10px Stacked Bar -->
+<div class="h-[10px] w-full rounded-full overflow-hidden flex my-3 bg-[#1e2430]">
+<div class="h-full bg-[#34d399]" style="width: 59.4%;" title="Working now: 19"></div>
+<div class="h-full bg-[#fbbf24]" style="width: 21.9%;" title="Paused: 7"></div>
+<div class="h-full bg-[#a78bfa]" style="width: 12.5%;" title="On leave: 4"></div>
+<div class="h-full bg-[#64748b]" style="width: 6.2%;" title="Absent: 2"></div>
+</div>
+<!-- Breakdown Rows -->
+<div class="flex flex-col gap-2 mt-1 mb-3 text-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-[#34d399]"></span>
+<span class="text-[#94a3b8]">Working now</span>
+</div>
+<span class="font-semibold text-[#f1f5f9] tabular-nums">19</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-[#fbbf24]"></span>
+<span class="text-[#94a3b8]">Paused</span>
+</div>
+<span class="font-semibold text-[#f1f5f9] tabular-nums">7</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-[#a78bfa]"></span>
+<span class="text-[#94a3b8]">On leave</span>
+</div>
+<span class="font-semibold text-[#f1f5f9] tabular-nums">4</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-[#64748b]"></span>
+<span class="text-[#94a3b8]">Absent</span>
+</div>
+<span class="font-semibold text-[#f1f5f9] tabular-nums">2</span>
+</div>
+</div>
+<div class="h-px bg-[#151922] w-full my-2"></div>
+<div class="flex items-center justify-between text-sm py-1">
+<span class="font-bold text-[#f1f5f9]">Team total</span>
+<span class="font-bold text-[#f1f5f9] tabular-nums">32</span>
+</div>
+</div>
+<!-- TAB 2 PANEL: Payroll Steps -->
+<div class="hidden flex-col" id="tab-panel-payroll">
+<div class="flex items-center justify-between text-xs">
+<span class="text-[#94a3b8]">November payroll</span>
+<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/30">4 of 5</span>
+</div>
+<div class="h-1 w-full rounded-full bg-[#1e2430] overflow-hidden my-3">
+<div class="h-full bg-[#34d399] w-[80%] rounded-full"></div>
+</div>
+<div class="flex flex-col gap-2.5 my-1 text-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-[#34d399]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-[#cbd5e1]">Attendance locked</span>
+</div>
+<span class="text-[#34d399] font-medium">Done</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-[#34d399]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-[#cbd5e1]">Deductions applied</span>
+</div>
+<span class="text-[#34d399] font-medium">Done</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-[#34d399]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-[#cbd5e1]">Payslips ready</span>
+</div>
+<span class="text-[#34d399] font-medium">Done</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-[#34d399]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-[#cbd5e1]">Sent to Accountant</span>
+</div>
+<span class="text-[#34d399] font-medium">Done</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-[#fbbf24]">calendar_today</span>
+<span class="text-[#94a3b8]">Paid by Accountant</span>
+</div>
+<span class="text-[#fbbf24] font-medium">Due Nov 28</span>
+</div>
+</div>
+</div>
+<!-- TAB 3 PANEL: Hiring -->
+<div class="hidden flex-col gap-3" id="tab-panel-hiring">
+<div class="flex items-center justify-between text-xs">
+<span class="text-[#94a3b8] font-medium">Open Roles</span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30">1 needed</span>
+</div>
+<div class="p-3 rounded-[12px] bg-[#111520] border border-[#1e2430] flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-semibold text-[15px] text-[#f1f5f9] font-['Outfit']">2D Animator</span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30">High priority</span>
+</div>
+<span class="text-xs text-[#94a3b8]">Asked by Kamran Ali, workload 86%</span>
+</div>
+<div class="grid grid-cols-4 divide-x divide-[#1e2430] bg-[#111520] border border-[#1e2430] rounded-[10px] py-2 text-center text-xs">
+<div class="px-1"><div class="text-[#94a3b8] text-[10px]">Applied</div><div class="font-bold text-[#f1f5f9] text-[13px] mt-0.5 tabular-nums">12</div></div>
+<div class="px-1"><div class="text-[#94a3b8] text-[10px]">Shortlisted</div><div class="font-bold text-[#fbbf24] text-[13px] mt-0.5 tabular-nums">4</div></div>
+<div class="px-1"><div class="text-[#94a3b8] text-[10px]">Interview</div><div class="font-bold text-[#34d399] text-[13px] mt-0.5 tabular-nums">2</div></div>
+<div class="px-1"><div class="text-[#94a3b8] text-[10px]">Offer</div><div class="font-bold text-[#94a3b8] text-[13px] mt-0.5 tabular-nums">0</div></div>
+</div>
+<div class="p-2.5 rounded-[10px] bg-[#111520]/70 border border-[#1e2430] flex flex-col gap-0.5 text-xs">
+<div class="flex items-center justify-between">
+<span class="text-[#94a3b8] text-[11px]">Next interview</span>
+<span class="text-[#34d399] font-medium text-[11px]">Today, 3:00 PM</span>
+</div>
+<span class="text-[#f1f5f9] font-medium text-[12px]">Zara Ali with Kamran Ali</span>
+</div>
+</div>
+</div>
+<!-- Footer link -->
+<div class="mt-4 pt-2" id="right-card-footer">
+<a class="text-[#34d399] text-xs font-medium inline-flex items-center gap-1.5 hover:underline cursor-pointer" href="#" id="right-card-link">
+<span>View attendance</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. BOTTOM SECTION (Tabs with Tables) -->
+<section class="flex flex-col mb-4" id="bottom-section">
+<!-- Header Row -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+<!-- Left: Segmented Control -->
+<div class="h-9 rounded-full bg-[#111520] border border-[#1e2430] p-1 flex select-none">
+<button class="bottom-tab-btn px-4 py-1 rounded-full text-xs font-medium bg-[#1d2031] text-[#f1f5f9] border border-[#1e2430] inline-flex items-center gap-2 transition-all hover:brightness-110 cursor-pointer" data-table-tab="team-live" type="button">
+<span>Team Live</span>
+<span class="w-4 h-4 rounded-full bg-[#1e2430] text-[#f1f5f9] text-[10px] font-bold flex items-center justify-center">14</span>
+</button>
+<button class="bottom-tab-btn px-4 py-1 rounded-full text-xs font-medium text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#1a202c] rounded-full inline-flex items-center gap-2 transition-all cursor-pointer" data-table-tab="overtime" type="button">
+<span>Overtime</span>
+<span class="w-4 h-4 rounded-full bg-[#1e2430] text-[#94a3b8] text-[10px] font-bold flex items-center justify-center">5</span>
+</button>
+<button class="bottom-tab-btn px-4 py-1 rounded-full text-xs font-medium text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#1a202c] rounded-full inline-flex items-center gap-2 transition-all cursor-pointer" data-table-tab="commissions" type="button">
+<span>Commissions</span>
+<span class="w-4 h-4 rounded-full bg-[#1e2430] text-[#94a3b8] text-[10px] font-bold flex items-center justify-center">3</span>
+</button>
+</div>
+<!-- Right: Sub-filters & Link -->
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-2" id="sub-filter-container">
+<button class="sub-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-[#1d2031] text-[#f1f5f9] border border-[#1e2430] hover:brightness-110 cursor-pointer" data-filter="all" type="button">All (14)</button>
+<button class="sub-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-[#111520] text-[#94a3b8] border border-[#1e2430] hover:text-[#f1f5f9] hover:bg-[#1e2430] cursor-pointer" data-filter="working" type="button">Working (9)</button>
+<button class="sub-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-[#111520] text-[#94a3b8] border border-[#1e2430] hover:text-[#f1f5f9] hover:bg-[#1e2430] cursor-pointer" data-filter="paused" type="button">Paused (3)</button>
+<button class="sub-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-[#111520] text-[#94a3b8] border border-[#1e2430] hover:text-[#f1f5f9] hover:bg-[#1e2430] cursor-pointer" data-filter="onleave" type="button">On leave (2)</button>
+</div>
+<a class="text-[#34d399] inline-flex items-center gap-1.5 text-sm font-medium hover:underline ml-1 cursor-pointer" href="#">
+<span>View All</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Full-Width Table Card -->
+<div class="rounded-[20px] bg-[#121824] border border-[#171e28] p-5 overflow-x-auto shadow-sm">
+<!-- TABLE 1: Team Live -->
+<table class="w-full text-left border-collapse min-w-[640px]" id="table-team-live">
+<thead>
+<tr class="border-b border-[#151922] text-[#94a3b8] text-xs font-medium">
+<th class="pb-3 pl-2 font-normal">Person</th>
+<th class="pb-3 font-normal">Role</th>
+<th class="pb-3 font-normal">Status</th>
+<th class="pb-3 font-normal">Hours Today</th>
+<th class="pb-3 font-normal">Live Timer</th>
+<th class="pb-3 pr-2 text-right font-normal">Screenshot</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#151922] text-sm text-[#f1f5f9]">
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors roster-row" data-status="working">
+<td class="pl-2">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-[#1e2430] border border-outline-variant/30 text-[11px] font-semibold flex items-center justify-center text-[#f1f5f9] shrink-0">AR</div>
+<div class="flex flex-col leading-tight">
+<span class="font-medium text-[#f1f5f9]">Alex Rivera</span>
+<span class="text-[11px] text-[#94a3b8]">alex@framecraft.art</span>
+</div>
+</div>
+</td>
+<td class="text-xs text-[#94a3b8]">Lead 2D Animator</td>
+<td>
+<div class="inline-flex items-center gap-2">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34d399] opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-[#34d399] shadow-[0_0_8px_rgba(52,211,153,0.5)]"></span>
+</span>
+<span class="text-xs font-medium text-[#34d399]">Working</span>
+</div>
+</td>
+<td class="text-xs tabular-nums"><span class="font-bold text-[#f1f5f9]">5h 42m</span><span class="text-[#94a3b8]"> of 8h</span></td>
+<td class="tabular-nums text-[14px] font-semibold text-[#34d399] timer-cell" data-seconds="20538">05:42:18</td>
+<td class="pr-2 text-right">
+<button class="screenshot-btn w-9 h-9 rounded-full border border-[#1e2430] bg-[#111520] hover:bg-[#1e2430] text-[#f1f5f9] inline-flex items-center justify-center transition-colors cursor-pointer" data-person="Alex Rivera" title="Take screenshot" type="button">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+</button>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors roster-row" data-status="working">
+<td class="pl-2">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-[#1e2430] border border-outline-variant/30 text-[11px] font-semibold flex items-center justify-center text-[#f1f5f9] shrink-0">ER</div>
+<div class="flex flex-col leading-tight">
+<span class="font-medium text-[#f1f5f9]">Elena Rostova</span>
+<span class="text-[11px] text-[#94a3b8]">elena@framecraft.art</span>
+</div>
+</div>
+</td>
+<td class="text-xs text-[#94a3b8]">Clean &amp; Color Inker</td>
+<td>
+<div class="inline-flex items-center gap-2">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34d399] opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-[#34d399] shadow-[0_0_8px_rgba(52,211,153,0.5)]"></span>
+</span>
+<span class="text-xs font-medium text-[#34d399]">Working</span>
+</div>
+</td>
+<td class="text-xs tabular-nums"><span class="font-bold text-[#f1f5f9]">4h 15m</span><span class="text-[#94a3b8]"> of 8h</span></td>
+<td class="tabular-nums text-[14px] font-semibold text-[#34d399] timer-cell" data-seconds="15307">04:15:07</td>
+<td class="pr-2 text-right">
+<button class="screenshot-btn w-9 h-9 rounded-full border border-[#1e2430] bg-[#111520] hover:bg-[#1e2430] text-[#f1f5f9] inline-flex items-center justify-center transition-colors cursor-pointer" data-person="Elena Rostova" title="Take screenshot" type="button">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+</button>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors roster-row" data-status="working">
+<td class="pl-2">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-[#1e2430] border border-outline-variant/30 text-[11px] font-semibold flex items-center justify-center text-[#f1f5f9] shrink-0">HR</div>
+<div class="flex flex-col leading-tight">
+<span class="font-medium text-[#f1f5f9]">Hamza Raza</span>
+<span class="text-[11px] text-[#94a3b8]">hamza@framecraft.art</span>
+</div>
+</div>
+</td>
+<td class="text-xs text-[#94a3b8]">2D Animator</td>
+<td>
+<div class="inline-flex items-center gap-2">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34d399] opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-[#34d399] shadow-[0_0_8px_rgba(52,211,153,0.5)]"></span>
+</span>
+<span class="text-xs font-medium text-[#34d399]">Working</span>
+</div>
+</td>
+<td class="text-xs tabular-nums"><span class="font-bold text-[#f1f5f9]">6h 20m</span><span class="text-[#94a3b8]"> of 8h</span></td>
+<td class="tabular-nums text-[14px] font-semibold text-[#34d399] timer-cell" data-seconds="22833">06:20:33</td>
+<td class="pr-2 text-right">
+<button class="screenshot-btn w-9 h-9 rounded-full border border-[#1e2430] bg-[#111520] hover:bg-[#1e2430] text-[#f1f5f9] inline-flex items-center justify-center transition-colors cursor-pointer" data-person="Hamza Raza" title="Take screenshot" type="button">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+</button>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors roster-row" data-status="paused">
+<td class="pl-2">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-[#1e2430] border border-outline-variant/30 text-[11px] font-semibold flex items-center justify-center text-[#f1f5f9] shrink-0">AK</div>
+<div class="flex flex-col leading-tight">
+<span class="font-medium text-[#f1f5f9]">Ayesha Khan</span>
+<span class="text-[11px] text-[#94a3b8]">ayesha@framecraft.art</span>
+</div>
+</div>
+</td>
+<td class="text-xs text-[#94a3b8]">Senior 2D Animator</td>
+<td>
+<div class="inline-flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-[#fbbf24]"></span>
+<span class="text-xs font-medium text-[#fbbf24]">Paused</span>
+</div>
+</td>
+<td class="text-xs tabular-nums"><span class="font-bold text-[#f1f5f9]">3h 05m</span><span class="text-[#94a3b8]"> of 8h</span></td>
+<td class="tabular-nums text-[14px] font-semibold text-[#fbbf24]">03:05:41</td>
+<td class="pr-2 text-right">
+<button class="w-9 h-9 rounded-full border border-[#1e2430] bg-[#111520] text-[#94a3b8] opacity-40 cursor-not-allowed inline-flex items-center justify-center" disabled="" title="User is paused" type="button">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+</button>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors roster-row" data-status="onleave">
+<td class="pl-2">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-[#1e2430] border border-outline-variant/30 text-[11px] font-semibold flex items-center justify-center text-[#f1f5f9] shrink-0">ML</div>
+<div class="flex flex-col leading-tight">
+<span class="font-medium text-[#f1f5f9]">Maya Lin</span>
+<span class="text-[11px] text-[#94a3b8]">maya@framecraft.art</span>
+</div>
+</div>
+</td>
+<td class="text-xs text-[#94a3b8]">Spine Rigging Specialist</td>
+<td>
+<div class="inline-flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-[#a78bfa]"></span>
+<span class="text-xs font-medium text-[#a78bfa]">On leave</span>
+</div>
+</td>
+<td class="text-xs tabular-nums text-[#94a3b8]">-</td>
+<td class="tabular-nums text-[14px] font-semibold text-[#94a3b8]">--:--:--</td>
+<td class="pr-2 text-right">
+<button class="w-9 h-9 rounded-full border border-[#1e2430] bg-[#111520] text-[#94a3b8] opacity-40 cursor-not-allowed inline-flex items-center justify-center" disabled="" title="User on leave" type="button">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+<!-- TABLE 2: Overtime -->
+<table class="hidden w-full text-left border-collapse min-w-[640px]" id="table-overtime">
+<thead>
+<tr class="border-b border-[#151922] text-[#94a3b8] text-xs font-medium">
+<th class="pb-3 pl-2 font-normal">Person</th>
+<th class="pb-3 font-normal">Hours</th>
+<th class="pb-3 font-normal">Rate</th>
+<th class="pb-3 font-normal">Payout</th>
+<th class="pb-3 pr-2 text-right font-normal">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#151922] text-sm text-[#f1f5f9]">
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors overtime-row" data-hours="24">
+<td class="pl-2 font-medium">Hamza Raza</td>
+<td class="text-xs tabular-nums font-semibold text-[#f1f5f9]">24h</td>
+<td class="text-xs tabular-nums text-[#94a3b8]">$35/h</td>
+<td class="text-xs tabular-nums font-bold text-[#f1f5f9]">$840</td>
+<td class="pr-2 text-right">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30">To Approve</span>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors overtime-row" data-hours="20">
+<td class="pl-2 font-medium">Ayesha Khan</td>
+<td class="text-xs tabular-nums font-semibold text-[#f1f5f9]">20h</td>
+<td class="text-xs tabular-nums text-[#94a3b8]">$35/h</td>
+<td class="text-xs tabular-nums font-bold text-[#f1f5f9]">$700</td>
+<td class="pr-2 text-right">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30">To Approve</span>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors overtime-row" data-hours="18">
+<td class="pl-2 font-medium">Bilal Shah</td>
+<td class="text-xs tabular-nums font-semibold text-[#f1f5f9]">18h</td>
+<td class="text-xs tabular-nums text-[#94a3b8]">$35/h</td>
+<td class="text-xs tabular-nums font-bold text-[#f1f5f9]">$630</td>
+<td class="pr-2 text-right">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30">To Approve</span>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors overtime-row" data-hours="14">
+<td class="pl-2 font-medium">Noor Fatima</td>
+<td class="text-xs tabular-nums font-semibold text-[#f1f5f9]">14h</td>
+<td class="text-xs tabular-nums text-[#94a3b8]">$35/h</td>
+<td class="text-xs tabular-nums font-bold text-[#f1f5f9]">$490</td>
+<td class="pr-2 text-right">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30">To Approve</span>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors overtime-row" data-hours="9">
+<td class="pl-2 font-medium">Omar Sheikh</td>
+<td class="text-xs tabular-nums font-semibold text-[#f1f5f9]">9h</td>
+<td class="text-xs tabular-nums text-[#94a3b8]">$35/h</td>
+<td class="text-xs tabular-nums font-bold text-[#f1f5f9]">$315</td>
+<td class="pr-2 text-right">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30">To Approve</span>
+</td>
+</tr>
+</tbody>
+</table>
+<!-- TABLE 3: Commissions -->
+<table class="hidden w-full text-left border-collapse min-w-[640px]" id="table-commissions">
+<thead>
+<tr class="border-b border-[#151922] text-[#94a3b8] text-xs font-medium">
+<th class="pb-3 pl-2 font-normal">Due</th>
+<th class="pb-3 font-normal">Salesperson</th>
+<th class="pb-3 font-normal">Projects</th>
+<th class="pb-3 font-normal">Amount</th>
+<th class="pb-3 pr-2 text-right font-normal">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#151922] text-sm text-[#f1f5f9]">
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors comm-row" data-status="ready">
+<td class="pl-2 text-xs text-[#94a3b8] tabular-nums">Dec 01</td>
+<td class="font-medium text-[#f1f5f9]">Sana Iqbal</td>
+<td class="text-xs text-[#94a3b8]">1 project</td>
+<td class="text-xs font-bold text-[#f1f5f9] tabular-nums">$1,850</td>
+<td class="pr-2 text-right">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/30">Ready</span>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors comm-row" data-status="ready">
+<td class="pl-2 text-xs text-[#94a3b8] tabular-nums">Dec 01</td>
+<td class="font-medium text-[#f1f5f9]">Hira Shah</td>
+<td class="text-xs text-[#94a3b8]">1 project</td>
+<td class="text-xs font-bold text-[#f1f5f9] tabular-nums">$1,200</td>
+<td class="pr-2 text-right">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/30">Ready</span>
+</td>
+</tr>
+<tr class="h-[52px] hover:bg-[#111520]/50 transition-colors comm-row" data-status="waiting">
+<td class="pl-2 text-xs text-[#94a3b8] tabular-nums">Dec 01</td>
+<td class="font-medium text-[#f1f5f9]">Zain Ahmed</td>
+<td class="text-xs text-[#94a3b8]">2 projects</td>
+<td class="text-xs font-bold text-[#f1f5f9] tabular-nums">$350</td>
+<td class="pr-2 text-right">
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30">Waiting Advance</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Quick Toast for Screenshot -->
+<div class="fixed bottom-6 right-6 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none" id="screenshot-toast">
+<div class="px-4 py-3 rounded-[12px] bg-[#121824] border border-[#34d399]/40 shadow-xl flex items-center gap-3 text-xs text-[#f1f5f9]">
+<span class="material-symbols-outlined text-[#34d399] text-[20px]">check_circle</span>
+<span id="toast-message">Screenshot captured • Saved to Audit Log</span>
+</div>
+</div>
+</section>
+<!-- Interactive JavaScript Engine -->
+<script>
+    (function initFrameCraftHR() {
+      // 1. ACTION DECK DATA & STATE
+      const actionDeckData = [
+        {
+          id: 1,
+          type: 'requests',
+          category: 'Leave request',
+          initials: 'AK',
+          title: 'Casual Leave',
+          badgeText: 'Leave',
+          badgeClass: 'bg-[#a78bfa]/15 text-[#a78bfa] border border-[#a78bfa]/30',
+          subline: 'From Ayesha Khan, Artist',
+          desc: 'Dec 2 to Dec 4, 3 working days. Check the team before you approve.',
+          strip: [
+            { label: 'Requested', val: '3', color: 'text-[#f1f5f9]' },
+            { label: 'Balance', val: '8', color: 'text-[#f1f5f9]' },
+            { label: 'After approval', val: '5', color: 'text-[#34d399]' }
+          ],
+          metas: [
+            { icon: 'calendar_month', text: 'Dec 2 - 4', color: '' },
+            { icon: 'group', text: '2 others off', color: 'text-[#fbbf24]' },
+            { icon: 'schedule', text: 'Waiting 4h', color: '' }
+          ],
+          primaryBtn: 'Approve Leave',
+          secondaryBtn: 'Decline'
+        },
+        {
+          id: 2,
+          type: 'requests',
+          category: 'Advance request',
+          initials: 'RA',
+          title: 'Salary Advance',
+          badgeText: 'Advance',
+          badgeClass: 'bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30',
+          subline: 'From Rizwan Ali, Support Staff',
+          desc: 'Requested $160, to be deducted from the next 2 salaries.',
+          strip: [
+            { label: 'Requested', val: '$160', color: 'text-[#f1f5f9]' },
+            { label: 'Monthly salary', val: '$320', color: 'text-[#f1f5f9]' },
+            { label: 'Deduct per month', val: '$80', color: 'text-[#fbbf24]' }
+          ],
+          metas: [
+            { icon: 'payments', text: '-$160', color: '' },
+            { icon: 'calendar_month', text: '2 months', color: '' },
+            { icon: 'schedule', text: 'Waiting 1d', color: 'text-[#fbbf24]' }
+          ],
+          primaryBtn: 'Approve Advance',
+          secondaryBtn: 'Decline'
+        },
+        {
+          id: 3,
+          type: 'overtime',
+          category: 'Overtime review',
+          initials: 'KA',
+          title: 'Overtime Payout',
+          badgeText: 'Overtime',
+          badgeClass: 'bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30',
+          subline: 'From Kamran Ali, Project Manager',
+          desc: '5 artists worked beyond 8 hours. Approve the payout to release it on Dec 1.',
+          strip: [
+            { label: 'Hours', val: '85h', color: 'text-[#f1f5f9]' },
+            { label: 'Rate', val: '$35/h', color: 'text-[#f1f5f9]' },
+            { label: 'Payout', val: '$2,975', color: 'text-[#fbbf24]' }
+          ],
+          metas: [
+            { icon: 'group', text: '5 artists', color: '' },
+            { icon: 'calendar_month', text: 'Nov 1 - 22', color: '' },
+            { icon: 'schedule', text: 'Waiting 2d', color: 'text-[#fbbf24]' }
+          ],
+          primaryBtn: 'Approve Payout',
+          secondaryBtn: 'View Hours'
+        },
+        {
+          id: 4,
+          type: 'commission',
+          category: 'Commission check',
+          initials: 'MC',
+          title: 'Sales Commissions',
+          badgeText: 'Commission',
+          badgeClass: 'bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/30',
+          subline: 'From Mika Chen, Sales Lead',
+          desc: 'Advances are verified for 2 of 3 salespeople. The third waits for the Accountant.',
+          strip: [
+            { label: 'Total', val: '$3,400', color: 'text-[#f1f5f9]' },
+            { label: 'Ready', val: '$3,050', color: 'text-[#34d399]' },
+            { label: 'Waiting advance', val: '$350', color: 'text-[#fbbf24]' }
+          ],
+          metas: [
+            { icon: 'group', text: '3 salespeople', color: '' },
+            { icon: 'calendar_month', text: 'Pay Dec 1', color: '' },
+            { icon: 'schedule', text: 'Waiting 3h', color: '' }
+          ],
+          primaryBtn: 'Approve Ready',
+          secondaryBtn: 'View Breakdown'
+        },
+        {
+          id: 5,
+          type: 'payroll',
+          category: 'Payroll release',
+          initials: 'NQ',
+          title: 'November Payroll',
+          badgeText: 'Payroll',
+          badgeClass: 'bg-[#a78bfa]/15 text-[#a78bfa] border border-[#a78bfa]/30',
+          subline: 'Prepared by you, due Nov 28',
+          desc: 'Attendance is locked. Send it to the Accountant to check funds and release.',
+          strip: [
+            { label: 'Gross', val: '$30,900', color: 'text-[#f1f5f9]' },
+            { label: 'Deductions', val: '-$1,100', color: 'text-[#f1f5f9]' },
+            { label: 'Net pay', val: '$29,800', color: 'text-[#34d399]' }
+          ],
+          metas: [
+            { icon: 'group', text: '28 staff', color: '' },
+            { icon: 'calendar_month', text: 'Due Nov 28', color: '' },
+            { icon: 'verified', text: 'Attendance locked', color: 'text-[#34d399]' }
+          ],
+          primaryBtn: 'Send to Accountant',
+          secondaryBtn: 'Review Breakdown'
+        }
+      ];
+
+      let currentFilter = 'all';
+      let filteredDeck = [...actionDeckData];
+      let currentFilteredIndex = 0;
+
+      function updateFilteredDeck() {
+        if (currentFilter === 'all') {
+          filteredDeck = [...actionDeckData];
+        } else {
+          filteredDeck = actionDeckData.filter(item => item.type === currentFilter);
+        }
+        currentFilteredIndex = 0;
+        renderActionDeck();
+      }
+
+      function renderActionDeck() {
+        if (filteredDeck.length === 0) return;
+        const item = filteredDeck[currentFilteredIndex];
+
+        const pager = document.getElementById('action-pager-text');
+        const catLabel = document.getElementById('action-category-label');
+        const avatar = document.getElementById('action-avatar');
+        const title = document.getElementById('action-title');
+        const badge = document.getElementById('action-badge');
+        const subline = document.getElementById('action-subline');
+        const desc = document.getElementById('action-desc');
+
+        const sl1 = document.getElementById('strip-label-1');
+        const sv1 = document.getElementById('strip-val-1');
+        const sl2 = document.getElementById('strip-label-2');
+        const sv2 = document.getElementById('strip-val-2');
+        const sl3 = document.getElementById('strip-label-3');
+        const sv3 = document.getElementById('strip-val-3');
+
+        const metaContainer = document.getElementById('action-meta-list');
+        const primBtn = document.getElementById('action-primary-btn');
+        const secBtn = document.getElementById('action-secondary-btn');
+
+        if (pager) pager.textContent = `${currentFilteredIndex + 1} of ${filteredDeck.length}`;
+        if (catLabel) catLabel.textContent = item.category;
+        if (avatar) avatar.textContent = item.initials;
+        if (title) title.textContent = item.title;
+
+        if (badge) {
+          badge.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold ${item.badgeClass}`;
+          badge.textContent = item.badgeText;
+        }
+        if (subline) subline.textContent = item.subline;
+        if (desc) desc.textContent = item.desc;
+
+        if (sl1 && sv1) {
+          sl1.textContent = item.strip[0].label;
+          sv1.textContent = item.strip[0].val;
+          sv1.className = `text-[16px] font-semibold mt-0.5 tabular-nums ${item.strip[0].color}`;
+        }
+        if (sl2 && sv2) {
+          sl2.textContent = item.strip[1].label;
+          sv2.textContent = item.strip[1].val;
+          sv2.className = `text-[16px] font-semibold mt-0.5 tabular-nums ${item.strip[1].color}`;
+        }
+        if (sl3 && sv3) {
+          sl3.textContent = item.strip[2].label;
+          sv3.textContent = item.strip[2].val;
+          sv3.className = `text-[16px] font-semibold mt-0.5 tabular-nums ${item.strip[2].color}`;
+        }
+
+        if (metaContainer) {
+          metaContainer.innerHTML = item.metas.map(m => `
+            <div class="flex items-center gap-1.5 ${m.color}">
+              <span class="material-symbols-outlined text-[16px]">${m.icon}</span>
+              <span>${m.text}</span>
+            </div>
+          `).join('');
+        }
+
+        if (primBtn) primBtn.textContent = item.primaryBtn;
+        if (secBtn) secBtn.textContent = item.secondaryBtn;
+      }
+
+      const prevBtn = document.getElementById('prev-action-btn');
+      const nextBtn = document.getElementById('next-action-btn');
+
+      if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          if (filteredDeck.length === 0) return;
+          currentFilteredIndex = (currentFilteredIndex - 1 + filteredDeck.length) % filteredDeck.length;
+          renderActionDeck();
+        });
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          if (filteredDeck.length === 0) return;
+          currentFilteredIndex = (currentFilteredIndex + 1) % filteredDeck.length;
+          renderActionDeck();
+        });
+      }
+
+      // Filter chips click handling
+      const actionChips = document.querySelectorAll('.action-filter-chip');
+      actionChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          actionChips.forEach(c => {
+            c.className = 'action-filter-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-transparent border border-transparent text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#111520] text-xs font-medium transition-colors cursor-pointer';
+            const b = c.querySelector('span:last-child');
+            if (b) b.className = 'w-4 h-4 rounded-full bg-[#1e2430] text-[#94a3b8] text-[10px] font-bold flex items-center justify-center';
+          });
+
+          chip.className = 'action-filter-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1d2031] border border-[#1e2430] text-[#f1f5f9] text-xs font-medium transition-colors hover:brightness-110 cursor-pointer';
+          const activeBadge = chip.querySelector('span:last-child');
+          if (activeBadge) activeBadge.className = 'w-4 h-4 rounded-full bg-[#34d399]/20 text-[#34d399] text-[10px] font-bold flex items-center justify-center';
+
+          currentFilter = chip.getAttribute('data-action-filter');
+          updateFilteredDeck();
+        });
+      });
+
+      // Primary / Secondary action feedback toast
+      const toast = document.getElementById('screenshot-toast');
+      const toastMsg = document.getElementById('toast-message');
+      function showToast(msg) {
+        if (!toast || !toastMsg) return;
+        toastMsg.textContent = msg;
+        toast.classList.remove('translate-y-16', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+        setTimeout(() => {
+          toast.classList.remove('translate-y-0', 'opacity-100');
+          toast.classList.add('translate-y-16', 'opacity-0');
+        }, 2400);
+      }
+
+      const pBtn = document.getElementById('action-primary-btn');
+      const sBtn = document.getElementById('action-secondary-btn');
+      if (pBtn) {
+        pBtn.addEventListener('click', () => {
+          const item = filteredDeck[currentFilteredIndex];
+          showToast(`Success: ${item.primaryBtn} executed`);
+        });
+      }
+      if (sBtn) {
+        sBtn.addEventListener('click', () => {
+          const item = filteredDeck[currentFilteredIndex];
+          showToast(`Processed: ${item.secondaryBtn} triggered`);
+        });
+      }
+
+      // 2. RIGHT TABBED CARD SWITCHER
+      const rightTabBtns = document.querySelectorAll('.right-tab-btn');
+      const panelToday = document.getElementById('tab-panel-today');
+      const panelPayroll = document.getElementById('tab-panel-payroll');
+      const panelHiring = document.getElementById('tab-panel-hiring');
+      const rightCardFooter = document.getElementById('right-card-footer');
+      const rightCardLink = document.getElementById('right-card-link');
+
+      rightTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          rightTabBtns.forEach(b => {
+            b.className = 'right-tab-btn flex-1 py-1 text-xs text-center text-[#94a3b8] hover:text-[#f1f5f9] rounded-full transition-all cursor-pointer';
+          });
+          btn.className = 'right-tab-btn flex-1 py-1 text-xs text-center font-medium rounded-full bg-[#1d2031] text-[#f1f5f9] transition-all hover:brightness-110 cursor-pointer';
+
+          const tab = btn.getAttribute('data-right-tab');
+          if (panelToday) panelToday.classList.add('hidden');
+          if (panelPayroll) panelPayroll.classList.add('hidden');
+          if (panelHiring) panelHiring.classList.add('hidden');
+
+          if (tab === 'today') {
+            if (panelToday) panelToday.classList.remove('hidden');
+            if (rightCardFooter) rightCardFooter.classList.remove('hidden');
+            if (rightCardLink) rightCardLink.innerHTML = '<span>View attendance</span><span class="material-symbols-outlined text-[14px]">arrow_forward</span>';
+          } else if (tab === 'payroll') {
+            if (panelPayroll) panelPayroll.classList.remove('hidden');
+            if (rightCardFooter) rightCardFooter.classList.remove('hidden');
+            if (rightCardLink) rightCardLink.innerHTML = '<span>Open Payroll</span><span class="material-symbols-outlined text-[14px]">arrow_forward</span>';
+          } else if (tab === 'hiring') {
+            if (panelHiring) panelHiring.classList.remove('hidden');
+            if (rightCardFooter) rightCardFooter.classList.remove('hidden');
+            if (rightCardLink) rightCardLink.innerHTML = '<span>Open Hiring &amp; Roles</span><span class="material-symbols-outlined text-[14px]">arrow_forward</span>';
+          }
+        });
+      });
+
+      // 3. BOTTOM SECTION TABLES & SUB-FILTERS
+      const bottomTabBtns = document.querySelectorAll('.bottom-tab-btn');
+      const tableTeamLive = document.getElementById('table-team-live');
+      const tableOvertime = document.getElementById('table-overtime');
+      const tableCommissions = document.getElementById('table-commissions');
+      const subFilterContainer = document.getElementById('sub-filter-container');
+
+      const filterConfigs = {
+        'team-live': [
+          { label: 'All (14)', filter: 'all' },
+          { label: 'Working (9)', filter: 'working' },
+          { label: 'Paused (3)', filter: 'paused' },
+          { label: 'On leave (2)', filter: 'onleave' }
+        ],
+        'overtime': [
+          { label: 'All (5)', filter: 'all' },
+          { label: '20h or more (2)', filter: '20plus' }
+        ],
+        'commissions': [
+          { label: 'All (3)', filter: 'all' },
+          { label: 'Ready (2)', filter: 'ready' },
+          { label: 'Waiting Advance (1)', filter: 'waiting' }
+        ]
+      };
+
+      function filterTableRows(tabKey, filterVal) {
+        if (tabKey === 'team-live') {
+          const rows = document.querySelectorAll('#table-team-live .roster-row');
+          rows.forEach(r => {
+            const st = r.getAttribute('data-status');
+            if (filterVal === 'all' || st === filterVal) {
+              r.style.display = '';
+            } else {
+              r.style.display = 'none';
+            }
+          });
+        } else if (tabKey === 'overtime') {
+          const rows = document.querySelectorAll('#table-overtime .overtime-row');
+          rows.forEach(r => {
+            const hours = parseInt(r.getAttribute('data-hours') || '0', 10);
+            if (filterVal === 'all') {
+              r.style.display = '';
+            } else if (filterVal === '20plus') {
+              r.style.display = hours >= 20 ? '' : 'none';
+            }
+          });
+        } else if (tabKey === 'commissions') {
+          const rows = document.querySelectorAll('#table-commissions .comm-row');
+          rows.forEach(r => {
+            const st = r.getAttribute('data-status');
+            if (filterVal === 'all' || st === filterVal) {
+              r.style.display = '';
+            } else {
+              r.style.display = 'none';
+            }
+          });
+        }
+      }
+
+      function renderSubFilters(tabKey) {
+        const filters = filterConfigs[tabKey] || [];
+        subFilterContainer.innerHTML = filters.map((f, i) => `
+          <button type="button" data-filter="${f.filter}" class="sub-filter-pill px-3 py-1 rounded-full text-xs font-medium ${i === 0 ? 'bg-[#1d2031] text-[#f1f5f9] border border-[#1e2430]' : 'bg-[#111520] text-[#94a3b8] border border-[#1e2430] hover:text-[#f1f5f9] hover:bg-[#1e2430]'} transition-colors cursor-pointer">${f.label}</button>
+        `).join('');
+
+        const newPills = subFilterContainer.querySelectorAll('.sub-filter-pill');
+        newPills.forEach(pill => {
+          pill.addEventListener('click', () => {
+            newPills.forEach(p => {
+              p.className = 'sub-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-[#111520] text-[#94a3b8] border border-[#1e2430] hover:text-[#f1f5f9] hover:bg-[#1e2430] transition-colors cursor-pointer';
+            });
+            pill.className = 'sub-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-[#1d2031] text-[#f1f5f9] border border-[#1e2430] transition-colors cursor-pointer hover:brightness-110';
+            const fVal = pill.getAttribute('data-filter');
+            filterTableRows(tabKey, fVal);
+          });
+        });
+      }
+
+      bottomTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          bottomTabBtns.forEach(b => {
+            b.className = 'bottom-tab-btn px-4 py-1 rounded-full text-xs font-medium text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#1a202c] rounded-full inline-flex items-center gap-2 transition-all cursor-pointer';
+          });
+          btn.className = 'bottom-tab-btn px-4 py-1 rounded-full text-xs font-medium bg-[#1d2031] text-[#f1f5f9] border border-[#1e2430] inline-flex items-center gap-2 transition-all hover:brightness-110 cursor-pointer';
+
+          const tableKey = btn.getAttribute('data-table-tab');
+          if (tableTeamLive) tableTeamLive.classList.add('hidden');
+          if (tableOvertime) tableOvertime.classList.add('hidden');
+          if (tableCommissions) tableCommissions.classList.add('hidden');
+
+          if (tableKey === 'team-live') {
+            if (tableTeamLive) tableTeamLive.classList.remove('hidden');
+          } else if (tableKey === 'overtime') {
+            if (tableOvertime) tableOvertime.classList.remove('hidden');
+          } else if (tableKey === 'commissions') {
+            if (tableCommissions) tableCommissions.classList.remove('hidden');
+          }
+          renderSubFilters(tableKey);
+          filterTableRows(tableKey, 'all');
+        });
+      });
+
+      // Hook up initial sub-filters for live team
+      renderSubFilters('team-live');
+
+      // Screenshot camera buttons toast
+      document.querySelectorAll('.screenshot-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const person = btn.getAttribute('data-person') || 'Artist';
+          showToast(`Snapshot captured for ${person} • Saved to audit`);
+        });
+      });
+
+      // Live timer counter simulation
+      setInterval(() => {
+        document.querySelectorAll('.timer-cell').forEach(cell => {
+          let s = parseInt(cell.getAttribute('data-seconds') || '0', 10);
+          s++;
+          cell.setAttribute('data-seconds', s);
+          const hrs = String(Math.floor(s / 3600)).padStart(2, '0');
+          const mins = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+          const secs = String(s % 60).padStart(2, '0');
+          cell.textContent = `${hrs}:${mins}:${secs}`;
+        });
+      }, 1000);
+
+      // Render default state
+      renderActionDeck();
+    })();
+  </script>
+</div></main></div></body></html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<meta content="web_dashboard" name="shell-type">
+<title>Sales Dashboard — FrameCraft</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              bg: '#0e1420',
+              cardFrom: '#1b2436',
+              cardTo: '#151c2a',
+              mint: '#34d399',
+              purple: '#a78bfa',
+              amber: '#f59e0b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #0e1420;
+        color: #e2e8f0;
+        font-family: 'Outfit', sans-serif;
+      }
+      ::-webkit-scrollbar {
+        display: none;
+      }
+    }
+    .action-stacked-card {
+      box-shadow: 0 7px 0 -3px #1a2233, 0 14px 0 -6px #151c2a, 0 16px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-[#0e1420] text-slate-200 min-h-screen antialiased flex">
+<!-- Full Height Sidebar -->
+<aside class="fixed left-0 top-0 h-full w-72 bg-[#0a0f19] border-r border-white/[0.08] z-50 flex flex-col justify-between py-6 px-4">
+<div class="flex flex-col gap-8">
+<!-- Workspace Brand -->
+<div class="flex items-center gap-3 px-2">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1b2436] to-[#151c2a] border border-white/[0.08] flex items-center justify-center shadow-inner">
+<span class="material-symbols-outlined text-[#34d399] text-[24px]">animation</span>
+</div>
+<div class="flex flex-col">
+<span class="font-semibold text-white text-base tracking-tight leading-tight">FrameCraft</span>
+<span class="text-xs text-slate-400">Sales Workspace</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-1.5">
+<!-- Dashboard (Active) -->
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#1b2436] border border-white/[0.08] text-white font-medium text-sm transition-all group shadow-sm" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[#34d399] text-[20px]">grid_view</span>
+<span>Dashboard</span>
+</div>
+<span class="w-2 h-2 rounded-full bg-[#34d399]"></span>
+</a>
+<!-- Client Chats -->
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#161f30] transition-colors font-medium text-sm group" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-slate-400 group-hover:text-slate-200 text-[20px]">forum</span>
+<span>Client Chats</span>
+</div>
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#34d399]/15 text-[#34d399] text-xs font-semibold">3</span>
+</a>
+<!-- Draft Briefs -->
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#161f30] transition-colors font-medium text-sm group" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-slate-400 group-hover:text-slate-200 text-[20px]">description</span>
+<span>Draft Briefs</span>
+</div>
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#f59e0b]/15 text-[#f59e0b] text-xs font-semibold">2</span>
+</a>
+<!-- Invite Links -->
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#161f30] transition-colors font-medium text-sm group" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-slate-400 group-hover:text-slate-200 text-[20px]">link</span>
+<span>Invite Links</span>
+</div>
+</a>
+<!-- Commissions -->
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-[#161f30] transition-colors font-medium text-sm group" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-slate-400 group-hover:text-slate-200 text-[20px]">payments</span>
+<span>Commissions</span>
+</div>
+</a>
+</nav>
+</div>
+<!-- Bottom Studio Status Box -->
+<div class="px-2 pt-4">
+<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#141b29] border border-white/[0.08]">
+<span class="w-2.5 h-2.5 rounded-full bg-[#34d399] animate-pulse"></span>
+<div class="flex flex-col">
+<span class="text-xs font-medium text-white">Studio Connection</span>
+<span class="text-xs text-slate-400">Active</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="pl-72 flex flex-col min-h-screen flex-1 w-full">
+<!-- Top Bar -->
+<header class="fixed top-0 left-72 right-0 h-16 bg-[#0e1420]/80 backdrop-blur-xl border-b border-white/[0.08] z-40 flex items-center justify-between px-8">
+<div class="flex items-center gap-2 text-sm">
+<span class="text-slate-400">Sales</span>
+<span class="text-slate-600">/</span>
+<span class="text-white font-medium">Dashboard</span>
+</div>
+<div class="flex items-center gap-5">
+<!-- Notification Bell -->
+<button aria-label="Notifications" class="relative p-2 text-slate-400 hover:text-white transition-colors rounded-full hover:bg-white/[0.05] focus:outline-none">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-[#34d399] rounded-full ring-2 ring-[#0e1420]"></span>
+</button>
+<!-- User Profile Pill -->
+<div class="flex items-center gap-2.5 py-1.5 pl-2 pr-3.5 rounded-full bg-[#1b2436] border border-white/[0.08] shadow-sm">
+<div class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#a78bfa] to-[#7c3aed] flex items-center justify-center text-slate-950 font-bold text-xs">
+            JV
+          </div>
+<div class="flex flex-col pr-0.5">
+<span class="text-xs font-medium text-white leading-tight">Julian Vane</span>
+<span class="text-xs text-slate-400 leading-tight">Sales Specialist</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content Container (24px gaps between sections) -->
+<main class="w-full pt-20 pb-12 px-8 flex-1">
+<div class="flex flex-col gap-6 max-w-7xl mx-auto">
+<!-- Page Header -->
+<div class="flex items-center justify-between gap-4 pt-1"><div class="flex flex-col gap-1"><h1 class="text-2xl font-bold text-white tracking-tight">Sales Dashboard</h1><p class="text-sm text-slate-400">Track client discovery, briefs handoff, and commission in one place.</p></div></div>
+<!-- ROW 1 — Four Stat Cards (1 row, 4 equal columns) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"><div class="rounded-2xl bg-[#141b29]/70 hover:bg-[#141b29] border border-white/[0.06] p-5 flex flex-col justify-between transition-all duration-200"><div class="text-xs font-medium text-slate-400">Commission Earned</div><div class="text-3xl font-semibold text-white tracking-tight my-2">$1,450</div><div class="flex items-center gap-1.5 text-xs text-[#f59e0b] font-medium"><span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span><span>$320 pending PM handoff</span></div></div><div class="rounded-2xl bg-[#141b29]/70 hover:bg-[#141b29] border border-white/[0.06] p-5 flex flex-col justify-between transition-all duration-200"><div class="text-xs font-medium text-slate-400">Handoffs to PM</div><div class="text-3xl font-semibold text-white tracking-tight my-2">12 Briefs</div><div class="text-xs text-slate-500">Completed this month</div></div><div class="rounded-2xl bg-[#141b29]/70 hover:bg-[#141b29] border border-white/[0.06] p-5 flex flex-col justify-between transition-all duration-200"><div class="text-xs font-medium text-slate-400">Active Invite Links</div><div class="text-3xl font-semibold text-white tracking-tight my-2">4 Active</div><div class="text-xs text-slate-500">2 Clients Joined</div></div><div class="rounded-2xl bg-[#141b29]/70 hover:bg-[#141b29] border border-white/[0.06] p-5 flex flex-col justify-between transition-all duration-200"><div class="flex items-center justify-between"><span class="text-xs font-medium text-slate-400">Conversion Rate</span><span class="px-2 py-0.5 rounded-full bg-[#34d399]/15 text-[#34d399] text-xs font-semibold">+8.4%</span></div><div class="text-3xl font-semibold text-white tracking-tight my-2">68%</div><div class="text-xs text-slate-500">Discovery to brief signoff</div></div></div>
+<!-- ROW 2 — "Needs your action" (2-card pattern, ~170px height) -->
+<div class="flex flex-col gap-3"><div class="flex items-center gap-2.5 mb-1"><h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">Needs Your Action</h2><span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#f59e0b]/15 text-[#f59e0b] text-xs font-semibold border border-[#f59e0b]/30">2</span></div><div class="grid grid-cols-1 lg:grid-cols-4 gap-4 items-stretch"><div class="lg:col-span-3 rounded-2xl bg-[#141b29]/70 border border-white/[0.06] p-6 flex flex-col justify-between gap-5"><div class="flex items-center justify-between gap-4"><div class="flex items-center gap-4"><div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#a78bfa] to-[#6366f1] flex items-center justify-center text-slate-950 font-bold text-base shrink-0 shadow-sm">S</div><div class="flex flex-col"><div class="flex items-center gap-2.5 flex-wrap"><span class="font-semibold text-white text-base leading-snug">Sora Interactive — Brief Ready to Forward</span><span class="px-2.5 py-0.5 rounded-full bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/20 text-xs font-semibold">Brief Verified</span></div><p class="text-xs text-slate-400 mt-1">2D Action Anime Sequence • Ep. 02 Boss Battle Breakdown</p></div></div></div><div class="flex items-center justify-between gap-4 pt-1 flex-wrap"><div class="flex items-center gap-1.5 text-xs text-[#f59e0b] font-medium"><span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span><span>1 more lead in queue</span></div><div class="flex items-center gap-3"><button class="h-9 px-4 rounded-full border border-white/20 hover:border-white/40 text-white font-medium text-xs flex items-center justify-center transition-colors">Open Chat</button><button class="h-9 px-5 rounded-full bg-[#34d399] hover:bg-[#2ec58d] text-slate-950 font-semibold text-xs flex items-center justify-center transition-colors shadow-sm">Forward to Sales Lead</button></div></div></div><div class="lg:col-span-1 rounded-2xl bg-[#141b29]/70 border border-white/[0.06] p-5 flex flex-col justify-between gap-4"><div class="flex flex-col gap-2.5"><div class="flex items-center gap-2.5"><div class="w-7 h-7 rounded-lg bg-amber-400/20 text-[#f59e0b] flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[16px]">auto_awesome</span></div><h3 class="font-semibold text-white text-sm">Invite a New Client</h3></div><p class="text-xs text-slate-400 leading-relaxed">Generate client portal invite for scoping and direct chat.</p><div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#0a0f19] border border-white/[0.06] text-xs text-slate-400"><span class="truncate font-mono text-[11px] text-slate-300">framecraft.studio/invite/vane-92</span><button class="text-slate-400 hover:text-white transition-colors ml-1"><span class="material-symbols-outlined text-[15px]">content_copy</span></button></div></div><button class="bg-[#a78bfa] hover:bg-[#906ffa] text-slate-950 font-semibold rounded-full w-full h-9 flex items-center justify-center text-xs transition-colors shadow-sm">+ Generate Link</button></div></div></div>
+<!-- ROW 3 — Three Equal Widget Cards (1 row, 3 columns, equal height) -->
+<div class="flex flex-col gap-4"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="flex items-center gap-3"><h2 class="text-lg font-bold text-white tracking-tight">Active Intake Pipeline</h2><span class="px-3 py-1 rounded-full bg-[#1b2436] border border-white/[0.08] text-xs text-slate-300 font-medium">3 Active Productions</span></div><div class="flex items-center gap-1.5 flex-wrap" id="pipeline-filter-group"><button class="pipeline-filter-btn px-3.5 py-1.5 rounded-full bg-[#1b2436] border border-white/20 text-xs font-semibold text-white shadow-sm transition-all" data-filter="all">All (3)</button><button class="pipeline-filter-btn px-3.5 py-1.5 rounded-full border border-transparent text-xs font-medium text-slate-400 hover:text-white hover:bg-[#161f30] transition-all" data-filter="scoping">Scoping (1)</button><button class="pipeline-filter-btn px-3.5 py-1.5 rounded-full border border-transparent text-xs font-medium text-slate-400 hover:text-white hover:bg-[#161f30] transition-all" data-filter="awaiting-reply">Awaiting Reply (1)</button><button class="pipeline-filter-btn px-3.5 py-1.5 rounded-full border border-transparent text-xs font-medium text-slate-400 hover:text-white hover:bg-[#161f30] transition-all" data-filter="brief-ready">Brief Ready (1)</button><a href="#" class="text-[#34d399] font-medium text-xs hover:underline flex items-center gap-1 ml-2 transition-colors">View All (3) →</a></div></div><div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="pipeline-cards-container"><div class="pipeline-card transition-all duration-300 rounded-2xl bg-[#141b29]/70 border border-white/[0.06] p-5 flex flex-col justify-between gap-5 hover:border-white/20" data-status="brief-ready"><div class="flex flex-col gap-1.5"><div class="flex items-start justify-between gap-2"><h3 class="font-semibold text-white text-base leading-snug">Chrono Echoes</h3><span class="px-2.5 py-0.5 rounded-full bg-[#34d399]/15 text-[#34d399] border border-[#34d399]/20 text-xs font-semibold whitespace-nowrap">Brief Ready</span></div><p class="text-xs text-slate-400">Client: Sora Interactive</p></div><div class="flex flex-col gap-2"><div class="flex items-center justify-between text-xs"><span class="text-slate-400 font-medium">Brief Completeness</span><span class="text-[#34d399] font-semibold">100%</span></div><div class="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden"><div class="h-full bg-[#34d399] rounded-full" style="width: 100%;"></div></div></div><div class="flex items-center justify-end pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline flex items-center gap-1 transition-colors" href="#">Review Brief →</a></div></div><div class="pipeline-card transition-all duration-300 rounded-2xl bg-[#141b29]/70 border border-white/[0.06] p-5 flex flex-col justify-between gap-5 hover:border-white/20" data-status="scoping"><div class="flex flex-col gap-1.5"><div class="flex items-start justify-between gap-2"><h3 class="font-semibold text-white text-base leading-snug">Chibi Emote &amp; Sticker Pack</h3><span class="px-2.5 py-0.5 rounded-full bg-[#a78bfa]/15 text-[#a78bfa] border border-[#a78bfa]/20 text-xs font-semibold whitespace-nowrap">Scoping</span></div><p class="text-xs text-slate-400">Client: Lumina Games</p></div><div class="flex flex-col gap-2"><div class="flex items-center justify-between text-xs"><span class="text-slate-400 font-medium">Brief Completeness</span><span class="text-[#a78bfa] font-semibold">75%</span></div><div class="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden"><div class="h-full bg-[#a78bfa] rounded-full" style="width: 75%;"></div></div></div><div class="flex items-center justify-end pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline flex items-center gap-1 transition-colors" href="#">Open Chat →</a></div></div><div class="pipeline-card transition-all duration-300 rounded-2xl bg-[#141b29]/70 border border-white/[0.06] p-5 flex flex-col justify-between gap-5 hover:border-white/20" data-status="awaiting-reply"><div class="flex flex-col gap-1.5"><div class="flex items-start justify-between gap-2"><h3 class="font-semibold text-white text-base leading-snug">Hero Mascot Spine Rig</h3><span class="px-2.5 py-0.5 rounded-full bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/30 text-xs font-semibold whitespace-nowrap">Awaiting Reply</span></div><p class="text-xs text-slate-400">Client: Aetherworks</p></div><div class="flex flex-col gap-2"><div class="flex items-center justify-between text-xs"><span class="text-slate-400 font-medium">Brief Completeness</span><span class="text-[#f59e0b] font-semibold">25%</span></div><div class="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden"><div class="h-full bg-[#f59e0b] rounded-full" style="width: 25%;"></div></div></div><div class="flex items-center justify-end pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline flex items-center gap-1 transition-colors" href="#">Send Reminder →</a></div></div></div></div>
+<!-- ROW 4 — Analytics Card with Interactive Toggle -->
+<div class="rounded-2xl bg-[#141b29]/70 border border-white/[0.06] p-6 flex flex-col gap-5 transition-all"><div class="flex items-center justify-between border-b border-white/[0.06] pb-4 flex-wrap gap-3"><div class="flex items-center gap-2 bg-[#0e1420] p-1 rounded-full border border-white/[0.06]"><button class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#1b2436] text-white transition-all shadow-sm" id="tab-leads-btn">Lead Sources</button><button class="px-4 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-white transition-all" id="tab-sales-btn">Monthly Sales</button></div><div class="text-xs text-slate-400 font-medium" id="tab-summary-context">June — November 2024 Lead Attribution</div></div><div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center hidden" id="tab-content-sales"><div class="md:col-span-4 flex flex-col justify-center gap-2 border-r border-white/[0.06] pr-4"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full bg-[#34d399]/15 text-[#34d399] text-xs font-semibold">This month +26%</span></div><div class="text-3xl font-bold text-white tracking-tight">$12,400 <span class="text-sm font-normal text-slate-400">(12 Briefs)</span></div><div class="text-xs text-slate-400 flex items-center gap-2"><span>Last month:</span><span class="text-slate-300 font-semibold">$9,800</span><span class="text-slate-500">(9 Briefs)</span></div></div><div class="md:col-span-8 flex items-end justify-between gap-4 h-28 pt-2"><div class="flex-1 flex flex-col items-center gap-2 h-full justify-end"><div class="w-full bg-[#1e283d] hover:bg-[#28354f] transition-all rounded-t-md" style="height: 48%;"></div><span class="text-xs text-slate-400">Jun</span></div><div class="flex-1 flex flex-col items-center gap-2 h-full justify-end"><div class="w-full bg-[#1e283d] hover:bg-[#28354f] transition-all rounded-t-md" style="height: 60%;"></div><span class="text-xs text-slate-400">Jul</span></div><div class="flex-1 flex flex-col items-center gap-2 h-full justify-end"><div class="w-full bg-[#1e283d] hover:bg-[#28354f] transition-all rounded-t-md" style="height: 52%;"></div><span class="text-xs text-slate-400">Aug</span></div><div class="flex-1 flex flex-col items-center gap-2 h-full justify-end"><div class="w-full bg-[#1e283d] hover:bg-[#28354f] transition-all rounded-t-md" style="height: 72%;"></div><span class="text-xs text-slate-400">Sep</span></div><div class="flex-1 flex flex-col items-center gap-2 h-full justify-end"><div class="w-full bg-[#1e283d] hover:bg-[#28354f] transition-all rounded-t-md" style="height: 78%;"></div><span class="text-xs text-slate-400">Oct</span></div><div class="flex-1 flex flex-col items-center gap-2 h-full justify-end"><div class="w-full bg-[#10b981] rounded-t-md shadow-[0_0_14px_rgba(16,185,129,0.4)]" style="height: 100%;"></div><span class="text-xs font-semibold text-[#10b981]">Nov</span></div></div></div><div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center" id="tab-content-leads"><div class="md:col-span-4 flex flex-col justify-center gap-2 border-r border-white/[0.06] pr-4"><div class="text-xs text-slate-400">Inbound Inquiries</div><div class="text-3xl font-bold text-white tracking-tight">43 Leads</div><div class="text-xs text-slate-400">Aggregated active channels</div></div><div class="md:col-span-8 flex flex-col gap-2.5"><div class="flex flex-col gap-1"><div class="flex justify-between text-xs"><span class="text-slate-300 font-medium flex items-center gap-2"><svg class="w-3.5 h-3.5 text-[#a78bfa] shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect height="20" rx="5" ry="5" width="20" x="2" y="2"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><circle cx="17.5" cy="6.5" fill="currentColor" r="1"></circle></svg>Instagram</span><span class="text-slate-400">42% <span class="text-slate-500">(18)</span></span></div><div class="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden"><div class="h-full bg-[#a78bfa] rounded-full" style="width: 42%;"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between text-xs"><span class="text-slate-300 font-medium flex items-center gap-2"><svg class="w-3.5 h-3.5 text-[#34d399] shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"></path></svg>LinkedIn</span><span class="text-slate-400">28% <span class="text-slate-500">(12)</span></span></div><div class="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden"><div class="h-full bg-[#34d399] rounded-full" style="width: 28%;"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between text-xs"><span class="text-slate-300 font-medium flex items-center gap-2"><svg class="w-3.5 h-3.5 text-[#f59e0b] shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.372 0 12c0 5.084 3.163 9.426 7.627 11.174-.105-.949-.2-2.405.042-3.441.218-.937 1.407-5.965 1.407-5.965s-.359-.719-.359-1.782c0-1.668.967-2.914 2.171-2.914 1.023 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738.098.119.112.224.083.345-.09.375-.291 1.199-.334 1.357-.057.24-.19.291-.439.175-1.643-.766-2.67-3.169-2.67-5.1 0-4.156 3.019-7.973 8.709-7.973 4.572 0 8.125 3.258 8.125 7.612 0 4.544-2.864 8.2-6.839 8.2-1.336 0-2.592-.695-3.021-1.514l-.824 3.143c-.298 1.147-1.107 2.585-1.648 3.461C9.697 23.834 10.829 24 12 24c6.627 0 12-5.373 12-12 0-6.628-5.373-12-12-12z"></path></svg>Pinterest</span><span class="text-slate-400">18% <span class="text-slate-500">(8)</span></span></div><div class="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden"><div class="h-full bg-[#f59e0b] rounded-full" style="width: 18%;"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between text-xs"><span class="text-slate-300 font-medium flex items-center gap-2"><svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polygon fill="currentColor" fill-opacity="0.2" points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>Direct / Referrals</span><span class="text-slate-400">12% <span class="text-slate-500">(5)</span></span></div><div class="w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden"><div class="h-full bg-slate-400 rounded-full" style="width: 12%;"></div></div></div></div></div></div>
+</div>
+</main>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Pipeline filtering
+    const filterButtons = document.querySelectorAll('.pipeline-filter-btn');
+    const cards = document.querySelectorAll('.pipeline-card');
+
+    const activeClasses = ['bg-[#1b2436]', 'border-white/20', 'text-white', 'shadow-sm', 'font-semibold'];
+    const inactiveClasses = ['border-transparent', 'text-slate-400', 'hover:text-white', 'hover:bg-[#161f30]', 'font-medium'];
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetFilter = btn.getAttribute('data-filter');
+
+        // Update button visual states
+        filterButtons.forEach(b => {
+          b.classList.remove(...activeClasses);
+          b.classList.add(...inactiveClasses);
+        });
+        btn.classList.remove(...inactiveClasses);
+        btn.classList.add(...activeClasses);
+
+        // Filter cards smoothly
+        cards.forEach(card => {
+          const status = card.getAttribute('data-status');
+          const isMatch = (targetFilter === 'all' || status === targetFilter);
+
+          if (isMatch) {
+            card.style.display = 'flex';
+            requestAnimationFrame(() => {
+              card.style.opacity = '1';
+              card.style.transform = 'scale(1)';
+            });
+          } else {
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.96)';
+            setTimeout(() => {
+              if (btn.getAttribute('data-filter') !== 'all' && card.getAttribute('data-status') !== btn.getAttribute('data-filter')) {
+                card.style.display = 'none';
+              }
+            }, 200);
+          }
+        });
+      });
+    });
+
+    // Analytics segmented control tabs
+    const btnSales = document.getElementById('tab-sales-btn');
+    const btnLeads = document.getElementById('tab-leads-btn');
+    const contentSales = document.getElementById('tab-content-sales');
+    const contentLeads = document.getElementById('tab-content-leads');
+    const contextText = document.getElementById('tab-summary-context');
+
+    const tabActiveClasses = ['bg-[#1b2436]', 'text-white', 'shadow-sm', 'font-semibold'];
+    const tabInactiveClasses = ['text-slate-400', 'font-medium', 'hover:text-white'];
+
+    function activateTab(tab) {
+      if (tab === 'leads') {
+        // Activate Leads
+        btnLeads.classList.remove(...tabInactiveClasses);
+        btnLeads.classList.add(...tabActiveClasses);
+        btnSales.classList.remove(...tabActiveClasses);
+        btnSales.classList.add(...tabInactiveClasses);
+
+        contentSales.classList.add('hidden');
+        contentLeads.classList.remove('hidden');
+
+        if (contextText) {
+          contextText.textContent = 'June — November 2024 Lead Attribution';
+        }
+      } else if (tab === 'sales') {
+        // Activate Sales
+        btnSales.classList.remove(...tabInactiveClasses);
+        btnSales.classList.add(...tabActiveClasses);
+        btnLeads.classList.remove(...tabActiveClasses);
+        btnLeads.classList.add(...tabInactiveClasses);
+
+        contentLeads.classList.add('hidden');
+        contentSales.classList.remove('hidden');
+
+        if (contextText) {
+          contextText.textContent = 'Last Month vs. This Month closed / handed-off deals';
+        }
+      }
+    }
+
+    if (btnLeads && btnSales) {
+      btnLeads.addEventListener('click', () => activateTab('leads'));
+      btnSales.addEventListener('click', () => activateTab('sales'));
+    }
+  });
+</script>
+
+
+</body></html>

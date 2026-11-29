@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="web_dashboard" name="shell-type"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300..900;1,300..900&amp;family=Outfit:wght@300..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #0b0f18;
+      }
+      body {
+        overscroll-behavior: none;
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: 'tnum';
+    }
+</style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            page: "#0b0f18",
+            card: "#121824",
+            cardBorder: "#171e28",
+            mint: {
+              DEFAULT: "#34d399",
+              light: "#6ee7b7",
+            },
+            purple: {
+              DEFAULT: "#a78bfa",
+              light: "#c4b5fd"
+            },
+            amber: {
+              DEFAULT: "#fbbf24",
+              light: "#fde68a"
+            }
+          },
+          fontFamily: {
+            sans: ['Outfit', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+            body: ['Hanken Grotesk', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#0b0f18] text-[#f1f5f9] font-sans antialiased selection:bg-mint/20 selection:text-mint" style="background-color: #0b0f18;">
+<!-- Left Studio Sidebar -->
+<aside class="fixed left-0 top-0 h-full w-64 bg-[#0b0f18] border-r border-[#151922] flex flex-col justify-between z-50">
+<div class="flex flex-col">
+<!-- Studio Logo Header -->
+<div class="h-16 px-6 flex items-center gap-3 border-b border-[#151922]">
+<div class="w-8 h-8 rounded-lg bg-[#121824] border border-[#171e28] flex items-center justify-center">
+<span class="material-symbols-outlined text-mint text-[19px]">movie_edit</span>
+</div>
+<div class="flex flex-col">
+<span class="font-display font-bold text-[#f1f5f9] text-base tracking-tight leading-snug">FrameCraft</span>
+<span class="text-xs text-[#94a3b8]">Artist Workspace</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-1 px-3 pt-4">
+<a aria-current="page" class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-[#182033] text-white font-medium text-sm transition-all shadow-sm" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[19px] text-mint">dashboard</span>
+<span>Dashboard</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-mint"></span>
+</a>
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[#94a3b8] hover:text-white hover:bg-white/[0.04] transition-all font-medium text-sm" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[19px]">folder_open</span>
+<span>My Projects</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-[#1e2430] text-[#94a3b8] text-xs">3</span>
+</a>
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[#94a3b8] hover:text-white hover:bg-white/[0.04] transition-all font-medium text-sm" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[19px]">timer</span>
+<span>Tasks &amp; Timers</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-[#1e2430] text-[#94a3b8] text-xs">4</span>
+</a>
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[#94a3b8] hover:text-white hover:bg-white/[0.04] transition-all font-medium text-sm" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[19px]">hourglass_top</span>
+<span>Overtime Bank</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-xs font-semibold">+4.5h</span>
+</a>
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[#94a3b8] hover:text-white hover:bg-white/[0.04] transition-all font-medium text-sm" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[19px]">group_work</span>
+<span>Team Load</span>
+</div>
+</a>
+</nav>
+</div>
+<!-- Bottom Studio Status Widget -->
+<div class="p-4 border-t border-[#151922]">
+<div class="p-3.5 rounded-[20px] bg-[#121824] border border-[#171e28] flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="relative flex items-center justify-center">
+<span class="w-2.5 h-2.5 rounded-full bg-mint"></span>
+</div>
+<div class="flex flex-col">
+<span class="text-[12px] text-[#f1f5f9] font-medium leading-tight">Studio Sync</span>
+<span class="text-[11px] text-mint font-medium leading-tight">Active</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[#64748b] text-[17px]">wifi</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Layout (Offset for Sidebar) -->
+<div class="pl-64 flex flex-col min-h-screen bg-[#0b0f18]" style="background-color: #0b0f18;">
+<!-- Top Fixed App Header -->
+<header class="sticky top-0 z-40 h-16 bg-[#0b0f18] border-b border-[#151922] flex items-center justify-between px-8">
+<!-- Breadcrumb -->
+<div class="flex items-center gap-2 text-sm font-medium">
+<span class="text-[#94a3b8]">Artist</span>
+<span class="text-[#64748b]">/</span>
+<span class="text-[#f1f5f9] font-semibold">Dashboard</span>
+</div>
+<!-- Right Header Actions -->
+<div class="flex items-center gap-5">
+<!-- Search bar -->
+<div class="flex items-center gap-2 bg-[#121824] border border-[#171e28] px-3.5 py-1.5 rounded-lg w-64 text-sm text-[#f1f5f9]">
+<span class="material-symbols-outlined text-[#64748b] text-base">search</span>
+<span class="text-xs text-[#64748b] select-none">Search shots, assets...</span>
+<kbd class="ml-auto text-[10px] bg-white/[0.06] text-[#94a3b8] px-1.5 py-0.5 rounded">⌘K</kbd>
+</div>
+<!-- Notification -->
+<button class="relative flex items-center justify-center text-[#94a3b8] hover:text-white transition-colors" title="Notifications">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 rounded-full bg-mint"></span>
+</button>
+<!-- User Profile Pill: Avatar circle on the LEFT -->
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-[#2e3047] text-[#f1f5f9] flex items-center justify-center font-bold text-xs">
+            AR
+          </div>
+<div class="flex flex-col text-left">
+<span class="text-xs font-semibold text-[#f1f5f9] leading-tight">Alex Rivera</span>
+<span class="text-[11px] text-[#94a3b8] leading-tight">Lead 2D Animator</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Scrollable Dashboard Canvas -->
+<main class="flex-1 p-8 max-w-[1580px] w-full mx-auto space-y-6">
+<!-- Context Header & Title -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<div class="flex items-center gap-2 mb-2">
+<span class="w-1.5 h-1.5 rounded-full bg-mint"></span>
+<span class="text-xs font-semibold text-mint tracking-wider uppercase">ARTIST WORKBENCH</span>
+</div>
+<h1 class="text-3xl font-bold tracking-tight text-[#f1f5f9] font-display">Artist Dashboard</h1>
+<p class="text-sm text-[#94a3b8] max-w-2xl mt-1 leading-relaxed">
+            Manage PM-assigned productions, log focused sprint timers, track overtime balance, and collaborate with peer animators.
+          </p>
+</div>
+</div>
+<!-- ROW 1: 4 KPI Stat Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Card 1: Assigned Projects -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-[13px] font-normal text-[#94a3b8]">Assigned Projects</span>
+<span class="material-symbols-outlined text-[19px] text-[#a78bfa]">folder</span>
+</div>
+<div class="my-3">
+<div class="flex items-baseline gap-2">
+<span class="text-3xl font-extrabold text-[#f1f5f9] font-display leading-none">3</span>
+<span class="text-xs font-semibold text-mint bg-[rgba(52,211,153,0.12)] px-2.5 py-0.5 rounded-full">Active</span>
+</div>
+<div class="text-xs text-[#94a3b8] mt-1 font-sans">From PM • 2 Active Sprints</div>
+</div>
+<div class="pt-2 border-t border-[#171e28] flex items-center gap-1.5 text-xs text-[#94a3b8]">
+<span class="w-1.5 h-1.5 rounded-full bg-mint"></span>
+<span>Next milestone due in 3 days</span>
+</div>
+</div>
+<!-- Card 2: Today's Hours -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-[13px] font-normal text-[#94a3b8]">Today's Hours</span>
+<span class="material-symbols-outlined text-[19px] text-mint">schedule</span>
+</div>
+<div class="my-3">
+<div class="flex items-baseline gap-2">
+<span class="text-3xl font-extrabold text-[#f1f5f9] font-display leading-none tabular-nums">6.5h</span>
+<span class="text-sm text-[#94a3b8]">/ 8h</span>
+<span class="w-1.5 h-1.5 rounded-full bg-mint ml-1"></span>
+</div>
+<div class="w-full bg-[#1e2430] rounded-full h-1.5 mt-2.5 overflow-hidden">
+<div class="bg-mint h-1.5 rounded-full transition-all duration-500" style="width: 81%;"></div>
+</div>
+</div>
+<div class="pt-2 border-t border-[#171e28] flex items-center justify-between text-xs text-[#94a3b8]">
+<span>1.5h to standard cap</span>
+<span class="text-mint font-semibold tabular-nums">81%</span>
+</div>
+</div>
+<!-- Card 3: Overtime Bank -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-[13px] font-normal text-[#94a3b8]">Overtime Bank</span>
+<span class="px-2 py-0.5 rounded-full bg-[rgba(167,139,250,0.18)] text-[#a78bfa] text-xs font-semibold">Banked</span>
+</div>
+<div class="my-3">
+<div class="flex items-baseline gap-2">
+<span class="text-3xl font-extrabold text-[#a78bfa] font-display leading-none tabular-nums">+4.5h</span>
+</div>
+<div class="text-xs text-[#94a3b8] mt-1">Available for time-off or flex days</div>
+</div>
+<div class="pt-2 border-t border-[#171e28] flex items-center gap-1.5 text-xs text-mint">
+<span class="w-1.5 h-1.5 rounded-full bg-mint"></span>
+<span>+1.5h accrued this week</span>
+</div>
+</div>
+<!-- Card 4: Pending Accepts -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-[13px] font-normal text-[#94a3b8]">Pending Accepts</span>
+<span class="material-symbols-outlined text-[19px] text-[#fbbf24]">swap_horiz</span>
+</div>
+<div class="my-3">
+<div class="flex items-baseline gap-2">
+<span class="text-3xl font-extrabold text-[#f1f5f9] font-display leading-none tabular-nums">2</span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#fbbf24]"></span>
+</div>
+<div class="text-xs text-[#94a3b8] mt-1">1 offered to Kenji • 1 from Maya</div>
+</div>
+<div class="pt-2 border-t border-[#171e28] flex items-center gap-1.5 text-xs text-[#fbbf24]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#fbbf24]"></span>
+<span>Requires mutual confirmation</span>
+</div>
+</div>
+</div>
+<!-- ROW 2: PRIMARY WORK ROW (75% / 25% Bento Split) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+<!-- LEFT CARD (75% width): Needs Your Action with real stacked layers -->
+<div class="lg:col-span-8 flex flex-col space-y-3">
+<!-- Outer Header Row: Title (no mint dot, 20px bold) + Pill Filters -->
+<div class="flex flex-wrap items-center justify-between gap-3 px-1">
+<h2 class="text-[20px] font-bold tracking-tight text-[#f1f5f9] font-display">Needs Your Action</h2>
+<div class="flex items-center gap-1.5 bg-[#111520] p-1 rounded-full text-xs">
+<button class="action-filter-btn px-3 py-1 rounded-full bg-[#1d2031] text-white font-medium flex items-center gap-1.5 transition-all" data-filter="all">
+<span>All</span>
+<span class="w-4 h-4 rounded-full bg-white/10 text-[10px] flex items-center justify-center font-bold">4</span>
+</button>
+<button class="action-filter-btn px-3 py-1 rounded-full text-[#94a3b8] hover:text-white font-medium flex items-center gap-1.5 transition-all" data-filter="steps">
+<span>Needs Steps</span>
+<span class="w-4 h-4 rounded-full bg-[rgba(167,139,250,0.18)] text-[#a78bfa] text-[10px] flex items-center justify-center font-bold">1</span>
+</button>
+<button class="action-filter-btn px-3 py-1 rounded-full text-[#94a3b8] hover:text-white font-medium flex items-center gap-1.5 transition-all" data-filter="revisions">
+<span>Revisions</span>
+<span class="w-4 h-4 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-[10px] flex items-center justify-center font-bold">1</span>
+</button>
+<button class="action-filter-btn px-3 py-1 rounded-full text-[#94a3b8] hover:text-white font-medium flex items-center gap-1.5 transition-all" data-filter="peer">
+<span>Peer Offers</span>
+<span class="w-4 h-4 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-[10px] flex items-center justify-center font-bold">2</span>
+</button>
+</div>
+</div>
+<!-- Stacked Card Container with 24px bottom margin to prevent clipping -->
+<div class="relative mb-6" style="height: 290px;">
+<!-- Layer 2: 16px below, inset 32px, bg #10151f, border 1px solid rgba(255,255,255,0.06), rounded-b-[16px] -->
+<div class="absolute left-8 right-8 bottom-[-16px] h-8 bg-[#10151f] border-x border-b border-white/[0.06] rounded-b-[16px] z-0 pointer-events-none"></div>
+<!-- Layer 1: 8px below, inset 16px, bg #151b27, border 1px solid rgba(255,255,255,0.08), rounded-b-[16px] -->
+<div class="absolute left-4 right-4 bottom-[-8px] h-6 bg-[#151b27] border-x border-b border-white/[0.08] rounded-b-[16px] z-10 pointer-events-none"></div>
+<!-- Main Action Card -->
+<div class="relative z-20 bg-[#121824] border border-[#171e28] rounded-[20px] p-[28px] overflow-hidden flex flex-col justify-between" style="height: 100%;">
+<div class="flex flex-col sm:flex-row gap-6 justify-between h-full">
+<div class="flex-1 flex flex-col justify-between">
+<div id="action-card-content">
+<div class="flex items-center gap-3.5 mb-2.5">
+<div class="w-[52px] h-[52px] rounded-full bg-[#2e3047] text-[#f1f5f9] flex items-center justify-center font-bold text-base tracking-wide shrink-0" id="action-card-avatar">LU</div>
+<div>
+<div class="flex items-center gap-2.5 flex-wrap">
+<h3 class="text-[20px] font-semibold text-[#f1f5f9] tracking-tight leading-snug" id="action-card-title">Lumina UI Animation</h3>
+<span class="px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-xs font-semibold leading-tight" id="action-card-badge">Peer Offer</span>
+</div>
+<p class="text-[14px] text-[#94a3b8] mt-0.5 font-sans leading-tight" id="action-card-subtitle">Offered by Elena Rostova</p>
+</div>
+</div>
+<p class="text-[14px] text-[#f1f5f9]/90 leading-relaxed max-w-xl" id="action-card-desc">Collaborate with peer animator on primary interactive micro-interactions and transition easing curves.</p>
+</div>
+<div class="flex items-center gap-6 pt-3" id="action-card-meta">
+<div class="flex items-center gap-1.5 text-[#94a3b8]" title="6 reference boards">
+<span class="material-symbols-outlined text-[18px]">image</span>
+<span class="text-[14px] font-semibold text-[#f1f5f9]" id="action-meta-boards">3</span>
+</div>
+<div class="flex items-center gap-1.5 text-[#94a3b8]" title="0/3 revisions">
+<span class="material-symbols-outlined text-[18px]">replay</span>
+<span class="text-[14px] font-semibold text-[#f1f5f9]" id="action-meta-revs">0/2</span>
+</div>
+<div class="flex items-center gap-1.5 text-[#94a3b8]" title="Due Dec 05">
+<span class="material-symbols-outlined text-[18px]">calendar_today</span>
+<span class="text-[14px] font-semibold text-[#f1f5f9]" id="action-meta-due">Dec 02</span>
+</div>
+<div class="flex items-center gap-1.5 text-[#94a3b8]" title="Est. 14h Total">
+<span class="material-symbols-outlined text-[18px]">hourglass_top</span>
+<span class="text-[14px] font-semibold text-[#f1f5f9]" id="action-meta-hours">6h</span>
+</div>
+</div>
+</div>
+<div class="w-full sm:w-[164px] shrink-0 flex flex-col justify-between items-end sm:items-stretch">
+<div class="flex items-center justify-end gap-2 text-[12px] text-[#94a3b8] leading-none">
+<span><strong class="text-white font-semibold" id="action-pager-current">4</strong> of 4</span>
+<div class="flex items-center gap-1.5">
+<button class="text-[#94a3b8] hover:text-white transition-colors cursor-pointer p-0.5 inline-flex items-center justify-center" id="action-btn-prev" title="Previous action item" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+</button>
+<button class="text-[#94a3b8] hover:text-white transition-colors cursor-pointer p-0.5 inline-flex items-center justify-center" id="action-btn-next" title="Next action item" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</button>
+</div>
+</div>
+<div class="flex flex-col gap-3 w-[164px] mt-4 sm:mt-0">
+<button class="w-[164px] h-[38px] rounded-full bg-mint hover:bg-mint-light text-[#003825] font-semibold text-[13px] flex items-center justify-center gap-1.5 transition-all" id="action-card-primary-btn">
+<span>Accept Offer</span>
+<span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</button>
+<button class="w-[164px] h-[38px] rounded-full bg-transparent hover:bg-white/[0.04] border border-white/[0.14] text-[#f1f5f9] font-semibold text-[13px] flex items-center justify-center gap-1.5 transition-all">
+<span class="material-symbols-outlined text-[15px] text-[#94a3b8]">visibility</span>
+<span>View Details</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT CARD (25% width): Dual-tabbed 'Current Task' & 'Team Load' -->
+<div class="lg:col-span-4 flex flex-col space-y-3">
+<!-- Segmented Control with Two Switch Pill Tabs -->
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center p-1 bg-[#111520] rounded-full w-full">
+<button class="flex-1 py-1 px-3 rounded-full text-[#94a3b8] hover:text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5" id="tab-current-task">
+<span class="material-symbols-outlined text-[14px]">timer</span>
+<span>Current Task</span>
+</button>
+<button class="flex-1 py-1 px-3 rounded-full bg-[#1d2031] text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5" id="tab-team-load">
+<span class="material-symbols-outlined text-[14px]">group</span>
+<span>Team Load</span>
+</button>
+</div>
+</div>
+<!-- Container for Dual Tabs matching ~270px height -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] p-5 flex-1 flex flex-col justify-between" style="min-height: 270px;">
+<!-- TAB PANE 1: Current Task -->
+<div class="flex flex-col justify-between h-full space-y-3.5 hidden" id="pane-current-task">
+<div class="flex flex-col justify-between h-full">
+<div class="flex items-center justify-between gap-2">
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-[18px] font-semibold text-[#f1f5f9] tracking-tight leading-snug truncate" id="task-title-display">Keyframe Breakdown</h3>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-[11px] font-semibold shrink-0" id="timer-status-badge">
+<span class="w-1.5 h-1.5 rounded-full bg-mint" id="timer-status-dot"></span>
+<span id="timer-status-text">Running</span>
+</span>
+</div>
+<p class="text-[13px] text-[#94a3b8] mt-0.5 font-sans" id="task-subtitle-display">Chrono Echoes • 2/7</p>
+</div>
+</div>
+<div class="my-auto py-2">
+<div class="flex items-baseline gap-2">
+<span class="text-[32px] font-bold tracking-tight tabular-nums leading-none font-sans text-[#f1f5f9]" id="big-timer-clock">06:30:00</span>
+<span class="text-[16px] text-[#94a3b8] font-bold font-sans">/ 8h</span>
+</div>
+<div class="w-full bg-[#1e2430] rounded-full h-[6px] overflow-hidden my-2.5">
+<div class="h-[6px] rounded-full transition-all duration-500 bg-mint" style="width: 81%;"></div>
+</div>
+<div class="flex items-center gap-1.5 text-[12px] text-[#94a3b8] font-sans">
+<span class="material-symbols-outlined text-[15px] text-[#64748b]">schedule</span>
+<span>This task: <strong class="text-[#f1f5f9] font-medium tabular-nums" id="task-logged-display">02:18:46</strong></span>
+</div>
+</div>
+<div class="space-y-3">
+<div class="h-[34px] bg-[#0b0f18] rounded-[12px] px-3 flex items-center justify-between text-xs border border-[#171e28]">
+<div class="flex items-center gap-1.5 truncate">
+<span class="text-[#94a3b8] text-[12px]">Next:</span>
+<span class="text-[13px] font-medium text-[#f1f5f9] truncate" id="queue-task-label">Inbetween Pass</span>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="text-[#94a3b8] hover:text-white transition-colors cursor-pointer p-0.5 inline-flex items-center justify-center" id="queue-btn-prev" title="Previous in queue" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+</button>
+<span class="text-[11px] text-[#94a3b8] px-0.5 tabular-nums" id="queue-counter-display">1/3</span>
+<button class="text-[#94a3b8] hover:text-white transition-colors cursor-pointer p-0.5 inline-flex items-center justify-center" id="queue-btn-next" title="Next in queue" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</button>
+<button class="text-mint hover:text-white transition-colors cursor-pointer text-sm leading-none font-bold pl-1 inline-flex items-center justify-center" id="queue-btn-add" title="Add a task to the queue" type="button">+</button>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3 pt-1">
+<button class="h-[38px] rounded-full bg-transparent hover:bg-white/[0.04] border border-white/[0.14] text-[#f1f5f9] font-semibold text-[13px] transition-all flex items-center justify-center gap-1.5" id="timer-pause-btn">
+<span class="material-symbols-outlined text-[16px] text-mint">pause</span>
+<span>Pause</span>
+</button>
+<button class="h-[38px] rounded-full bg-mint hover:bg-mint-light text-[#003825] font-semibold text-[13px] transition-all flex items-center justify-center">
+<span>Submit</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- TAB PANE 2: Team Load -->
+<div class="flex flex-col justify-between h-full space-y-3" id="pane-team-load">
+<div>
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-1.5">
+<span class="text-xs font-semibold text-[#f1f5f9]">2D Motion Roster</span>
+<span class="text-xs text-[#94a3b8]">• 3 Peers</span>
+</div>
+<span class="text-[11px] text-mint font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-mint"></span>
+              2 Available
+            </span>
+</div>
+<!-- Peer Animator List -->
+<div class="space-y-2">
+<!-- Kenji Sato -->
+<div class="p-2 rounded-xl bg-[#0b0f18] border border-[#171e28]">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-[#2e3047] text-[#f1f5f9] text-[10px] font-bold flex items-center justify-center">KS</div>
+<span class="text-xs font-semibold text-[#f1f5f9]">Kenji Sato</span>
+</div>
+<span class="text-xs font-semibold text-[#f1f5f9] tabular-nums">85%</span>
+</div>
+<div class="w-full bg-[#1e2430] rounded-full h-1.5 overflow-hidden">
+<div class="bg-mint h-1.5 rounded-full" style="width: 85%;"></div>
+</div>
+</div>
+<!-- Maya Lin -->
+<div class="p-2 rounded-xl bg-[#0b0f18] border border-[#171e28]">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-[#2e3047] text-[#f1f5f9] text-[10px] font-bold flex items-center justify-center">ML</div>
+<span class="text-xs font-semibold text-[#f1f5f9]">Maya Lin</span>
+</div>
+<span class="text-xs font-semibold text-[#fbbf24] tabular-nums">110%</span>
+</div>
+<div class="w-full bg-[#1e2430] rounded-full h-1.5 overflow-hidden">
+<div class="bg-[#fbbf24] h-1.5 rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<!-- Elena Rostova -->
+<div class="p-2 rounded-xl bg-[#0b0f18] border border-[#171e28]">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-[#2e3047] text-[#f1f5f9] text-[10px] font-bold flex items-center justify-center">ER</div>
+<span class="text-xs font-semibold text-[#f1f5f9]">Elena Rostova</span>
+</div>
+<span class="text-xs font-semibold text-[#f1f5f9] tabular-nums">60%</span>
+</div>
+<div class="w-full bg-[#1e2430] rounded-full h-1.5 overflow-hidden">
+<div class="bg-mint h-1.5 rounded-full" style="width: 60%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Pinned bottom line in Team Load -->
+<div class="pt-2.5 border-t border-[#171e28] flex items-center justify-between text-[12px] text-[#94a3b8]">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-mint"></span>
+<span>Running <strong class="text-[#f1f5f9] font-semibold tabular-nums">05:40:12</strong></span>
+</div>
+<button class="text-mint hover:underline font-medium text-[11px]">Offer Task →</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ROW 3: BOTTOM SECTION — DUAL-TABBED "PROJECTS (4)" & "MY TASKS (9)" -->
+<div class="space-y-4 pt-1">
+<!-- Header Row: Main Tab switcher on FAR LEFT; Status Filters & 'View all →' grouped on FAR RIGHT -->
+<div class="flex items-center justify-between gap-3 flex-wrap">
+<!-- FAR LEFT: Main Tab Switcher -->
+<div class="flex items-center gap-1.5 bg-[#111520] p-1 rounded-full">
+<button class="px-4 py-1.5 rounded-full bg-[#1d2031] text-white font-semibold text-xs flex items-center gap-2 transition-all" id="bottom-tab-projects">
+<span>Projects</span>
+<span class="w-4 h-4 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-[10px] flex items-center justify-center font-bold">4</span>
+</button>
+<button class="px-4 py-1.5 rounded-full text-[#94a3b8] hover:text-white font-medium text-xs flex items-center gap-2 transition-all" id="bottom-tab-tasks">
+<span>My Tasks</span>
+<span class="w-4 h-4 rounded-full bg-[#1e2430] text-[#94a3b8] text-[10px] flex items-center justify-center font-bold">9</span>
+</button>
+</div>
+<!-- FAR RIGHT: Grouped Status Filters and 'View all →' -->
+<div class="flex items-center gap-3 ml-auto flex-wrap">
+<!-- Status Filter Pills -->
+<div class="flex items-center gap-1.5 bg-[#111520] p-1 rounded-full text-xs" id="projects-status-filters">
+<button class="project-filter-btn px-3 py-1 rounded-full bg-[#1d2031] text-white font-medium flex items-center gap-1.5 transition-all" data-status-filter="all">
+<span>All</span>
+<span class="w-4 h-4 rounded-full bg-white/10 text-[10px] flex items-center justify-center font-bold">4</span>
+</button>
+<button class="project-filter-btn px-3 py-1 rounded-full text-[#94a3b8] hover:text-white font-medium flex items-center gap-1.5 transition-all" data-status-filter="in-progress">
+<span>In Progress</span>
+<span class="w-4 h-4 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-[10px] flex items-center justify-center font-bold">1</span>
+</button>
+<button class="project-filter-btn px-3 py-1 rounded-full text-[#94a3b8] hover:text-white font-medium flex items-center gap-1.5 transition-all" data-status-filter="needs-steps">
+<span>Needs Steps</span>
+<span class="w-4 h-4 rounded-full bg-[rgba(167,139,250,0.18)] text-[#a78bfa] text-[10px] flex items-center justify-center font-bold">1</span>
+</button>
+<button class="project-filter-btn px-3 py-1 rounded-full text-[#94a3b8] hover:text-white font-medium flex items-center gap-1.5 transition-all" data-status-filter="review">
+<span>Ready for QA</span>
+<span class="w-4 h-4 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-[10px] flex items-center justify-center font-bold">1</span>
+</button>
+<button class="project-filter-btn px-3 py-1 rounded-full text-[#94a3b8] hover:text-white font-medium flex items-center gap-1.5 transition-all" data-status-filter="completed">
+<span>Completed</span>
+<span class="w-4 h-4 rounded-full bg-[#1e2430] text-[#94a3b8] text-[10px] flex items-center justify-center font-bold">1</span>
+</button>
+</div>
+<!-- 'View all →' text link -->
+<a class="text-mint hover:text-mint-light text-xs font-semibold flex items-center gap-1 transition-colors shrink-0" href="#">
+<span>View all</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- TAB 1: Projects Cards Grid (Visible by default) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="bottom-content-projects">
+<!-- Chrono Echoes -->
+<div class="project-card bg-[#121824] border border-[#171e28] rounded-[20px] p-5 transition-all duration-300 flex flex-col justify-between space-y-4" data-status="in-progress" style="display: flex;">
+<div>
+<div class="flex items-start justify-between gap-2">
+<h4 class="text-base font-bold text-[#f1f5f9] tracking-tight leading-snug">Chrono Echoes</h4>
+<span class="px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-xs font-medium shrink-0">In Production</span>
+</div>
+<p class="text-xs text-[#94a3b8] mt-1 font-sans">2D Anime Cutscene</p>
+<div class="flex items-center gap-2 mt-3">
+<div class="w-5 h-5 rounded-full bg-[#2e3047] text-[#f1f5f9] flex items-center justify-center font-bold text-[10px]">AR</div>
+<span class="text-xs text-[#f1f5f9] font-medium">Alex Rivera (Lead)</span>
+</div>
+</div>
+<div class="space-y-3">
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="text-[#94a3b8] font-sans">Milestone 2 of 7</span>
+<span class="text-[#f1f5f9] font-semibold tabular-nums">42%</span>
+</div>
+<div class="w-full bg-[#1e2430] rounded-full h-1.5 overflow-hidden">
+<div class="bg-mint h-1.5 rounded-full" style="width: 42%;"></div>
+</div>
+</div>
+<div class="flex items-center justify-between text-xs pt-1 flex-wrap gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-xs font-medium">Revision 2/3 Active</span>
+<div class="flex items-center gap-1 text-[#94a3b8]">
+<span class="material-symbols-outlined text-[15px]">calendar_today</span>
+<span>Due Nov 28</span>
+</div>
+</div>
+</div>
+<div class="pt-3 border-t border-[#171e28] flex items-center justify-between">
+<span class="text-[11px] text-[#94a3b8] tabular-nums">4 of 7 done</span>
+<a class="text-xs font-medium text-mint hover:underline inline-flex items-center gap-1" href="#">
+<span>Resume Step</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Chibi Emote & Sticker Pack -->
+<div class="project-card bg-[#121824] border border-[#171e28] rounded-[20px] p-5 transition-all duration-300 flex flex-col justify-between space-y-4" data-status="review" style="display: flex;">
+<div>
+<div class="flex items-start justify-between gap-2">
+<h4 class="text-base font-bold text-[#f1f5f9] tracking-tight leading-snug">Chibi Emote &amp; Sticker Pack</h4>
+<span class="px-2.5 py-0.5 rounded-full bg-[rgba(167,139,250,0.18)] text-[#a78bfa] text-xs font-medium shrink-0">Cleanup Stage</span>
+</div>
+<p class="text-xs text-[#94a3b8] mt-1 font-sans">16 Animated Stickers</p>
+<div class="flex items-center gap-2 mt-3">
+<div class="w-5 h-5 rounded-full bg-[#2e3047] text-[#f1f5f9] flex items-center justify-center font-bold text-[10px]">ML</div>
+<span class="text-xs text-[#f1f5f9] font-medium">Maya Lin</span>
+</div>
+</div>
+<div class="space-y-3">
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="text-[#94a3b8] font-sans">Milestone 3 of 4</span>
+<span class="text-[#f1f5f9] font-semibold tabular-nums">75%</span>
+</div>
+<div class="w-full bg-[#1e2430] rounded-full h-1.5 overflow-hidden">
+<div class="bg-[#a78bfa] h-1.5 rounded-full" style="width: 75%;"></div>
+</div>
+</div>
+<div class="flex items-center justify-between text-xs pt-1 flex-wrap gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-[#1e2430] text-[#94a3b8] text-xs font-medium">0/2 Revisions Used</span>
+<div class="flex items-center gap-1 text-[#94a3b8]">
+<span class="material-symbols-outlined text-[15px]">calendar_today</span>
+<span>Due Nov 22</span>
+</div>
+</div>
+</div>
+<div class="pt-3 border-t border-[#171e28] flex items-center justify-between">
+<span class="text-[11px] text-[#94a3b8] tabular-nums">3 of 4 done</span>
+<a class="text-xs font-medium text-mint hover:underline inline-flex items-center gap-1" href="#">
+<span>View Steps</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Hero Mascot Spine Rig -->
+<div class="project-card bg-[#121824] border border-[#171e28] rounded-[20px] p-5 transition-all duration-300 flex flex-col justify-between space-y-4" data-status="needs-steps" style="display: flex;">
+<div>
+<div class="flex items-start justify-between gap-2">
+<h4 class="text-base font-bold text-[#f1f5f9] tracking-tight leading-snug">Hero Mascot Spine Rig</h4>
+<span class="px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-xs font-medium shrink-0">Ready for QA</span>
+</div>
+<p class="text-xs text-[#94a3b8] mt-1 font-sans">Mesh Rigging &amp; Weights</p>
+<div class="flex items-center gap-2 mt-3">
+<div class="w-5 h-5 rounded-full bg-[#2e3047] text-[#f1f5f9] flex items-center justify-center font-bold text-[10px]">ER</div>
+<span class="text-xs text-[#f1f5f9] font-medium">Elena Rostova</span>
+</div>
+</div>
+<div class="space-y-3">
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="text-[#94a3b8] font-sans">Milestone 1 of 4</span>
+<span class="text-[#f1f5f9] font-semibold tabular-nums">0%</span>
+</div>
+<div class="w-full bg-[#1e2430] rounded-full h-1.5 overflow-hidden">
+<div class="bg-mint h-1.5 rounded-full" style="width: 0%;"></div>
+</div>
+</div>
+<div class="flex items-center justify-between text-xs pt-1 flex-wrap gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-[#1e2430] text-[#94a3b8] text-xs font-medium">1/3 Revisions Used</span>
+<div class="flex items-center gap-1 text-[#94a3b8]">
+<span class="material-symbols-outlined text-[15px]">calendar_today</span>
+<span>Due Dec 05</span>
+</div>
+</div>
+</div>
+<div class="pt-3 border-t border-[#171e28] flex items-center justify-between">
+<span class="text-[11px] text-[#94a3b8]">No tasks yet</span>
+<a class="text-xs font-medium text-mint hover:underline inline-flex items-center gap-1" href="#">
+<span>Define Steps</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Lumina UI Stickers -->
+<div class="project-card bg-[#121824] border border-[#171e28] rounded-[20px] p-5 transition-all duration-300 flex flex-col justify-between space-y-4" data-status="completed" style="display: flex;">
+<div>
+<div class="flex items-start justify-between gap-2">
+<h4 class="text-base font-bold text-[#f1f5f9] tracking-tight leading-snug">Lumina UI Stickers</h4>
+<span class="px-2.5 py-0.5 rounded-full bg-[#1e2430] text-[#94a3b8] text-xs font-medium shrink-0">Completed</span>
+</div>
+<p class="text-xs text-[#94a3b8] mt-1 font-sans">Icon Design &amp; UI Stickers</p>
+<div class="flex items-center gap-2 mt-3">
+<div class="w-5 h-5 rounded-full bg-[#2e3047] text-[#f1f5f9] flex items-center justify-center font-bold text-[10px]">KS</div>
+<span class="text-xs text-[#f1f5f9] font-medium">Kenji Sato</span>
+</div>
+</div>
+<div class="space-y-3">
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="text-[#94a3b8] font-sans">Milestone 6 of 6</span>
+<span class="text-[#f1f5f9] font-semibold tabular-nums">100%</span>
+</div>
+<div class="w-full bg-[#1e2430] rounded-full h-1.5 overflow-hidden">
+<div class="bg-white/60 h-1.5 rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<div class="flex items-center justify-between text-xs pt-1 flex-wrap gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-xs font-medium">Final Approved</span>
+<div class="flex items-center gap-1 text-[#94a3b8]">
+<span class="material-symbols-outlined text-[15px]">calendar_today</span>
+<span>Delivered Nov 18</span>
+</div>
+</div>
+</div>
+<div class="pt-3 border-t border-[#171e28] flex items-center justify-between">
+<span class="text-[11px] text-[#94a3b8] tabular-nums">6 of 6 done</span>
+<a class="text-xs font-medium text-[#94a3b8] hover:text-white hover:underline inline-flex items-center gap-1" href="#">
+<span>View Archive</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</a>
+</div>
+</div>
+<div class="hidden col-span-1 md:col-span-3 bg-[#121824] border border-[#171e28] rounded-[20px] p-10 text-center flex-col items-center justify-center transition-all duration-300" id="projects-empty-state">
+<div class="w-12 h-12 rounded-2xl bg-white/[0.04] border border-[#171e28] flex items-center justify-center text-[#94a3b8] mb-3">
+<span class="material-symbols-outlined text-[24px]">folder_off</span>
+</div>
+<h5 class="text-sm font-semibold text-[#f1f5f9]">No projects matching this filter</h5>
+<p class="text-xs text-[#94a3b8] mt-1 max-w-sm">There are currently no projects matching your selected status filter.</p>
+</div>
+</div>
+<!-- TAB 2: My Tasks Table with Dropdown Filters (Hidden by default) -->
+<div class="bg-[#121824] border border-[#171e28] rounded-[20px] overflow-hidden relative hidden" id="bottom-content-tasks">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse text-xs">
+<thead>
+<tr class="border-b border-[#171e28] bg-[#0b0f18] text-[#94a3b8] text-[12px] font-normal">
+<th class="py-3.5 px-5 font-normal">Task</th>
+<th class="py-3.5 px-5 font-normal">
+<div class="inline-flex items-center gap-1 cursor-pointer hover:text-white">
+<span>Project</span>
+<span class="material-symbols-outlined text-[14px]">arrow_drop_down</span>
+</div>
+</th>
+<th class="py-3.5 px-5 font-normal">
+<div class="inline-flex items-center gap-1 cursor-pointer text-white font-medium">
+<span>Status</span>
+<span class="material-symbols-outlined text-[14px] text-mint">arrow_drop_down</span>
+</div>
+</th>
+<th class="py-3.5 px-5 font-normal">
+<div class="inline-flex items-center gap-1 cursor-pointer hover:text-white">
+<span>Hours</span>
+<span class="material-symbols-outlined text-[14px]">arrow_drop_down</span>
+</div>
+</th>
+<th class="py-3.5 px-5 font-normal">Due</th>
+<th class="py-3.5 px-5 text-right font-normal">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-white/[0.06] text-[#f1f5f9]">
+<!-- Row 1: Keyframe Breakdown -->
+<tr class="h-[56px] hover:bg-white/[0.02] transition-colors">
+<td class="py-2 px-5 font-semibold text-[#f1f5f9]">Keyframe Breakdown</td>
+<td class="py-2 px-5 text-[#94a3b8]">Chrono Echoes</td>
+<td class="py-2 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-[11px] font-semibold leading-tight">
+                Running
+              </span>
+</td>
+<td class="py-2 px-5 min-w-[190px]">
+<div class="text-[11px] text-[#f1f5f9] tabular-nums mb-1">6h 12m of 8h</div>
+<div class="w-full bg-[#1e2430] rounded-full h-[6px] overflow-hidden">
+<div class="bg-mint h-[6px] rounded-full" style="width: 78%;"></div>
+</div>
+</td>
+<td class="py-2 px-5 text-[#94a3b8]">Nov 25</td>
+<td class="py-2 px-5 text-right">
+<button class="w-8 h-8 rounded-full bg-[rgba(52,211,153,0.12)] hover:bg-[rgba(52,211,153,0.20)] text-mint inline-flex items-center justify-center transition-all" title="Pause">
+<span class="material-symbols-outlined text-[16px]">pause</span>
+</button>
+</td>
+</tr>
+<!-- Row 2: Sword Impact Fix -->
+<tr class="h-[56px] hover:bg-white/[0.02] transition-colors">
+<td class="py-2 px-5 font-semibold text-[#f1f5f9]">Sword Impact Fix</td>
+<td class="py-2 px-5 text-[#94a3b8]">Chrono Echoes</td>
+<td class="py-2 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-[11px] font-semibold leading-tight">
+                Revision
+              </span>
+</td>
+<td class="py-2 px-5 min-w-[190px]">
+<div class="text-[11px] text-[#f1f5f9] tabular-nums mb-1">1h of 3h</div>
+<div class="w-full bg-[#1e2430] rounded-full h-[6px] overflow-hidden">
+<div class="bg-[#fbbf24] h-[6px] rounded-full" style="width: 33%;"></div>
+</div>
+</td>
+<td class="py-2 px-5 text-[#94a3b8]">Nov 26</td>
+<td class="py-2 px-5 text-right">
+<button class="w-8 h-8 rounded-full bg-[#1e2430] hover:bg-white/10 text-[#f1f5f9] inline-flex items-center justify-center transition-all" title="Play">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+</button>
+</td>
+</tr>
+<!-- Row 3: Rough Blocking -->
+<tr class="h-[56px] hover:bg-white/[0.02] transition-colors">
+<td class="py-2 px-5 font-semibold text-[#f1f5f9]">Rough Blocking</td>
+<td class="py-2 px-5 text-[#94a3b8]">Chrono Echoes</td>
+<td class="py-2 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[rgba(167,139,250,0.18)] text-[#a78bfa] text-[11px] font-semibold leading-tight">
+                Submitted
+              </span>
+</td>
+<td class="py-2 px-5 min-w-[190px]">
+<div class="text-[11px] text-[#f1f5f9] tabular-nums mb-1">5h 40m of 6h</div>
+<div class="w-full bg-[#1e2430] rounded-full h-[6px] overflow-hidden">
+<div class="bg-[#a78bfa] h-[6px] rounded-full" style="width: 94%;"></div>
+</div>
+</td>
+<td class="py-2 px-5 text-[#94a3b8]">Nov 22</td>
+<td class="py-2 px-5 text-right">
+<button class="w-8 h-8 rounded-full bg-[rgba(167,139,250,0.18)] text-[#a78bfa] inline-flex items-center justify-center transition-all" title="Submitted">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</button>
+</td>
+</tr>
+<!-- Row 4: Cleanup Pass -->
+<tr class="h-[56px] hover:bg-white/[0.02] transition-colors">
+<td class="py-2 px-5 font-semibold text-[#f1f5f9]">Cleanup Pass</td>
+<td class="py-2 px-5 text-[#94a3b8]">Chibi Emote Pack</td>
+<td class="py-2 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#1e2430] text-[#94a3b8] text-[11px] font-semibold leading-tight">
+                To Do
+              </span>
+</td>
+<td class="py-2 px-5 min-w-[190px]">
+<div class="text-[11px] text-[#94a3b8] tabular-nums mb-1">0h of 4h</div>
+<div class="w-full bg-[#1e2430] rounded-full h-[6px] overflow-hidden">
+<div class="bg-white/10 h-[6px] rounded-full" style="width: 0%;"></div>
+</div>
+</td>
+<td class="py-2 px-5 text-[#94a3b8]">Nov 27</td>
+<td class="py-2 px-5 text-right">
+<button class="w-8 h-8 rounded-full bg-[#1e2430] hover:bg-white/10 text-[#f1f5f9] inline-flex items-center justify-center transition-all" title="Play">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+</button>
+</td>
+</tr>
+<!-- Row 5: Color Pass -->
+<tr class="h-[56px] hover:bg-white/[0.02] transition-colors">
+<td class="py-2 px-5 font-semibold text-[#f1f5f9]">Color Pass</td>
+<td class="py-2 px-5 text-[#94a3b8]">Chibi Emote Pack</td>
+<td class="py-2 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#1e2430] text-[#94a3b8] text-[11px] font-semibold leading-tight">
+                Paused
+              </span>
+</td>
+<td class="py-2 px-5 min-w-[190px]">
+<div class="text-[11px] text-[#f1f5f9] tabular-nums mb-1">2h 10m of 5h</div>
+<div class="w-full bg-[#1e2430] rounded-full h-[6px] overflow-hidden">
+<div class="bg-white/30 h-[6px] rounded-full" style="width: 43%;"></div>
+</div>
+</td>
+<td class="py-2 px-5 text-[#94a3b8]">Nov 28</td>
+<td class="py-2 px-5 text-right">
+<button class="w-8 h-8 rounded-full bg-[#1e2430] hover:bg-white/10 text-[#f1f5f9] inline-flex items-center justify-center transition-all" title="Play">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Interactive Logic for Timers, Pager, Dual Tabs, and Project Filters -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Right Card Dual Tab Switching: Current Task vs Team Load
+      const tabCurrentTask = document.getElementById('tab-current-task');
+      const tabTeamLoad = document.getElementById('tab-team-load');
+      const paneCurrentTask = document.getElementById('pane-current-task');
+      const paneTeamLoad = document.getElementById('pane-team-load');
+
+      if (tabCurrentTask && tabTeamLoad && paneCurrentTask && paneTeamLoad) {
+        tabCurrentTask.addEventListener('click', () => {
+          tabCurrentTask.className = 'flex-1 py-1 px-3 rounded-full bg-[#1d2031] text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5';
+          tabTeamLoad.className = 'flex-1 py-1 px-3 rounded-full text-[#94a3b8] hover:text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5';
+          paneCurrentTask.classList.remove('hidden');
+          paneTeamLoad.classList.add('hidden');
+        });
+
+        tabTeamLoad.addEventListener('click', () => {
+          tabTeamLoad.className = 'flex-1 py-1 px-3 rounded-full bg-[#1d2031] text-white text-xs font-semibold transition-all flex items-center justify-center gap-1.5';
+          tabCurrentTask.className = 'flex-1 py-1 px-3 rounded-full text-[#94a3b8] hover:text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5';
+          paneTeamLoad.classList.remove('hidden');
+          paneCurrentTask.classList.add('hidden');
+        });
+      }
+
+      // 2. Row 3 Bottom Tabs: Projects (4) vs My Tasks (9)
+      const bottomTabProjects = document.getElementById('bottom-tab-projects');
+      const bottomTabTasks = document.getElementById('bottom-tab-tasks');
+      const bottomContentProjects = document.getElementById('bottom-content-projects');
+      const bottomContentTasks = document.getElementById('bottom-content-tasks');
+
+      if (bottomTabProjects && bottomTabTasks && bottomContentProjects && bottomContentTasks) {
+        bottomTabProjects.addEventListener('click', () => {
+          bottomTabProjects.className = 'px-4 py-1.5 rounded-full bg-[#1d2031] text-white font-semibold text-xs flex items-center gap-2 transition-all';
+          bottomTabTasks.className = 'px-4 py-1.5 rounded-full text-[#94a3b8] hover:text-white font-medium text-xs flex items-center gap-2 transition-all';
+          bottomContentProjects.classList.remove('hidden');
+          bottomContentTasks.classList.add('hidden');
+        });
+
+        bottomTabTasks.addEventListener('click', () => {
+          bottomTabTasks.className = 'px-4 py-1.5 rounded-full bg-[#1d2031] text-white font-semibold text-xs flex items-center gap-2 transition-all';
+          bottomTabProjects.className = 'px-4 py-1.5 rounded-full text-[#94a3b8] hover:text-white font-medium text-xs flex items-center gap-2 transition-all';
+          bottomContentTasks.classList.remove('hidden');
+          bottomContentProjects.classList.add('hidden');
+        });
+      }
+
+      // 3. Projects Status Filter Pills Logic (Right-aligned in bar)
+      const projectFilterBtns = document.querySelectorAll('.project-filter-btn');
+      const projectCards = document.querySelectorAll('.project-card');
+      const emptyState = document.getElementById('projects-empty-state');
+
+      projectFilterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const filterValue = btn.getAttribute('data-status-filter');
+
+          // Reset all filter pills to inactive state
+          projectFilterBtns.forEach(b => {
+            b.className = 'project-filter-btn px-3 py-1 rounded-full text-[#94a3b8] hover:text-white font-medium flex items-center gap-1.5 transition-all';
+          });
+
+          // Set clicked pill to active state
+          btn.className = 'project-filter-btn px-3 py-1 rounded-full bg-[#1d2031] text-white font-medium flex items-center gap-1.5 transition-all';
+
+          // Filter cards
+          let visibleCount = 0;
+          projectCards.forEach(card => {
+            const cardStatus = card.getAttribute('data-status');
+            if (filterValue === 'all' || cardStatus === filterValue) {
+              card.style.display = 'flex';
+              card.style.opacity = '0';
+              setTimeout(() => {
+                card.style.opacity = '1';
+              }, 20);
+              visibleCount++;
+            } else {
+              card.style.display = 'none';
+            }
+          });
+
+          // Empty state handling
+          if (emptyState) {
+            if (visibleCount === 0) {
+              emptyState.classList.remove('hidden');
+              emptyState.classList.add('flex');
+            } else {
+              emptyState.classList.add('hidden');
+              emptyState.classList.remove('flex');
+            }
+          }
+        });
+      });
+    });
+  </script>
+<script>
+(function(){
+  // 1. Current Task Stepper Switcher: switches ENTIRE active task displayed in card
+  const activeTasks = [
+    {
+      title: "Keyframe Breakdown",
+      subtitle: "Chrono Echoes • 2/7",
+      status: "Running",
+      statusType: "running",
+      loggedTime: "02:18:46",
+      nextQueue: "Inbetween Pass"
+    },
+    {
+      title: "Inbetween Pass",
+      subtitle: "Chrono Echoes • 3/7",
+      status: "Paused",
+      statusType: "paused",
+      loggedTime: "01:05:12",
+      nextQueue: "Clean Inking & Linework"
+    },
+    {
+      title: "Clean Inking & Linework",
+      subtitle: "Chrono Echoes • 4/7",
+      status: "To Do",
+      statusType: "todo",
+      loggedTime: "00:00:00",
+      nextQueue: "Color Pass"
+    }
+  ];
+
+  let taskIdx = 0;
+  const taskTitleEl = document.getElementById("task-title-display");
+  const taskSubEl = document.getElementById("task-subtitle-display");
+  const timerBadgeEl = document.getElementById("timer-status-badge");
+  const timerDotEl = document.getElementById("timer-status-dot");
+  const timerTextEl = document.getElementById("timer-status-text");
+  const taskLoggedEl = document.getElementById("task-logged-display");
+  const queueLabelEl = document.getElementById("queue-task-label");
+  const queueCounterEl = document.getElementById("queue-counter-display");
+  const qPrev = document.getElementById("queue-btn-prev");
+  const qNext = document.getElementById("queue-btn-next");
+
+  function renderCurrentTask() {
+    const cur = activeTasks[taskIdx];
+    if (taskTitleEl) taskTitleEl.textContent = cur.title;
+    if (taskSubEl) taskSubEl.textContent = cur.subtitle;
+    if (taskLoggedEl) taskLoggedEl.textContent = cur.loggedTime;
+    if (queueLabelEl) queueLabelEl.textContent = cur.nextQueue;
+    if (queueCounterEl) queueCounterEl.textContent = (taskIdx + 1) + "/" + activeTasks.length;
+    if (timerTextEl) timerTextEl.textContent = cur.status;
+
+    if (timerBadgeEl && timerDotEl) {
+      if (cur.statusType === "running") {
+        timerBadgeEl.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-[11px] font-semibold shrink-0";
+        timerDotEl.className = "w-1.5 h-1.5 rounded-full bg-mint";
+      } else if (cur.statusType === "paused") {
+        timerBadgeEl.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-[11px] font-semibold shrink-0";
+        timerDotEl.className = "w-1.5 h-1.5 rounded-full bg-[#fbbf24]";
+      } else {
+        timerBadgeEl.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#1e2430] text-[#94a3b8] text-[11px] font-semibold shrink-0";
+        timerDotEl.className = "w-1.5 h-1.5 rounded-full bg-[#94a3b8]";
+      }
+    }
+  }
+
+  if (qPrev) {
+    qPrev.addEventListener("click", (e) => {
+      e.preventDefault();
+      taskIdx = (taskIdx - 1 + activeTasks.length) % activeTasks.length;
+      renderCurrentTask();
+    });
+  }
+
+  if (qNext) {
+    qNext.addEventListener("click", (e) => {
+      e.preventDefault();
+      taskIdx = (taskIdx + 1) % activeTasks.length;
+      renderCurrentTask();
+    });
+  }
+
+  // 2. Stacked Needs Your Action Card Stepper
+  const actionItems = [
+    {
+      avatar: "CE",
+      title: "Chrono Echoes Setup",
+      badge: "Define Steps",
+      badgeColor: "purple",
+      subtitle: "Assigned by Liam Vance (PM)",
+      desc: "Establish project keyframe breakdowns, art passes, and production guidelines before kickoff.",
+      boards: "4",
+      revs: "1/3",
+      due: "Nov 28",
+      hours: "18h",
+      btn: "Define Steps"
+    },
+    {
+      avatar: "HM",
+      title: "Hero Mascot Spine Rig",
+      badge: "Needs Steps",
+      badgeColor: "purple",
+      subtitle: "Assigned by Liam Vance (PM)",
+      desc: "Review the technical Spine 2D rigging requirements, weight hierarchies, and inbetween frame budget before confirming production steps.",
+      boards: "6",
+      revs: "0/3",
+      due: "Dec 05",
+      hours: "14h",
+      btn: "Define Steps"
+    },
+    {
+      avatar: "CE",
+      title: "Chibi Emote Pack",
+      badge: "Revision 1",
+      badgeColor: "amber",
+      subtitle: "Client Feedback by Maya Lin",
+      desc: "Refine emotional squash & stretch lines for emote pack set according to producer critique.",
+      boards: "8",
+      revs: "2/3",
+      due: "Nov 22",
+      hours: "8h",
+      btn: "Apply Revision"
+    },
+    {
+      avatar: "LU",
+      title: "Lumina UI Animation",
+      badge: "Peer Offer",
+      badgeColor: "mint",
+      subtitle: "Offered by Elena Rostova",
+      desc: "Collaborate with peer animator on primary interactive micro-interactions and transition easing curves.",
+      boards: "3",
+      revs: "0/2",
+      due: "Dec 02",
+      hours: "6h",
+      btn: "Accept Offer"
+    }
+  ];
+
+  let actIdx = 1;
+  const aAvatar = document.getElementById("action-card-avatar");
+  const aTitle = document.getElementById("action-card-title");
+  const aBadge = document.getElementById("action-card-badge");
+  const aSubtitle = document.getElementById("action-card-subtitle");
+  const aDesc = document.getElementById("action-card-desc");
+  const aBoards = document.getElementById("action-meta-boards");
+  const aRevs = document.getElementById("action-meta-revs");
+  const aDue = document.getElementById("action-meta-due");
+  const aHours = document.getElementById("action-meta-hours");
+  const aPager = document.getElementById("action-pager-current");
+  const aPrimaryBtn = document.getElementById("action-card-primary-btn");
+  const actPrev = document.getElementById("action-btn-prev");
+  const actNext = document.getElementById("action-btn-next");
+
+  function renderAction() {
+    const it = actionItems[actIdx];
+    if (aAvatar) aAvatar.textContent = it.avatar;
+    if (aTitle) aTitle.textContent = it.title;
+    if (aBadge) {
+      aBadge.textContent = it.badge;
+      if (it.badgeColor === "amber") {
+        aBadge.className = "px-2.5 py-0.5 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-xs font-semibold leading-tight";
+      } else if (it.badgeColor === "mint") {
+        aBadge.className = "px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-mint text-xs font-semibold leading-tight";
+      } else {
+        aBadge.className = "px-2.5 py-0.5 rounded-full bg-[rgba(167,139,250,0.18)] text-[#a78bfa] text-xs font-semibold leading-tight";
+      }
+    }
+    if (aSubtitle) aSubtitle.textContent = it.subtitle;
+    if (aDesc) aDesc.textContent = it.desc;
+    if (aBoards) aBoards.textContent = it.boards;
+    if (aRevs) aRevs.textContent = it.revs;
+    if (aDue) aDue.textContent = it.due;
+    if (aHours) aHours.textContent = it.hours;
+    if (aPager) aPager.textContent = (actIdx + 1);
+    if (aPrimaryBtn) aPrimaryBtn.querySelector("span").textContent = it.btn;
+  }
+
+  if (actPrev) {
+    actPrev.addEventListener("click", (e) => {
+      e.preventDefault();
+      actIdx = (actIdx - 1 + actionItems.length) % actionItems.length;
+      renderAction();
+    });
+  }
+
+  if (actNext) {
+    actNext.addEventListener("click", (e) => {
+      e.preventDefault();
+      actIdx = (actIdx + 1) % actionItems.length;
+      renderAction();
+    });
+  }
+
+  // 3. Needs Your Action Pill Filter buttons click handler
+  const filterBtns = document.querySelectorAll('.action-filter-btn');
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => {
+        b.className = 'action-filter-btn px-3 py-1 rounded-full text-[#94a3b8] hover:text-white font-medium flex items-center gap-1.5 transition-all';
+      });
+      btn.className = 'action-filter-btn px-3 py-1 rounded-full bg-[#1d2031] text-white font-medium flex items-center gap-1.5 transition-all';
+
+      const f = btn.getAttribute('data-filter');
+      if (f === 'all') { actIdx = 1; renderAction(); }
+      else if (f === 'steps') { actIdx = 1; renderAction(); }
+      else if (f === 'revisions') { actIdx = 2; renderAction(); }
+      else if (f === 'peer') { actIdx = 3; renderAction(); }
+    });
+  });
+})();
+</script>
+</body></html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<meta content="web_dashboard" name="shell-type">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-bg": "#0F131A",
+            "card-bg": "#18202C",
+            "border-subtle": "#263142",
+            "border-light": "#1F2937",
+            "accent-mint": "#34D399",
+            "accent-purple": "#A78BFA",
+            "accent-yellow": "#FACC15",
+            "accent-orange": "#F97316",
+            "text-main": "#F1F5F9",
+            "text-muted": "#94A3B8"
+          },
+          fontFamily: {
+            "headline": ["Outfit", "sans-serif"],
+            "body": ["Hanken Grotesk", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #0F131A;
+      }
+      body {
+        overscroll-behavior: none;
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-surface-bg font-body text-text-main antialiased selection:bg-accent-purple/30 selection:text-white min-h-screen flex">
+<!-- Left Sidebar / Rail: Client-Only Focus -->
+<aside class="fixed left-0 top-0 h-full w-64 bg-[#141B24] border-r border-border-subtle z-50 flex flex-col justify-between py-6">
+<div class="flex flex-col gap-8">
+<!-- Studio Logo -->
+<div class="px-6 flex items-center gap-3">
+<img alt="FrameCraft Animation Studio Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrDM2bSXk8HABpeFJ41zxk0A1laUbfTaZsubSm5F5xrz4ASKGRj4cl-1WDAy_gXhNzG0cnIoFBLYL90EdN-eeE4hWjBkiTsOFkf-Og6qm8fhCSy8pUTGT4YkUAfpofN0dQguaEkT0CXyimjR9i7WJlESnbgtHcwFoy_NeQbCYVoP5-BIH7wA6wCUso_jf2azqK3lkj3AD80dX_hqqDJGnPWqUuGxXrPerzRPgK5U0-1YFA">
+<div class="flex flex-col">
+<span class="font-headline font-semibold text-lg text-text-main tracking-tight leading-tight">FrameCraft</span>
+<span class="text-[11px] text-accent-mint font-medium tracking-wide">Client Portal</span>
+</div>
+</div>
+<!-- 4 Client-focused links -->
+<nav class="flex flex-col gap-1.5 px-3"><!-- Dashboard (Active) --><a aria-current="page" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl bg-accent-purple/15 text-accent-purple border border-accent-purple/20 font-medium text-sm transition-all group" href="#"><span class="material-symbols-outlined text-[20px] text-accent-purple group-hover:scale-110 transition-transform shrink-0">dashboard</span><span class="font-semibold text-text-main shrink-0">Dashboard</span><span class="ml-auto w-1.5 h-4 rounded-full bg-accent-mint shrink-0"></span></a><!-- My Projects --><a class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-text-muted hover:text-text-main hover:bg-[#1C2634] font-medium text-sm transition-all" href="#"><span class="material-symbols-outlined text-[20px] shrink-0">movie_filter</span><span class="shrink-0">My Projects</span><span class="ml-auto px-2 py-0.5 text-[11px] rounded-full bg-[#1F2937] text-text-muted font-medium shrink-0">3</span></a><!-- Messages --><a class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-text-muted hover:text-text-main hover:bg-[#1C2634] font-medium text-sm transition-all" href="#"><span class="material-symbols-outlined text-[20px] shrink-0">chat_bubble_outline</span><span class="shrink-0">Messages</span><span class="ml-auto px-2 py-0.5 text-[11px] rounded-full bg-accent-purple/20 text-accent-purple border border-accent-purple/30 font-semibold shrink-0">3</span></a><!-- Invoices --><a class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-text-muted hover:text-text-main hover:bg-[#1C2634] font-medium text-sm transition-all" href="#"><span class="material-symbols-outlined text-[20px] shrink-0">receipt_long</span><span class="shrink-0">Invoices</span></a><!-- New Request --><a class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-text-muted hover:text-text-main hover:bg-[#1C2634] font-medium text-sm transition-all" href="#"><span class="material-symbols-outlined text-[20px] text-accent-mint shrink-0">add_circle</span><span class="shrink-0">New Request</span></a></nav>
+</div>
+<!-- Client Account Summary in Rail -->
+<div class="px-4">
+<div class="p-3.5 rounded-xl bg-card-bg border border-border-subtle flex items-center justify-between"><div class="flex items-center gap-2.5 shrink-0"><span class="w-2 h-2 rounded-full bg-accent-mint animate-pulse shrink-0"></span><span class="text-xs text-text-muted shrink-0">Studio Connection</span></div><span class="text-xs text-accent-mint font-semibold bg-accent-mint/10 px-2 py-0.5 rounded-full shrink-0">Active</span></div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="pl-64 flex-1 flex flex-col min-h-screen">
+<!-- Top Header Bar -->
+<header class="sticky top-0 z-40 h-16 bg-[#0F131A]/90 backdrop-blur-xl border-b border-border-subtle/80 px-8 flex items-center justify-between">
+<!-- Breadcrumb / Greeting -->
+<div class="flex items-center gap-2 text-sm">
+<span class="text-text-muted">Client Portal</span>
+<span class="text-border-subtle">/</span>
+<span class="text-text-main font-semibold">Dashboard</span>
+</div>
+<!-- Right: Client identity, notifications & New Request pill -->
+<div class="flex items-center gap-4">
+<!-- New Request Pill Button -->
+
+<!-- Notification Bell -->
+<button class="relative p-2 rounded-full text-text-muted hover:text-text-main hover:bg-card-bg transition-colors" title="Notifications">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent-orange"></span>
+</button>
+<div class="h-5 w-px bg-border-subtle"></div>
+<!-- Client Identity -->
+<div class="flex items-center gap-3 pl-1">
+<div class="w-9 h-9 rounded-full bg-gradient-to-tr from-accent-purple to-accent-mint p-0.5">
+<div class="w-full h-full rounded-full bg-[#18202C] flex items-center justify-center font-headline font-bold text-xs text-accent-mint">
+              SI
+            </div>
+</div>
+<div class="flex flex-col text-left"><span class="text-xs font-semibold text-text-main leading-tight whitespace-nowrap">Sora Interactive</span><span class="text-[11px] text-text-muted whitespace-nowrap">Client Account</span></div>
+</div>
+</div>
+</header>
+<!-- Dashboard Body -->
+<main class="flex-1 px-8 py-8 flex flex-col gap-8 max-w-7xl w-full mx-auto">
+<!-- Welcome Intro Section -->
+<div class="flex flex-col gap-1"><div class="flex items-center gap-2.5"><h1 class="font-headline font-bold text-2xl text-text-main tracking-normal leading-normal">Overview &amp; Approval</h1><span class="flex items-center justify-center w-5 h-5 rounded-full bg-accent-purple/20 text-accent-purple border border-accent-purple/30 text-xs font-bold shrink-0">2</span></div><p class="text-sm text-text-muted leading-relaxed">Review phase deliveries, track active productions, and request new animation assets.</p></div>
+<!-- TOP ROW: 75% / 25% SPLIT -->
+<div class="flex flex-col md:flex-row items-stretch gap-5"><div class="flex-1 min-w-0 mb-[14px] rounded-2xl bg-card-bg border border-border-subtle hover:border-border-subtle/90 relative z-10 transition-all flex flex-col md:flex-row items-center justify-between gap-5" style="padding: 18px 22px; box-shadow: 0 7px 0 -3px #1a2233, 0 8px 0 -3px rgba(255,255,255,0.05), 0 14px 0 -6px #151c2a, 0 15px 0 -6px rgba(255,255,255,0.05), 0 20px 25px -5px rgba(0,0,0,0.5);"><div class="absolute -right-16 -top-16 w-48 h-48 rounded-full bg-accent-mint/5 blur-3xl pointer-events-none"></div><div class="flex items-center shrink-0"><div class="relative flex items-center justify-center w-[100px] h-[100px] shrink-0 select-none group cursor-pointer"><div class="absolute w-[82px] h-[82px] rounded-xl overflow-hidden border border-border-subtle/80 shadow-lg transform rotate-6 transition-transform duration-300 group-hover:rotate-12 pointer-events-none opacity-80"><img alt="Animation Background Keyframe" class="w-full h-full object-cover brightness-75" src="https://images.unsplash.com/photo-1578632767115-351597cf2477?w=300&amp;auto=format&amp;fit=crop&amp;q=80"></div><div class="relative z-10 w-[84px] h-[84px] rounded-xl overflow-hidden border-2 border-accent-purple/60 shadow-xl shadow-accent-purple/20 transform -rotate-6 transition-transform duration-300 group-hover:-rotate-3 flex items-center justify-center"><img alt="Keyframe Breakdown Scene" class="w-full h-full object-cover" src="https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=300&amp;auto=format&amp;fit=crop&amp;q=80"><div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent flex items-center justify-center"><div class="w-8 h-8 rounded-full bg-accent-mint/90 backdrop-blur-sm flex items-center justify-center shadow-lg transition-transform group-hover:scale-110"><svg class="w-3.5 h-3.5 fill-[#0F131A] text-[#0F131A] ml-0.5" viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72L9.5 4.28A1 1 0 0 0 8 5.14z"></path></svg></div></div></div></div></div><div class="flex-1 flex flex-col justify-center gap-1 min-w-0 w-full"><div class="flex flex-col items-start gap-1"><span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-accent-mint/15 text-accent-mint font-semibold text-[11px] tracking-normal border border-accent-mint/20"><span class="w-1.5 h-1.5 rounded-full bg-accent-mint animate-pulse"></span>Action Required</span><h2 class="font-headline font-bold text-lg text-text-main leading-snug tracking-normal">Chrono Echoes</h2></div><p class="font-medium text-sm text-text-main leading-normal">Milestone 2: Keyframe Breakdown &amp; Motion Flow</p><div class="flex items-center gap-2 text-xs text-text-muted flex-wrap"><span class="flex items-center gap-1 shrink-0"><span class="material-symbols-outlined text-[15px] text-accent-yellow">event</span>Target delivery: Nov 28</span><span>•</span><span class="shrink-0">Keyframe pacing locked</span></div></div><div class="flex flex-col gap-2 shrink-0 w-full md:w-36 justify-center items-center"><button class="w-full h-[38px] flex items-center justify-center gap-1.5 px-4 rounded-full bg-accent-mint text-[#0F131A] font-bold text-xs hover:bg-[#48E5AA] shadow-lg shadow-accent-mint/15 transition-all" id="approveBtn"><span class="material-symbols-outlined text-[17px] font-bold">check_circle</span><span>Approve</span></button><button class="w-full h-[38px] flex items-center justify-center gap-1.5 px-3.5 rounded-full bg-[#141B24] border border-border-subtle hover:border-accent-purple/50 text-text-main text-xs font-medium transition-all" id="revisionActionBtn" title="Submit revision notes"><span class="material-symbols-outlined text-[16px] text-accent-yellow">edit_note</span><span>Revision (2/3)</span></button><div class="flex items-center gap-1.5 text-xs text-text-muted pt-0.5 justify-center text-center"><span class="w-1.5 h-1.5 rounded-full bg-accent-yellow shrink-0"></span><span class="font-medium text-accent-yellow text-[11px]">2 more approvals in queue</span></div></div></div><div class="w-full md:w-[280px] shrink-0 bg-card-bg border border-border-subtle rounded-2xl flex flex-col justify-between gap-[10px] shadow-lg relative overflow-hidden group hover:border-accent-purple/40 transition-colors" style="padding: 18px 22px;"><div class="absolute -right-10 -bottom-10 w-36 h-36 rounded-full bg-accent-purple/10 blur-2xl pointer-events-none"></div><div class="flex flex-col gap-2.5"><div class="flex flex-row items-center gap-3"><div class="w-8 h-8 rounded-[10px] bg-accent-yellow/15 text-accent-yellow flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]">auto_awesome</span></div><h3 class="font-headline font-semibold text-base text-text-main leading-snug tracking-normal">Need More Emotes or Scenes?</h3></div><p class="text-[12.5px] text-text-muted leading-relaxed line-clamp-2">Add an extra animation sequence or asset pack in 1 click.</p></div><button class="w-full h-[38px] px-4 rounded-full bg-accent-purple hover:bg-[#BCA4FC] text-[#0F131A] font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md shadow-accent-purple/20"><span class="material-symbols-outlined text-[16px]">add</span><span>+ Start New Request</span></button></div></div>
+<!-- Revision Modal Card (Collapsible) -->
+<div class="hidden bg-card-bg border border-border-subtle rounded-2xl p-5 flex flex-col gap-3" id="revisionCard">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-accent-yellow text-[20px]">rate_review</span>
+<span class="font-headline font-semibold text-sm text-text-main">Submit Milestone 2 Revision Feedback</span>
+</div>
+<button class="text-text-muted hover:text-text-main p-1" id="closeRevisionCard" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<textarea class="w-full p-3.5 rounded-xl bg-[#0F131A] border border-border-subtle text-text-main placeholder:text-text-muted/60 text-xs focus:outline-none focus:border-accent-purple resize-none" placeholder="Detail any requested adjustments (e.g., 'At 00:22, soften the recoil motion and add two frames of anticipation before the impact blast')..." rows="3"></textarea>
+<div class="flex items-center justify-between pt-1">
+<span class="text-[11px] text-text-muted">Remaining allowance: <strong class="text-accent-yellow font-semibold">2 rounds</strong> included in scope</span>
+<button class="px-4 py-2 rounded-full bg-accent-purple text-[#0F131A] font-bold text-xs hover:bg-[#BCA4FC] transition-colors" type="button">
+            Send Revision Notes
+          </button>
+</div>
+</div>
+<!-- SECOND ROW — ONGOING PROJECTS GRID (3 ACTIVE PROJECT TILES) -->
+<div class="flex flex-col gap-4"><!-- Section Header --><div class="flex items-center justify-between pb-1"><div class="flex items-baseline gap-2.5"><h2 class="font-headline font-bold text-xl text-text-main tracking-normal leading-normal">Ongoing Projects</h2><span class="text-xs text-text-muted font-medium">3 active productions</span></div><a class="text-xs font-semibold text-accent-mint hover:underline flex items-center gap-1" href="#"><span>View All (3)</span><span class="material-symbols-outlined text-[15px]">arrow_forward</span></a></div><div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1 pb-1"><div class="flex items-center gap-1.5 flex-wrap"><button type="button" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-accent-purple/15 text-accent-purple border border-accent-purple/30 transition-all">All (3)</button><button type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-text-muted hover:text-text-main bg-[#141B24] border border-border-subtle hover:border-border-subtle/90 transition-all"><span class="w-1.5 h-1.5 rounded-full bg-accent-orange"></span><span>Action Required (1)</span></button><button type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-text-muted hover:text-text-main bg-[#141B24] border border-border-subtle hover:border-border-subtle/90 transition-all"><span class="w-1.5 h-1.5 rounded-full bg-accent-purple"></span><span>In Progress (2)</span></button><button type="button" class="px-3 py-1.5 rounded-full text-xs font-medium text-text-muted hover:text-text-main bg-[#141B24] border border-border-subtle hover:border-border-subtle/90 transition-all">Completed</button></div><div class="flex items-center gap-2.5"><div class="relative flex items-center"><span class="material-symbols-outlined text-[16px] text-text-muted absolute left-3 pointer-events-none">search</span><input type="text" placeholder="Filter projects..." class="w-full sm:w-48 pl-8 pr-3 py-1.5 rounded-full bg-[#141B24] border border-border-subtle text-xs text-text-main placeholder:text-text-muted/60 focus:outline-none focus:border-accent-purple transition-colors"></div><div class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141B24] border border-border-subtle text-xs text-text-muted hover:text-text-main cursor-pointer shrink-0 transition-colors"><span class="material-symbols-outlined text-[15px]">sort</span><span class="font-medium">Due Date</span></div></div></div><!-- 3-Column Responsive Grid --><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"><!-- Card 1: Chrono Echoes --><div class="bg-card-bg border border-border-subtle hover:border-accent-mint/40 rounded-2xl p-5 flex flex-col justify-between gap-5 transition-all shadow-md group"><div class="flex flex-col gap-3.5"><div class="flex items-start justify-between gap-2"><div class="flex flex-col gap-0.5"><h3 class="font-headline font-semibold text-base text-text-main group-hover:text-accent-mint transition-colors leading-snug">Chrono Echoes — Ep. 02 Combat Scene</h3><span class="text-xs text-text-muted">2D Action Sequence</span></div><div class="flex items-center gap-1.5 shrink-0"><span class="px-2 py-0.5 rounded-full bg-accent-orange/15 text-accent-orange border border-accent-orange/20 text-[11px] font-semibold whitespace-nowrap">Action Required</span><div class="relative p-1 text-text-muted hover:text-text-main shrink-0" title="2 Unread Messages"><span class="material-symbols-outlined text-[18px]">chat_bubble_outline</span><span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-accent-purple text-[#0F131A] text-[9px] font-bold flex items-center justify-center">2</span></div></div></div><div class="py-2 px-3 rounded-xl bg-[#141B24] border border-border-subtle/60 flex flex-col gap-1"><div class="flex items-center justify-between text-xs"><span class="text-accent-mint font-semibold">Milestone 2 of 7</span><span class="text-text-muted text-[11px]">Due Nov 28</span></div><span class="text-xs text-text-main font-medium truncate">Keyframe Breakdown &amp; Motion Flow</span></div></div><div class="flex flex-col gap-2 pt-1"><div class="flex items-center justify-between text-xs"><span class="text-text-muted">Overall Progress</span><span class="font-semibold text-text-main">42% Complete</span></div><div class="w-full bg-[#141B24] h-2 rounded-full overflow-hidden border border-border-subtle/50"><div class="bg-gradient-to-r from-accent-mint to-accent-mint/80 h-full rounded-full transition-all" style="width: 42%;"></div></div></div></div><!-- Card 2: Chibi Emote & Sticker Pack --><div class="bg-card-bg border border-border-subtle hover:border-accent-purple/40 rounded-2xl p-5 flex flex-col justify-between gap-5 transition-all shadow-md group"><div class="flex flex-col gap-3.5"><div class="flex items-start justify-between gap-2"><div class="flex flex-col gap-0.5"><h3 class="font-headline font-semibold text-base text-text-main group-hover:text-accent-purple transition-colors leading-snug">Chibi Emote &amp; Sticker Pack</h3><span class="text-xs text-text-muted">16 Animated Emotes</span></div><div class="flex items-center gap-1.5 shrink-0"><span class="px-2 py-0.5 rounded-full bg-accent-purple/15 text-accent-purple border border-accent-purple/20 text-[11px] font-semibold whitespace-nowrap">In Progress</span><div class="relative p-1 text-text-muted hover:text-text-main shrink-0" title="1 Unread Message"><span class="material-symbols-outlined text-[18px]">chat_bubble_outline</span><span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-accent-purple text-[#0F131A] text-[9px] font-bold flex items-center justify-center">1</span></div></div></div><div class="py-2 px-3 rounded-xl bg-[#141B24] border border-border-subtle/60 flex flex-col gap-1"><div class="flex items-center justify-between text-xs"><span class="text-accent-purple font-semibold">Milestone 4 of 5</span><span class="text-text-muted text-[11px]">Due Nov 22</span></div><span class="text-xs text-text-main font-medium truncate">Secondary Clean Line &amp; Color Passes</span></div></div><div class="flex flex-col gap-2 pt-1"><div class="flex items-center justify-between text-xs"><span class="text-text-muted">Overall Progress</span><span class="font-semibold text-text-main">80% Complete</span></div><div class="w-full bg-[#141B24] h-2 rounded-full overflow-hidden border border-border-subtle/50"><div class="bg-gradient-to-r from-accent-purple to-accent-purple/80 h-full rounded-full transition-all" style="width: 80%;"></div></div></div></div><!-- Card 3: Hero Mascot Spine Rig --><div class="bg-card-bg border border-border-subtle hover:border-border-light rounded-2xl p-5 flex flex-col justify-between gap-5 transition-all shadow-md group"><div class="flex flex-col gap-3.5"><div class="flex items-start justify-between gap-2"><div class="flex flex-col gap-0.5"><h3 class="font-headline font-semibold text-base text-text-main group-hover:text-text-main transition-colors leading-snug">Hero Mascot Spine Rig</h3><span class="text-xs text-text-muted">Modular 2D Character</span></div><div class="flex items-center gap-1.5 shrink-0"><span class="px-2 py-0.5 rounded-full bg-[#1F2937] text-text-muted border border-border-subtle text-[11px] font-semibold whitespace-nowrap">In Progress</span><div class="relative p-1 text-text-muted hover:text-text-main shrink-0" title="Project Chat"><span class="material-symbols-outlined text-[18px]">chat_bubble_outline</span></div></div></div><div class="py-2 px-3 rounded-xl bg-[#141B24] border border-border-subtle/60 flex flex-col gap-1"><div class="flex items-center justify-between text-xs"><span class="text-text-muted font-semibold">Milestone 1 of 4</span><span class="text-text-muted text-[11px]">Due Dec 05</span></div><span class="text-xs text-text-main font-medium truncate">Mesh Weighting &amp; IK Hierarchy</span></div></div><div class="flex flex-col gap-2 pt-1"><div class="flex items-center justify-between text-xs"><span class="text-text-muted">Overall Progress</span><span class="font-semibold text-text-main">25% Complete</span></div><div class="w-full bg-[#141B24] h-2 rounded-full overflow-hidden border border-border-subtle/50"><div class="bg-gradient-to-r from-text-muted to-text-muted/60 h-full rounded-full transition-all" style="width: 25%;"></div></div></div></div></div></div>
+</main>
+</div>
+<script>
+    const revisionBtn = document.getElementById('revisionActionBtn');
+    const revisionCard = document.getElementById('revisionCard');
+    const closeRevisionCard = document.getElementById('closeRevisionCard');
+    const approveBtn = document.getElementById('approveBtn');
+
+    if (revisionBtn && revisionCard && closeRevisionCard) {
+      revisionBtn.addEventListener('click', () => {
+        revisionCard.classList.toggle('hidden');
+        if (!revisionCard.classList.contains('hidden')) {
+          revisionCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+      closeRevisionCard.addEventListener('click', () => {
+        revisionCard.classList.add('hidden');
+      });
+    }
+
+    if (approveBtn) {
+      approveBtn.addEventListener('click', () => {
+        approveBtn.innerHTML = '<span class="material-symbols-outlined text-[17px]">done_all</span><span>Approved!</span>';
+        approveBtn.classList.remove('bg-accent-mint', 'text-[#0F131A]');
+        approveBtn.classList.add('bg-accent-mint/20', 'text-accent-mint', 'border', 'border-accent-mint/30');
+      });
+    }
+  </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body></html>

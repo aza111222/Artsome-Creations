@@ -1,0 +1,937 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Accountant Dashboard - FrameCraft Creative 2D Animation Studio</title>
+<!-- Tailwind CSS CDN with forms and container queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bgMain: '#0b0f18',
+            cardBg: '#121824',
+            cardBorder: '#171e28',
+            borderSep: '#151922',
+            mint: '#34d399',
+            purpleAcc: '#a78bfa',
+            amberAcc: '#fbbf24',
+            redAcc: '#f87171',
+            textMain: '#f1f5f9',
+            textMuted: '#94a3b8',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<!-- Typography and Custom UI Rules -->
+<style data-purpose="typography">
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      letter-spacing: 0;
+      word-spacing: normal;
+      background-color: #0b0f18;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .nowrap-single {
+      white-space: nowrap;
+    }
+  </style>
+<!-- Card Layouts and Custom Layer Effects -->
+<style data-purpose="custom-decorations">
+    .card-base {
+      background-color: #121824;
+      border: 1px solid #171e28;
+      border-radius: 20px;
+    }
+    .action-card-layer-1 {
+      position: absolute;
+      bottom: -8px;
+      left: 16px;
+      right: 16px;
+      height: 16px;
+      background-color: #151b27;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      z-index: 1;
+    }
+    .action-card-layer-2 {
+      position: absolute;
+      bottom: -16px;
+      left: 32px;
+      right: 32px;
+      height: 16px;
+      background-color: #10151f;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 20px;
+      z-index: 0;
+    }
+    .btn-outline-custom {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+  </style>
+</head>
+<body class="bg-[#0b0f18] text-[#f1f5f9] min-h-screen flex selection:bg-[#34d399]/20 selection:text-[#34d399]">
+<!-- BEGIN: LeftSidebar -->
+<aside class="w-[260px] min-h-screen bg-[#0b0f18] border-r border-[#151922] flex flex-col justify-between flex-shrink-0 sticky top-0 h-screen select-none" data-purpose="main-sidebar">
+<div>
+<!-- Studio Logo and Branding -->
+<div class="h-16 px-6 flex items-center gap-3 border-b border-[#151922]">
+<div class="w-8 h-8 rounded-lg bg-[#182033] flex items-center justify-center relative">
+<svg class="w-5 h-5 text-[#34d399]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<rect height="13" rx="2" width="13" x="2" y="2"></rect>
+<path d="M9 9h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2"></path>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="text-sm font-bold text-[#f1f5f9] leading-tight nowrap-single">FrameCraft</span>
+<span class="text-xs text-[#94a3b8] leading-tight nowrap-single">Accountant Workspace</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="p-3 space-y-1" data-purpose="sidebar-nav" id="sidebar-nav-container">
+<!-- Dashboard (Active) -->
+<a class="nav-item flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#182033] text-[#f1f5f9] text-xs font-medium cursor-pointer transition-colors" href="javascript:void(0)" onclick="selectSidebarNav(this, 'dashboard')">
+<div class="flex items-center gap-3">
+<svg class="w-4 h-4 text-[#34d399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<rect height="7" rx="1.5" width="7" x="3" y="3"></rect>
+<rect height="7" rx="1.5" width="7" x="14" y="3"></rect>
+<rect height="7" rx="1.5" width="7" x="14" y="14"></rect>
+<rect height="7" rx="1.5" width="7" x="3" y="14"></rect>
+</svg>
+<span class="nowrap-single">Dashboard</span>
+</div>
+<span class="nav-dot w-1.5 h-1.5 rounded-full bg-[#34d399]"></span>
+</a>
+<!-- Payment Verifications -->
+<a class="nav-item flex items-center justify-between px-3 py-2.5 rounded-xl text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#121824] transition-colors text-xs font-medium cursor-pointer" href="javascript:void(0)" onclick="selectSidebarNav(this, 'verifications')">
+<div class="flex items-center gap-3">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+</svg>
+<span class="nowrap-single">Payment Verifications</span>
+</div>
+<span class="w-4 h-4 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-[10px] flex items-center justify-center font-bold">3</span>
+</a>
+<!-- Invoices -->
+<a class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#121824] transition-colors text-xs font-medium cursor-pointer" href="javascript:void(0)" onclick="selectSidebarNav(this, 'invoices')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+</svg>
+<span class="nowrap-single">Invoices</span>
+</a>
+<!-- Expenses & Petty Cash -->
+<a class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#121824] transition-colors text-xs font-medium cursor-pointer" href="javascript:void(0)" onclick="selectSidebarNav(this, 'expenses')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<rect height="16" rx="2" width="20" x="2" y="4"></rect>
+<line x1="2" x2="22" y1="10" y2="10"></line>
+</svg>
+<span class="nowrap-single">Expenses &amp; Petty Cash</span>
+</a>
+<!-- Payroll & Reserves -->
+<a class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#121824] transition-colors text-xs font-medium cursor-pointer" href="javascript:void(0)" onclick="selectSidebarNav(this, 'payroll')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+</svg>
+<span class="nowrap-single">Payroll &amp; Reserves</span>
+</a>
+<a class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#121824] transition-colors text-xs font-medium cursor-pointer" href="javascript:void(0)" onclick="selectSidebarNav(this, 'reports')"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg><span class="nowrap-single">Reports</span></a></nav>
+</div>
+<!-- Bottom Status Card -->
+<div class="p-4 border-t border-[#151922]">
+<div class="p-3 bg-[#121824] border border-[#171e28] rounded-xl flex items-center gap-3">
+<span class="w-2 h-2 rounded-full bg-[#34d399] flex-shrink-0 animate-pulse"></span>
+<div class="flex flex-col">
+<span class="text-xs font-medium text-[#f1f5f9] leading-tight nowrap-single">Studio Connection</span>
+<span class="text-[11px] text-[#34d399] leading-tight nowrap-single">Active</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- END: LeftSidebar -->
+<!-- BEGIN: MainContentArea -->
+<div class="flex-1 flex flex-col min-w-0 bg-[#0b0f18]">
+<!-- BEGIN: TopBar -->
+<header class="h-16 px-8 border-b border-[#151922] bg-[#0b0f18] flex items-center justify-between sticky top-0 z-30" data-purpose="top-navigation">
+<!-- Breadcrumb -->
+<div class="flex items-center text-xs">
+<span class="text-[#94a3b8]">Accountant</span>
+<span class="text-[#94a3b8] mx-2">/</span>
+<span class="text-[#f1f5f9] font-medium" id="header-breadcrumb-title">Dashboard</span>
+</div><div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#121824] border border-[#171e28] text-xs text-[#94a3b8] w-[260px]"><svg class="w-4 h-4 text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg><input class="bg-transparent border-0 p-0 text-xs text-[#f1f5f9] placeholder-[#94a3b8] focus:ring-0 focus:outline-none flex-1" placeholder="Search transactions..." type="text"><span class="text-[10px] px-1.5 py-0.5 rounded bg-[#182033] text-[#94a3b8] font-mono border border-[#171e28]">⌘K</span></div>
+<!-- Right User Controls -->
+<div class="flex items-center gap-5">
+<!-- Notification Bell -->
+<button aria-label="Notifications" class="relative text-[#94a3b8] hover:text-[#f1f5f9] p-1.5 focus:outline-none" onclick="triggerNotificationToast()" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+</svg>
+<span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#34d399]"></span>
+</button>
+<!-- User Profile Avatar Pill -->
+<div class="flex items-center gap-2.5 pl-2 border-l border-[#151922]">
+<div class="w-9 h-9 rounded-full bg-[#2e3047] text-[#f1f5f9] font-semibold text-xs flex items-center justify-center select-none">
+            SM
+          </div>
+<div class="flex flex-col text-left">
+<span class="text-[13px] font-semibold text-[#f1f5f9] leading-tight nowrap-single">Sara Malik</span>
+<span class="text-[11px] text-[#94a3b8] leading-tight nowrap-single">Accountant</span>
+</div>
+</div>
+</div>
+</header>
+<!-- END: TopBar -->
+<!-- BEGIN: HeaderSection -->
+<section class="px-8 pt-8 pb-6" data-purpose="page-header">
+<div class="flex items-center gap-2 text-xs font-medium text-[#34d399] tracking-wider uppercase">
+<span class="w-1.5 h-1.5 rounded-full bg-[#34d399]"></span>
+<span class="nowrap-single">FINANCE DESK</span>
+</div>
+<h1 class="text-[30px] font-bold text-[#f1f5f9] tracking-tight mt-1 leading-tight">Accountant Dashboard</h1>
+<p class="text-sm text-[#94a3b8] mt-1.5">Verify payments, track expenses, and keep your reserve on target.</p>
+</section>
+<!-- END: HeaderSection -->
+<!-- BEGIN: KPISection -->
+<section class="px-8" data-purpose="kpi-cards"><div class="grid grid-cols-4 gap-4 w-full overflow-hidden"><!-- Card 1: Cash in Bank -->
+  <div class="card-base p-5 flex flex-col justify-between bg-[#121824] border border-[#171e28] rounded-[20px] transition-all hover:border-[#262a32] overflow-hidden min-w-0 h-[164px]">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-semibold text-[#94a3b8] uppercase tracking-wider nowrap-single">Cash in Bank</span>
+      <div class="w-8 h-8 rounded-lg bg-[#111520] border border-[#1e2430] flex items-center justify-center text-[#94a3b8] flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="12" rx="2" width="20" x="2" y="6"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+      </div>
+    </div>
+    <div class="my-auto py-1">
+      <div class="text-[30px] font-bold text-[#f1f5f9] tabular-nums tracking-tight leading-none">$168,200</div>
+    </div>
+    <div class="flex items-center justify-between gap-2 text-xs text-[#94a3b8] pt-2.5 border-t border-[#151922] min-w-0 h-8">
+      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-[#34d399] border border-[#34d399]/30 inline-flex items-center gap-1 flex-shrink-0">▲ 8.4%</span>
+      <span class="text-[#94a3b8] text-xs nowrap-single truncate">Total balance</span>
+    </div>
+  </div>
+
+  <!-- Card 2: Active Advances -->
+  <div class="card-base p-5 flex flex-col justify-between bg-[#121824] border border-[#171e28] rounded-[20px] transition-all hover:border-[#262a32] overflow-hidden min-w-0 h-[164px]">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-semibold text-[#94a3b8] uppercase tracking-wider nowrap-single">Active Advances</span>
+      <div class="w-8 h-8 rounded-lg bg-[#111520] border border-[#1e2430] flex items-center justify-center text-[#94a3b8] flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="11" rx="2" ry="2" width="18" x="3" y="11"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+      </div>
+    </div>
+    <div class="my-auto py-1">
+      <div class="text-[30px] font-bold text-[#f1f5f9] tabular-nums tracking-tight leading-none">$48,000</div>
+    </div>
+    <div class="flex items-center justify-between gap-2 text-xs pt-2.5 border-t border-[#151922] min-w-0 h-8">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-[#94a3b8] border border-[#1e2430] inline-flex items-center flex-shrink-0">▲ 12.5%</span>
+        <span class="text-[#94a3b8] text-xs nowrap-single truncate">4 projects</span>
+      </div>
+      <a class="text-[#34d399] hover:underline font-medium inline-flex items-center cursor-pointer nowrap-single text-xs flex-shrink-0 ml-1" href="javascript:void(0)" onclick="openProjectsDrawer()">
+        <span>View</span><span class="ml-0.5">→</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Card 3: Receivables -->
+  <div class="card-base p-5 flex flex-col justify-between bg-[#121824] border border-[#171e28] rounded-[20px] transition-all hover:border-[#262a32] overflow-hidden min-w-0 h-[164px]">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-semibold text-[#94a3b8] uppercase tracking-wider nowrap-single">Receivables</span>
+      <div class="w-8 h-8 rounded-lg bg-[#111520] border border-[#1e2430] flex items-center justify-center text-[#94a3b8] flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+      </div>
+    </div>
+    <div class="my-auto py-1">
+      <div class="text-[30px] font-bold text-[#f1f5f9] tabular-nums tracking-tight leading-none">$24,300</div>
+    </div>
+    <div class="flex items-center justify-between gap-1.5 text-xs pt-2.5 border-t border-[#151922] min-w-0 h-8">
+      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-[#34d399] border border-[#34d399]/30 inline-flex items-center flex-shrink-0">▼ 3.2%</span>
+      <div class="flex items-center gap-1.5 nowrap-single truncate min-w-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#f87171] flex-shrink-0"></span>
+        <button class="text-[#f87171] hover:underline font-medium cursor-pointer transition-colors focus:outline-none text-xs truncate" onclick="filterOverdueInvoices()" type="button">$1,700 overdue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 4: Emergency Reserve -->
+  <div class="card-base p-5 flex flex-col justify-between bg-[#121824] border border-[#171e28] rounded-[20px] transition-all hover:border-[#262a32] overflow-hidden min-w-0 h-[164px]">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-semibold text-[#94a3b8] uppercase tracking-wider nowrap-single">Emergency Reserve</span>
+      <div class="w-8 h-8 rounded-lg bg-[#111520] border border-[#1e2430] flex items-center justify-center text-[#94a3b8] flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+      </div>
+    </div>
+    <div class="my-auto py-1">
+      <div class="text-[30px] font-bold text-[#f1f5f9] tabular-nums tracking-tight leading-none">$70,000</div>
+    </div>
+    <div class="pt-2.5 border-t border-[#151922] min-w-0 h-8 flex flex-col justify-between">
+      <div class="flex items-center justify-between text-xs gap-1.5 min-w-0">
+        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-[#34d399] border border-[#34d399]/30 inline-flex items-center flex-shrink-0">▲ 5.0%</span>
+        <span class="text-xs text-[#94a3b8] nowrap-single truncate">78% of 3-mo target</span>
+      </div>
+      <div class="w-full h-1 rounded-full bg-[#1e2430] overflow-hidden mt-1">
+        <div class="h-full bg-[#34d399] rounded-full" style="width: 78%;"></div>
+      </div>
+    </div>
+  </div></div></section>
+<!-- END: KPISection -->
+<!-- BEGIN: NeedsYourActionSection (Exactly 32px spacing) -->
+<section class="px-8 mt-8" data-purpose="needs-your-action">
+<!-- Section Title & Filter Chips -->
+<div class="flex items-center justify-between mb-4"><h2 class="text-xl font-bold text-[#f1f5f9] nowrap-single">Needs Your Action</h2><div class="flex items-center gap-4"><div class="h-8 bg-[#111520] p-1 rounded-full flex items-center gap-1"><button class="bg-[#1d2031] text-[#f1f5f9] px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors" id="chip-all" onclick="setActionFilter('all')"><span class="nowrap-single">All</span><span class="w-4 h-4 rounded-full bg-[#34d399] text-[#0b0f18] text-[10px] font-bold flex items-center justify-center" id="chip-all-count">5</span></button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors" id="chip-advances" onclick="setActionFilter('advances')"><span class="nowrap-single">Advances</span><span class="w-4 h-4 rounded-full bg-[#182033] text-[#94a3b8] text-[10px] font-medium flex items-center justify-center" id="chip-advances-count">2</span></button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors" id="chip-final" onclick="setActionFilter('final')"><span class="nowrap-single">Final Pay</span><span class="w-4 h-4 rounded-full bg-[#182033] text-[#94a3b8] text-[10px] font-medium flex items-center justify-center" id="chip-final-count">1</span></button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors" id="chip-expenses" onclick="setActionFilter('expenses')"><span class="nowrap-single">Expenses</span><span class="w-4 h-4 rounded-full bg-[#182033] text-[#94a3b8] text-[10px] font-medium flex items-center justify-center" id="chip-expenses-count">1</span></button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors" id="chip-payroll" onclick="setActionFilter('payroll')"><span class="nowrap-single">Payroll</span><span class="w-4 h-4 rounded-full bg-[#182033] text-[#94a3b8] text-[10px] font-medium flex items-center justify-center" id="chip-payroll-count">1</span></button></div><a class="text-xs text-[#94a3b8] hover:text-[#34d399] transition-colors font-medium flex items-center nowrap-single ml-1" href="javascript:void(0)" onclick="openToast('Showing all action items queue...')"><span>View All</span><span class="ml-1">→</span></a></div></div>
+<!-- Action Grid: minmax(0,1fr) 380px; gap 20px; exactly ~300px height; mb-6 (24px) for stacked layers -->
+<div class="grid grid-cols-[minmax(0,1fr)_380px] gap-5 items-stretch mb-6">
+<!-- Left Stacked Card Container -->
+<div class="relative min-w-0">
+<div class="action-card-layer-1"></div>
+<div class="action-card-layer-2"></div>
+<!-- Main Interactive Card (Height ~300px) -->
+<div class="card-base p-7 flex gap-6 relative z-10 h-[300px] box-border justify-between overflow-hidden">
+<!-- Left Info Area -->
+<div class="flex-1 min-w-0 flex flex-col justify-between">
+<!-- Header & Details -->
+<div>
+<div class="flex items-center gap-4">
+<div class="w-[52px] h-[52px] rounded-full bg-[#2e3047] text-white font-bold text-base flex items-center justify-center flex-shrink-0 select-none" id="action-initials">MC</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-3">
+<span class="text-[20px] font-semibold text-[#f1f5f9] nowrap-single" id="action-title">Chibi Emote Pack</span>
+<span class="bg-[rgba(167,139,250,0.18)] text-[#a78bfa] text-xs px-2.5 py-0.5 rounded-full font-medium nowrap-single" id="action-badge">Advance 50%</span>
+</div>
+<p class="text-sm text-[#94a3b8] mt-1 nowrap-single" id="action-requester">From Mika Chen, Sales Lead</p>
+</div>
+</div>
+<div class="mt-2.5 space-y-1.5" id="action-desc">Verify the receipt to release the project to the PM.</div><div class="mt-4 bg-[#111520] border border-[#171e28] rounded-xl p-3.5 grid grid-cols-3 divide-x divide-[#1e2430]" id="action-match-strip"><div><div class="text-xs text-[#94a3b8]" id="match-label-1">Invoice</div><div class="text-base font-semibold text-[#f1f5f9] tabular-nums mt-0.5" id="match-val-1">$1,700</div></div><div class="pl-3.5"><div class="text-xs text-[#94a3b8]" id="match-label-2">Received</div><div class="text-base font-semibold text-[#f1f5f9] tabular-nums mt-0.5" id="match-val-2">$1,700</div></div><div class="pl-3.5"><div class="text-xs text-[#94a3b8]" id="match-label-3">Difference</div><div class="text-base font-semibold text-[#34d399] tabular-nums mt-0.5" id="match-val-3">$0.00</div></div></div>
+</div>
+<!-- Icon Attributes Row (Minimal, pinned at bottom, strictly nowrap) -->
+<div class="flex items-center gap-5 text-sm font-semibold text-[#f1f5f9] nowrap-single overflow-hidden" id="action-icon-row">
+<div class="flex items-center gap-2 flex-shrink-0" id="action-group-method">
+<span id="action-icon-method"><svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M9 10v11M15 10v11M4 10l8-6 8 6"></path></svg></span>
+<span id="action-val-method">Bank transfer</span>
+</div>
+<div class="flex items-center gap-2 flex-shrink-0" id="action-group-doc">
+<span id="action-icon-doc"><svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></span>
+<span id="action-val-doc">Receipt</span>
+</div>
+<div class="flex items-center gap-2 flex-shrink-0" id="action-group-time">
+<span id="action-icon-time"><svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>
+<span class="text-[#f1f5f9]" id="action-val-time">Waiting 2h</span>
+</div>
+</div>
+</div>
+<!-- Right Interactive Buttons Area (fixed 164px) -->
+<div class="w-[164px] flex flex-col justify-between items-end flex-shrink-0">
+<!-- Pager -->
+<div class="text-xs text-[#94a3b8] flex items-center gap-2 tabular-nums select-none nowrap-single">
+<span id="pager-counter">1 of 5</span>
+<div class="flex items-center gap-1 text-sm font-semibold">
+<button aria-label="Previous action item" class="hover:text-white px-1 cursor-pointer transition-colors" onclick="navigateAction(-1)" type="button">‹</button>
+<button aria-label="Next action item" class="hover:text-white px-1 cursor-pointer transition-colors" onclick="navigateAction(1)" type="button">›</button>
+</div>
+</div>
+<!-- Button Stack (164px wide, 38px tall, 12px gap) -->
+<div class="space-y-3 w-[164px]"><button class="w-[164px] h-[38px] bg-[#34d399] hover:bg-[#2ecc71] active:scale-95 text-[#0b0f18] text-[13px] font-semibold rounded-full flex items-center justify-center transition-all nowrap-single shadow" id="action-btn-primary" onclick="handlePrimaryAction()" type="button">Verify Payment</button><button class="w-[164px] h-[38px] btn-outline-custom bg-transparent hover:bg-white/[0.06] active:scale-95 text-[#f1f5f9] text-[13px] font-semibold rounded-full flex items-center justify-center transition-all nowrap-single" id="action-btn-secondary" onclick="handleSecondaryAction()" type="button">View Receipt</button><button class="w-[164px] text-[11px] text-[#94a3b8] hover:text-[#f87171] py-1 flex items-center justify-center gap-1.5 transition-colors cursor-pointer" id="action-btn-flag" onclick="openToast('Discrepancy flagged: Ticket routed to Sales Lead (Mika Chen)')" type="button"><svg class="w-3 h-3 text-[#f87171]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" x2="4" y1="22" y2="15"></line></svg><span class="font-medium">Flag Issue</span></button></div>
+</div>
+</div>
+</div>
+<!-- Right Side Panel (380px wide, exactly 300px height, padding 20px 22px) -->
+<div class="card-base px-5 py-4 flex flex-col justify-start h-[300px] box-border min-w-0 overflow-hidden"><div class="h-8 bg-[#111520] p-1 rounded-full flex gap-1 flex-shrink-0"><button class="text-[#94a3b8] hover:text-white text-xs font-medium flex-1 text-center py-1 rounded-full transition-colors nowrap-single" id="tab-monthly-split-btn" onclick="switchRightPanel('monthly-split')">Monthly Split</button><button class="text-[#94a3b8] hover:text-white text-xs font-medium flex-1 text-center py-1 rounded-full transition-colors nowrap-single" id="tab-cash-split-btn" onclick="switchRightPanel('cash-split')">Cash Split</button><button class="bg-[#1d2031] text-[#f1f5f9] text-xs font-medium flex-1 text-center py-1 rounded-full transition-colors nowrap-single" id="tab-expense-btn" onclick="switchRightPanel('expense')">Quick Expense</button></div><div class="flex-col justify-between flex-1 pt-3 hidden" id="content-monthly-split"><div><div class="flex items-center justify-between text-xs text-[#94a3b8] mb-2.5"><span class="font-medium uppercase tracking-wider text-[11px]">THIS MONTH (NOV)</span><span class="text-[11px] text-[#34d399]">20% Studio Rule</span></div><div class="space-y-1.5 text-xs"><div class="flex items-center justify-between py-0.5"><span class="text-[#94a3b8]">Earned Revenue</span><span class="text-[#f1f5f9] font-medium tabular-nums">$100,000</span></div><div class="flex items-center justify-between py-0.5"><span class="text-[#94a3b8]">Less Expenses</span><span class="text-[#f87171] font-medium tabular-nums">-$38,500</span></div><div class="flex items-center justify-between py-0.5"><span class="text-[#94a3b8]">Net Profit</span><span class="text-[#f1f5f9] font-medium tabular-nums">$61,500</span></div><div class="flex items-center justify-between py-0.5"><div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#34d399]"></span><span class="text-[#94a3b8]">Profit Reserve (20%)</span></div><span class="text-[#34d399] font-medium tabular-nums">-$12,300</span></div><div class="border-t border-[#171e28] my-1"></div><div class="flex items-center justify-between py-1"><span class="text-sm font-bold text-[#f1f5f9]">Profit After Reserve</span><span class="text-base font-bold text-[#34d399] tabular-nums">$49,200</span></div></div></div><div class="pt-2"><a class="text-xs text-[#34d399] hover:underline flex items-center font-medium" href="javascript:void(0)" onclick="openToast('Reserve rule configuration: Target 20%')"><span>Edit reserve %</span><span class="ml-1">→</span></a></div></div><div class="flex-col justify-between flex-1 pt-3 hidden" id="content-cash-split"><div><div class="flex items-center justify-between text-xs text-[#94a3b8] mb-2"><span class="font-medium uppercase tracking-wider text-[11px]">FUND ALLOCATION</span><span class="text-[11px] text-[#94a3b8] tabular-nums">$168,200 Total</span></div><div class="w-full h-3 rounded-full bg-[#182033] flex overflow-hidden mb-3"><div class="bg-[#a78bfa] h-full" style="width: 28.5%;"></div><div class="bg-[#34d399] h-full" style="width: 41.6%;"></div><div class="bg-[#fbbf24] h-full" style="width: 22.9%;"></div><div class="bg-[#64748b] h-full" style="width: 7.0%;"></div></div><div class="space-y-1.5 text-xs"><div class="flex items-center justify-between py-0.5"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#a78bfa]"></span><span class="text-[#94a3b8]">Active Advances Held</span></div><span class="text-[#f1f5f9] font-medium tabular-nums">$48,000</span></div><div class="flex items-center justify-between py-0.5"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#34d399]"></span><span class="text-[#94a3b8]">Emergency Reserve</span></div><span class="text-[#f1f5f9] font-medium tabular-nums">$70,000</span></div><div class="flex items-center justify-between py-0.5"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#fbbf24]"></span><span class="text-[#94a3b8]">Upcoming Expense</span></div><span class="text-[#f1f5f9] font-medium tabular-nums">$38,500</span></div><div class="border-t border-[#171e28] my-0.5"></div><div class="flex items-center justify-between py-0.5"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#64748b]"></span><span class="text-sm font-bold text-[#f1f5f9]">Free Cash</span><span class="bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-[11px] px-2 py-0.5 rounded-full font-medium">Low free cash</span></div><span class="text-sm font-bold text-[#34d399] tabular-nums">$11,700</span></div></div></div><div class="pt-1"><a class="text-xs text-[#34d399] hover:underline flex items-center font-medium" href="javascript:void(0)" onclick="openToast('Opening detailed liquidity report...')"><span>View full liquidity report</span><span class="ml-1">→</span></a></div></div><form class="flex flex-col justify-between flex-1 pt-2 pb-0" id="content-expense" onsubmit="submitQuickExpense(event)"><div class="space-y-2"><div><div class="text-[10px] text-[#94a3b8] uppercase font-semibold mb-1 tracking-wider">Paid from</div><div class="flex items-center gap-1.5 bg-[#0b0f18] p-0.5 rounded-full border border-[#171e28]" id="paid-from-group"><button class="flex-1 py-1 px-3 rounded-full text-center text-xs font-semibold bg-[#1d2031] text-[#34d399] border border-[#34d399]/40 transition-all cursor-pointer" id="toggle-paid-petty" onclick="setPaidFrom('Petty Cash')" type="button">Petty Cash</button><button class="flex-1 py-1 px-3 rounded-full text-center text-xs font-medium text-[#94a3b8] hover:text-[#f1f5f9] border border-transparent bg-transparent transition-all cursor-pointer" id="toggle-paid-bank" onclick="setPaidFrom('Bank')" type="button">Bank</button><button class="flex-1 py-1 px-3 rounded-full text-center text-xs font-medium text-[#94a3b8] hover:text-[#f1f5f9] border border-transparent bg-transparent transition-all cursor-pointer" id="toggle-paid-reimb" onclick="setPaidFrom('Reimbursement')" type="button">Reimbursed</button></div></div><div class="grid grid-cols-[60%_40%] gap-2"><div><label class="block text-[10px] text-[#94a3b8] uppercase font-semibold mb-0.5 tracking-wider">Category</label><div class="relative"><select class="w-full bg-[#0b0f18] border border-[#171e28] rounded-lg text-xs text-[#f1f5f9] py-1 pl-2.5 pr-7 focus:ring-1 focus:ring-[#34d399] focus:outline-none appearance-none cursor-pointer" id="expense-category"><option value="Daily &amp; Pantry" selected="">Daily &amp; Pantry</option><option value="Petty Repairs">Petty Repairs</option><option value="Utilities">Utilities</option><option value="Software">Software</option></select><div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-[#94a3b8]"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg></div></div></div><div><label class="block text-[10px] text-[#94a3b8] uppercase font-semibold mb-0.5 tracking-wider">Amount</label><div class="relative"><span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-xs text-[#94a3b8]">$</span><input class="w-full bg-[#0b0f18] border border-[#171e28] rounded-lg text-xs text-[#f1f5f9] py-1 pl-6 pr-2 focus:ring-1 focus:ring-[#34d399] focus:outline-none tabular-nums font-semibold" id="expense-amount-input" oninput="handleExpenseAmountChange(this.value)" placeholder="100" required="" type="number" value="100"></div></div></div><div class="flex items-center justify-between py-1 mb-2.5"><span class="text-[#94a3b8] text-[11px] font-medium flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#34d399]"></span>Available: <span class="text-[#f1f5f9] font-semibold tabular-nums" id="expense-balance-indicator">$500.00</span></span><button class="text-xs text-[#94a3b8] hover:text-[#34d399] transition-colors flex items-center gap-1 font-medium cursor-pointer" onclick="openToast('Note attachment field enabled')" type="button">+ Add note or project</button></div><div class="hidden text-[10px] text-[#f87171] flex items-center gap-1 font-medium" id="expense-warning"><svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg><span>Over $500 requires owner approval</span></div></div><div class="flex items-center gap-2 mt-2 w-full"><button class="flex-1 h-9 bg-[#121824] hover:bg-[#182033] border border-[#1e2430] hover:border-[#34d399]/40 rounded-xl flex items-center justify-center gap-1.5 text-xs font-medium text-[#94a3b8] hover:text-[#f1f5f9] transition-all cursor-pointer nowrap-single px-2" onclick="openToast('Receipt attachment dialog opened')" title="Add Receipt / Invoice" type="button"><svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"></path></svg><span>Add Receipt / Invoice</span></button><button class="flex-1 h-9 bg-[#34d399] hover:bg-[#2ecc71] active:scale-95 text-[#0b0f18] text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-all shadow cursor-pointer nowrap-single px-3" id="expense-submit-btn" type="submit"><svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"></path></svg><span>Log Expense</span></button></div></form></div>
+</div>
+</section>
+<!-- END: NeedsYourActionSection -->
+<!-- BEGIN: BottomSection (Dual Tabs & Dynamic Subfilters) -->
+<section class="px-8 mt-8 mb-12" data-purpose="ledger-and-payments"><div class="flex items-center justify-between mb-4"><div class="h-9 bg-[#111520] p-1 rounded-full flex items-center gap-1"><button class="bg-[#1d2031] text-[#f1f5f9] px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 transition-colors nowrap-single" id="tab-btn-client-payments" onclick="switchBottomTab('client-payments')"><span>Client Payments</span><span class="w-4 h-4 rounded-full bg-[#34d399] text-[#0b0f18] text-[10px] flex items-center justify-center font-bold" id="badge-tab-client-payments">3</span></button><button class="text-[#94a3b8] hover:text-white px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 transition-colors nowrap-single" id="tab-btn-expenses" onclick="switchBottomTab('expenses')"><span>Expenses</span><span class="w-4 h-4 rounded-full bg-[#182033] text-[#94a3b8] text-[10px] flex items-center justify-center font-bold" id="badge-tab-expenses">7</span></button><button class="text-[#94a3b8] hover:text-white px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 transition-colors nowrap-single" id="tab-btn-payroll" onclick="switchBottomTab('payroll')"><span>Payroll &amp; Commissions</span><span class="w-4 h-4 rounded-full bg-[#182033] text-[#94a3b8] text-[10px] flex items-center justify-center font-bold" id="badge-tab-payroll">4</span></button></div><div class="flex items-center gap-4"><div class="h-8 bg-[#111520] p-1 rounded-full flex items-center gap-1" id="subfilters-client-payments"><button class="bg-[#1d2031] text-[#f1f5f9] px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors" onclick="filterClientCards('all', this)">All (3)</button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors" onclick="filterClientCards('pending', this)">Pending Verify (1)</button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors" onclick="filterClientCards('paid50', this)">50% Paid (1)</button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors" onclick="filterClientCards('overdue', this)">Overdue (1)</button></div><div class="hidden h-8 bg-[#111520] p-1 rounded-full flex items-center gap-1" id="subfilters-expenses"><button class="bg-[#1d2031] text-[#f1f5f9] px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors" onclick="filterExpenseRows('all', this)">All (5)</button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors" onclick="filterExpenseRows('Pending', this)">Pending (3)</button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors" onclick="filterExpenseRows('Paid', this)">Paid (1)</button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors" onclick="filterExpenseRows('Needs Receipt', this)">Needs Receipt (1)</button></div><div class="hidden h-8 bg-[#111520] p-1 rounded-full flex items-center gap-1" id="subfilters-payroll"><button class="bg-[#1d2031] text-[#f1f5f9] px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors">All (4)</button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors">Pending Approval (1)</button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors">Preparing (2)</button><button class="text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors">Paid (1)</button></div><a class="text-xs text-[#34d399] font-medium hover:underline flex items-center nowrap-single ml-2" href="javascript:void(0)" onclick="openToast('Loading complete ledger archive...')"><span>View All</span><span class="ml-[6px]">→</span></a></div></div><div class="block" id="view-client-payments"><div class="flex items-center gap-2 mb-3 px-1"><span class="text-xs text-[#94a3b8] mr-1 font-medium uppercase tracking-wider text-[11px]">Aging:</span><div class="flex items-center gap-2"><span class="px-2.5 py-0.5 rounded-full bg-[#182033] text-[#94a3b8] text-xs font-medium">Current $22,600</span><span class="px-2.5 py-0.5 rounded-full bg-[#182033] text-[#94a3b8] text-xs font-medium">1-7 days $0</span><span class="px-2.5 py-0.5 rounded-full bg-[rgba(248,113,113,0.15)] text-[#f87171] text-xs font-medium">8+ days $1,700</span></div></div><div class="grid grid-cols-3 gap-5"><div class="card-base p-[22px] flex flex-col justify-between h-[210px] client-payment-card transition-all" data-status="pending"><div><div class="flex items-center justify-between"><span class="text-lg font-semibold text-[#f1f5f9] nowrap-single">Chibi Emote Pack</span><span class="bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-xs px-2.5 py-0.5 rounded-full font-medium nowrap-single">Pending Verify</span></div><div class="text-[13px] text-[#94a3b8] mt-1 nowrap-single">Lumina Games</div></div><div><div class="flex items-center justify-between text-[13px] mb-2"><span class="text-[#f1f5f9] tabular-nums nowrap-single">$1,700 of $3,400 paid</span><span class="font-semibold text-[#fbbf24] tabular-nums nowrap-single">50%</span></div><div class="w-full h-1.5 rounded-full bg-[#1e2430] overflow-hidden"><div class="h-full bg-[#fbbf24] rounded-full" style="width: 50%;"></div></div><div class="text-xs text-[#94a3b8] mt-2.5 flex items-center gap-1.5 nowrap-single"><span class="w-1.5 h-1.5 rounded-full bg-[#fbbf24]"></span><span>Receipt uploaded 2h ago</span></div></div><div class="pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline flex items-center nowrap-single" href="javascript:void(0)" onclick="openReceiptModal('Receipt #REC-8841', 'Chibi Emote Pack', '$1,700', 'Lumina Games', 'Nov 20, 2023')"><span>Verify Payment</span><span class="ml-[6px]">→</span></a></div></div><div class="card-base p-[22px] flex flex-col justify-between h-[210px] client-payment-card transition-all" data-status="paid50"><div><div class="flex items-center justify-between"><span class="text-lg font-semibold text-[#f1f5f9] nowrap-single">Chrono Echoes</span><span class="bg-[rgba(167,139,250,0.18)] text-[#a78bfa] text-xs px-2.5 py-0.5 rounded-full font-medium nowrap-single">50% Paid</span></div><div class="text-[13px] text-[#94a3b8] mt-1 nowrap-single">Sora Interactive</div></div><div><div class="flex items-center justify-between text-[13px] mb-2"><span class="text-[#f1f5f9] tabular-nums nowrap-single">$9,250 of $18,500 paid</span><span class="font-semibold text-[#a78bfa] tabular-nums nowrap-single">50%</span></div><div class="w-full h-1.5 rounded-full bg-[#1e2430] overflow-hidden"><div class="h-full bg-[#a78bfa] rounded-full" style="width: 50%;"></div></div><div class="text-xs text-[#94a3b8] mt-2.5 flex items-center gap-1.5 nowrap-single"><span class="w-1.5 h-1.5 rounded-full bg-[#a78bfa]"></span><span>Final payment due Dec 14</span></div></div><div class="pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline flex items-center nowrap-single" href="javascript:void(0)" onclick="openReceiptModal('Invoice #INV-2049', 'Chrono Echoes', '$9,250', 'Sora Interactive', 'Nov 12, 2023')"><span>View Invoice</span><span class="ml-[6px]">→</span></a></div></div><div class="card-base p-[22px] flex flex-col justify-between h-[210px] client-payment-card transition-all" data-status="overdue"><div><div class="flex items-center justify-between"><span class="text-lg font-semibold text-[#f1f5f9] nowrap-single">Sticker Pack Vol. 1</span><span class="bg-[rgba(248,113,113,0.15)] text-[#f87171] text-xs px-2.5 py-0.5 rounded-full font-medium nowrap-single">Overdue</span></div><div class="text-[13px] text-[#94a3b8] mt-1 nowrap-single">Lumina Games</div></div><div><div class="flex items-center justify-between text-[13px] mb-2"><span class="text-[#f1f5f9] tabular-nums nowrap-single">$0 of $1,700 paid</span><span class="font-semibold text-[#f87171] tabular-nums nowrap-single">0%</span></div><div class="w-full h-1.5 rounded-full bg-[#1e2430] overflow-hidden"><div class="h-full bg-[#f87171] rounded-full" style="width: 0%;"></div></div><div class="text-xs text-[#f87171] mt-2.5 flex items-center gap-1.5 nowrap-single"><span class="w-1.5 h-1.5 rounded-full bg-[#f87171]"></span><span>Final payment 7 days overdue</span></div></div><div class="pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline flex items-center nowrap-single" href="javascript:void(0)" onclick="openToast('Automated reminder sent to Sales Lead (Mika Chen)')"><span>Notify Sales Lead</span><span class="ml-[6px]">→</span></a></div></div></div></div><div class="hidden card-base p-6" id="view-expenses"><div class="w-full"><div class="grid grid-cols-[100px_1fr_130px_110px_120px_130px_32px] text-xs text-[#94a3b8] font-medium tracking-wider uppercase pb-3 border-b border-[#171e28]"><span class="nowrap-single">Date</span><span class="nowrap-single">Item / Payee</span><span class="nowrap-single">Category</span><span class="nowrap-single">Paid From</span><span class="text-right nowrap-single">Amount</span><span class="text-center nowrap-single">Status</span><span class="text-right nowrap-single"></span></div><div class="divide-y divide-[#171e28]" id="expenses-table-body"><div class="expense-row grid grid-cols-[100px_1fr_130px_110px_120px_130px_32px] h-[52px] items-center text-sm" data-category="Bills" data-status="Pending"><span class="text-xs text-[#94a3b8] nowrap-single">Nov 25</span><span class="text-[#f1f5f9] font-medium nowrap-single">Studio Electricity Bill</span><div><span class="text-xs px-2.5 py-1 rounded-full bg-[#1e2430] text-[#94a3b8] nowrap-single">Bills</span></div><div><span class="text-xs text-[#94a3b8] nowrap-single">Bank Balance</span></div><span class="text-right font-semibold text-[#f1f5f9] tabular-nums nowrap-single">-$240.00</span><div class="flex justify-center"><span class="text-xs px-2.5 py-0.5 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] font-medium nowrap-single">Pending</span></div><div class="flex justify-end cursor-pointer" onclick="openReceiptModal('Utility Bill #UTL-99', 'Studio Electricity Bill', '$240.00', 'Power Grid Corp', 'Nov 25, 2023')"><svg class="w-4 h-4 text-[#94a3b8] hover:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="expense-row grid grid-cols-[100px_1fr_130px_110px_120px_130px_32px] h-[52px] items-center text-sm" data-category="Utilities" data-status="Pending"><span class="text-xs text-[#94a3b8] nowrap-single">Nov 28</span><span class="text-[#f1f5f9] font-medium nowrap-single">Fiber Internet &amp; Cloud Sync</span><div><span class="text-xs px-2.5 py-1 rounded-full bg-[#1e2430] text-[#94a3b8] nowrap-single">Utilities</span></div><div><span class="text-xs text-[#94a3b8] nowrap-single">Bank Balance</span></div><span class="text-right font-semibold text-[#f1f5f9] tabular-nums nowrap-single">-$185.00</span><div class="flex justify-center"><span class="text-xs px-2.5 py-0.5 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] font-medium nowrap-single">Pending</span></div><div class="flex justify-end cursor-pointer" onclick="openReceiptModal('ISP Invoice #NET-44', 'Fiber Internet &amp; Cloud Sync', '$185.00', 'FiberLink Ltd', 'Nov 28, 2023')"><svg class="w-4 h-4 text-[#94a3b8] hover:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="expense-row grid grid-cols-[100px_1fr_130px_110px_120px_130px_32px] h-[52px] items-center text-sm" data-category="Payroll" data-status="Awaiting Approval"><span class="text-xs text-[#94a3b8] nowrap-single">Nov 28</span><span class="text-[#f1f5f9] font-medium nowrap-single">2D Animation Core Team Payroll</span><div><span class="text-xs px-2.5 py-1 rounded-full bg-[#1e2430] text-[#94a3b8] nowrap-single">28 staff</span></div><div><span class="text-xs text-[#94a3b8] nowrap-single">Bank Balance</span></div><span class="text-right font-semibold text-[#f1f5f9] tabular-nums nowrap-single">-$29,800.00</span><div class="flex justify-center"><span class="text-xs px-2.5 py-0.5 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] font-medium nowrap-single">Awaiting Approval</span></div><div class="flex justify-end cursor-pointer" onclick="openReceiptModal('Payroll #PAY-NOV', '2D Animation Core Team Payroll (28 staff)', '$29,800.00', 'FrameCraft HR', 'Nov 28, 2023')"><svg class="w-4 h-4 text-[#94a3b8] hover:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="expense-row grid grid-cols-[100px_1fr_130px_110px_120px_130px_32px] h-[52px] items-center text-sm" data-category="Pantry" data-status="Paid"><span class="text-xs text-[#94a3b8] nowrap-single">Nov 19</span><span class="text-[#f1f5f9] font-medium nowrap-single">Staff Tea &amp; Pantry Restock</span><div><span class="text-xs px-2.5 py-1 rounded-full bg-[#1e2430] text-[#94a3b8] nowrap-single">Pantry</span></div><div><span class="text-xs text-[#94a3b8] nowrap-single">Petty Cash</span></div><span class="text-right font-semibold text-[#f1f5f9] tabular-nums nowrap-single">-$65.00</span><div class="flex justify-center"><span class="text-xs px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-[#34d399] font-medium nowrap-single">Paid</span></div><div class="flex justify-end cursor-pointer" onclick="openReceiptModal('Receipt #PT-092', 'Staff Tea &amp; Pantry Restock', '$65.00', 'Quick Mart', 'Nov 19, 2023')"><svg class="w-4 h-4 text-[#94a3b8] hover:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="expense-row grid grid-cols-[100px_1fr_130px_110px_120px_130px_32px] h-[52px] items-center text-sm" data-category="Maintenance" data-status="Needs Receipt"><span class="text-xs text-[#94a3b8] nowrap-single">Nov 18</span><span class="text-[#f1f5f9] font-medium nowrap-single">Workstation Lighting &amp; Wiring Repair</span><div><span class="text-xs px-2.5 py-1 rounded-full bg-[#1e2430] text-[#94a3b8] nowrap-single">Maintenance</span></div><div><span class="text-xs text-[#94a3b8] nowrap-single">Petty Cash</span></div><span class="text-right font-semibold text-[#f1f5f9] tabular-nums nowrap-single">-$35.00</span><div class="flex justify-center"><span class="text-xs px-2.5 py-0.5 rounded-full bg-[rgba(248,113,113,0.15)] text-[#f87171] font-medium nowrap-single">Needs Receipt</span></div><div class="flex justify-end cursor-pointer" onclick="openReceiptModal('Repair Voucher #RV-12', 'Workstation Lighting &amp; Wiring Repair', '$35.00', 'Local Electrician', 'Nov 18, 2023')"><svg class="w-4 h-4 text-[#94a3b8] hover:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="expense-row grid grid-cols-[100px_1fr_130px_110px_120px_130px_32px] h-[52px] items-center text-sm" data-category="Software" data-status="Pending"><span class="text-xs text-[#94a3b8] nowrap-single">Nov 30</span><span class="text-[#f1f5f9] font-medium nowrap-single">Toon Boom Harmony &amp; Spine 2D Subscriptions</span><div><span class="text-xs px-2.5 py-1 rounded-full bg-[#1e2430] text-[#94a3b8] nowrap-single">Software</span></div><div><span class="text-xs text-[#94a3b8] nowrap-single">Bank Balance</span></div><span class="text-right font-semibold text-[#f1f5f9] tabular-nums nowrap-single">-$2,000.00</span><div class="flex justify-center"><span class="text-xs px-2.5 py-0.5 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] font-medium nowrap-single">Pending</span></div><div class="flex justify-end cursor-pointer" onclick="openReceiptModal('Software Inv #SOFT-88', 'Toon Boom Harmony &amp; Spine 2D Subscriptions', '$2,000.00', 'Cloud Tools Corp', 'Nov 30, 2023')"><svg class="w-4 h-4 text-[#94a3b8] hover:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div><div class="expense-row grid grid-cols-[100px_1fr_130px_110px_120px_130px_32px] h-[52px] items-center text-sm" data-category="Payroll" data-status="Preparing"><span class="text-xs text-[#94a3b8] nowrap-single">Dec 01</span><span class="text-[#f1f5f9] font-medium nowrap-single">Lead Artist Overtime Payouts</span><div><span class="text-xs px-2.5 py-1 rounded-full bg-[#1e2430] text-[#94a3b8] nowrap-single">5 animators</span></div><div><span class="text-xs text-[#94a3b8] nowrap-single">Bank Balance</span></div><span class="text-right font-semibold text-[#f1f5f9] tabular-nums nowrap-single">-$2,975.00</span><div class="flex justify-center"><span class="text-xs px-2.5 py-0.5 rounded-full bg-[#1e2430] text-[#94a3b8] font-medium nowrap-single">Preparing</span></div><div class="flex justify-end cursor-pointer" onclick="openToast('Overtime records in review')"><svg class="w-4 h-4 text-[#94a3b8] hover:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div></div></div></div><div class="hidden" id="view-payroll"><div class="flex items-center gap-2 mb-3 px-1"><span class="text-xs text-[#94a3b8] mr-1 font-medium uppercase tracking-wider text-[11px]">Batch Status:</span><div class="flex items-center gap-2"><span class="px-2.5 py-0.5 rounded-full bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-xs font-medium">1 Pending Approval ($29,800)</span><span class="px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-[#34d399] text-xs font-medium">1 Ready ($2,975)</span><span class="px-2.5 py-0.5 rounded-full bg-[#182033] text-[#94a3b8] text-xs font-medium">2 Preparing ($4,680)</span></div></div><div class="grid grid-cols-3 gap-5"><div class="card-base p-[22px] flex flex-col justify-between h-[210px] transition-all"><div><div class="flex items-center justify-between"><span class="text-lg font-semibold text-[#f1f5f9] nowrap-single">November Core Payroll</span><span class="bg-[rgba(251,191,36,0.15)] text-[#fbbf24] text-xs px-2.5 py-0.5 rounded-full font-medium nowrap-single">Awaiting Approval</span></div><div class="text-[13px] text-[#94a3b8] mt-1 nowrap-single">28 Staff Members · Lumina &amp; Sora Teams</div></div><div><div class="flex items-center justify-between text-[13px] mb-2"><span class="text-[#f1f5f9] tabular-nums font-semibold text-base">$29,800</span><span class="font-medium text-[#94a3b8] text-xs">Due Nov 28</span></div><div class="w-full h-1.5 rounded-full bg-[#1e2430] overflow-hidden"><div class="h-full bg-[#fbbf24] rounded-full" style="width: 75%;"></div></div><div class="text-xs text-[#94a3b8] mt-2.5 flex items-center gap-1.5 nowrap-single"><span class="w-1.5 h-1.5 rounded-full bg-[#fbbf24]"></span><span>Direct bank transfer prepared</span></div></div><div class="pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline flex items-center nowrap-single cursor-pointer" href="javascript:void(0)" onclick="openReceiptModal('Payroll #PAY-NOV', 'November Core Payroll (28 staff)', '$29,800', 'FrameCraft HR', 'Nov 28, 2023')"><span>Approve Batch</span><span class="ml-[6px]">→</span></a></div></div><div class="card-base p-[22px] flex flex-col justify-between h-[210px] transition-all"><div><div class="flex items-center justify-between"><span class="text-lg font-semibold text-[#f1f5f9] nowrap-single">Artist Overtime &amp; Rigging</span><span class="bg-[rgba(52,211,153,0.12)] text-[#34d399] text-xs px-2.5 py-0.5 rounded-full font-medium nowrap-single">Verified Ready</span></div><div class="text-[13px] text-[#94a3b8] mt-1 nowrap-single">5 Animators (Kenji, Alex, Maya, etc.)</div></div><div><div class="flex items-center justify-between text-[13px] mb-2"><span class="text-[#f1f5f9] tabular-nums font-semibold text-base">$2,975</span><span class="font-medium text-[#94a3b8] text-xs">Due Dec 01</span></div><div class="w-full h-1.5 rounded-full bg-[#1e2430] overflow-hidden"><div class="h-full bg-[#34d399] rounded-full" style="width: 100%;"></div></div><div class="text-xs text-[#94a3b8] mt-2.5 flex items-center gap-1.5 nowrap-single"><span class="w-1.5 h-1.5 rounded-full bg-[#34d399]"></span><span>Timesheets verified by Studio Lead</span></div></div><div class="pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline flex items-center nowrap-single cursor-pointer" href="javascript:void(0)" onclick="openToast('Overtime &amp; Rigging payout released to 5 animators')"><span>Release Payout</span><span class="ml-[6px]">→</span></a></div></div><div class="card-base p-[22px] flex flex-col justify-between h-[210px] transition-all"><div><div class="flex items-center justify-between"><span class="text-lg font-semibold text-[#f1f5f9] nowrap-single">Sales Commissions Pool</span><span class="bg-[rgba(167,139,250,0.18)] text-[#a78bfa] text-xs px-2.5 py-0.5 rounded-full font-medium nowrap-single">Processing</span></div><div class="text-[13px] text-[#94a3b8] mt-1 nowrap-single">3 Specialists (Mika, Julian, Omar)</div></div><div><div class="flex items-center justify-between text-[13px] mb-2"><span class="text-[#f1f5f9] tabular-nums font-semibold text-base">$3,400</span><span class="font-medium text-[#94a3b8] text-xs">Due Dec 01</span></div><div class="w-full h-1.5 rounded-full bg-[#1e2430] overflow-hidden"><div class="h-full bg-[#a78bfa] rounded-full" style="width: 45%;"></div></div><div class="text-xs text-[#94a3b8] mt-2.5 flex items-center gap-1.5 nowrap-single"><span class="w-1.5 h-1.5 rounded-full bg-[#a78bfa]"></span><span>Pending final intake sign-off</span></div></div><div class="pt-1"><a class="text-xs font-semibold text-[#34d399] hover:underline flex items-center nowrap-single cursor-pointer" href="javascript:void(0)" onclick="openToast('Opening commission breakdown sheets...')"><span>View Breakdown</span><span class="ml-[6px]">→</span></a></div></div></div></div></section>
+<!-- END: BottomSection -->
+</div>
+<!-- END: MainContentArea -->
+<!-- MODAL: Receipt & Invoice Preview -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm hidden" id="receipt-modal">
+<div class="card-base w-[440px] p-6 relative shadow-2xl border border-[#262a32] animate-in fade-in zoom-in-95 duration-150">
+<div class="flex items-center justify-between pb-4 border-b border-[#171e28]">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-lg bg-[#182033] flex items-center justify-center text-[#34d399]">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+</div>
+<span class="font-semibold text-sm text-[#f1f5f9]" id="modal-receipt-title">Payment Receipt</span>
+</div>
+<button class="w-7 h-7 rounded-full bg-[#182033] hover:bg-[#262a32] text-[#94a3b8] hover:text-white flex items-center justify-center text-sm transition-colors focus:outline-none" onclick="closeReceiptModal()" type="button">✕</button>
+</div>
+<div class="py-5 space-y-3.5 text-xs">
+<div class="flex justify-between py-1 border-b border-[#151922]"><span class="text-[#94a3b8]">Document Ref:</span><span class="text-[#f1f5f9] font-mono font-medium" id="modal-receipt-ref">#REC-8841</span></div>
+<div class="flex justify-between py-1 border-b border-[#151922]"><span class="text-[#94a3b8]">Subject / Item:</span><span class="text-[#f1f5f9] font-medium" id="modal-receipt-item">Chibi Emote Pack</span></div>
+<div class="flex justify-between py-1 border-b border-[#151922]"><span class="text-[#94a3b8]">Counterparty:</span><span class="text-[#f1f5f9] font-medium" id="modal-receipt-party">Lumina Games</span></div>
+<div class="flex justify-between py-1 border-b border-[#151922]"><span class="text-[#94a3b8]">Issue Date:</span><span class="text-[#f1f5f9] font-medium" id="modal-receipt-date">Nov 20, 2023</span></div>
+<div class="p-3 bg-[#0b0f18] rounded-xl flex items-center justify-between mt-2 border border-[#171e28]"><span class="text-xs text-[#94a3b8]">Verified Total</span><span class="text-lg font-bold text-[#34d399] tabular-nums" id="modal-receipt-amount">+$1,700</span></div>
+</div>
+<div class="pt-2 flex gap-3">
+<button class="flex-1 h-9 bg-[#34d399] hover:bg-[#2ecc71] active:scale-95 text-[#0b0f18] text-xs font-semibold rounded-full flex items-center justify-center transition-all" onclick="modalConfirmVerify()" type="button">Verify &amp; Confirm</button>
+<button class="flex-1 h-9 btn-outline-custom hover:bg-white/[0.05] text-[#f1f5f9] text-xs font-semibold rounded-full flex items-center justify-center transition-all" onclick="closeReceiptModal()" type="button">Close</button>
+</div>
+</div>
+</div>
+<!-- DRAWER / MODAL: Active Advances Projects -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm hidden" id="projects-drawer">
+<div class="card-base w-[520px] p-6 relative shadow-2xl border border-[#262a32]">
+<div class="flex items-center justify-between pb-4 border-b border-[#171e28]">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-[#182033] flex items-center justify-center text-[#34d399]">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="11" rx="2" ry="2" width="18" x="3" y="11"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+</div>
+<div>
+<h3 class="font-semibold text-sm text-[#f1f5f9]">Active Advances in Progress</h3>
+<span class="text-xs text-[#94a3b8]">4 unfinished studio commissions ($48,000 held)</span>
+</div>
+</div>
+<button class="w-7 h-7 rounded-full bg-[#182033] hover:bg-[#262a32] text-[#94a3b8] hover:text-white flex items-center justify-center text-sm transition-colors focus:outline-none" onclick="closeProjectsDrawer()" type="button">✕</button>
+</div>
+<div class="py-4 space-y-3 max-h-[360px] overflow-y-auto">
+<div class="p-3 bg-[#0b0f18] border border-[#171e28] rounded-xl flex items-center justify-between">
+<div><span class="text-sm font-semibold text-[#f1f5f9] block">Chibi Emote Pack</span><span class="text-xs text-[#94a3b8]">Lumina Games • PM: Kenji</span></div>
+<div class="text-right"><span class="text-sm font-bold text-[#34d399] tabular-nums block">$1,700</span><span class="text-[11px] text-[#fbbf24]">Advance Verified</span></div>
+</div>
+<div class="p-3 bg-[#0b0f18] border border-[#171e28] rounded-xl flex items-center justify-between">
+<div><span class="text-sm font-semibold text-[#f1f5f9] block">Neon Drift Intro</span><span class="text-xs text-[#94a3b8]">Pixel Pulse • PM: Alyssa</span></div>
+<div class="text-right"><span class="text-sm font-bold text-[#a78bfa] tabular-nums block">$2,400</span><span class="text-[11px] text-[#94a3b8]">In Animation</span></div>
+</div>
+<div class="p-3 bg-[#0b0f18] border border-[#171e28] rounded-xl flex items-center justify-between">
+<div><span class="text-sm font-semibold text-[#f1f5f9] block">Chrono Echoes Season 2</span><span class="text-xs text-[#94a3b8]">Sora Interactive • PM: Kenji</span></div>
+<div class="text-right"><span class="text-sm font-bold text-[#34d399] tabular-nums block">$18,500</span><span class="text-[11px] text-[#34d399]">Milestone 2</span></div>
+</div>
+<div class="p-3 bg-[#0b0f18] border border-[#171e28] rounded-xl flex items-center justify-between">
+<div><span class="text-sm font-semibold text-[#f1f5f9] block">Valkyrie Anime MV</span><span class="text-xs text-[#94a3b8]">Apex Music • PM: David</span></div>
+<div class="text-right"><span class="text-sm font-bold text-[#34d399] tabular-nums block">$25,400</span><span class="text-[11px] text-[#a78bfa]">Cleanup Stage</span></div>
+</div>
+</div>
+<div class="pt-2">
+<button class="w-full h-9 btn-outline-custom hover:bg-white/[0.05] text-[#f1f5f9] text-xs font-semibold rounded-full flex items-center justify-center transition-all" onclick="closeProjectsDrawer()" type="button">Close Window</button>
+</div>
+</div>
+</div>
+<!-- TOAST ALERT -->
+<div class="fixed bottom-6 right-8 z-50 bg-[#182033] border border-[#34d399] text-[#f1f5f9] px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs transition-opacity duration-200 opacity-0 pointer-events-none" id="dashboard-toast">
+<span class="w-2 h-2 rounded-full bg-[#34d399] flex-shrink-0 animate-pulse"></span>
+<span id="toast-message">Notification message</span>
+</div>
+<!-- BEGIN: InteractiveScripts -->
+<script data-purpose="dashboard-interactivity">
+    // Action Queue Data Set (5 exact items from prompt)
+    const actionItems = [
+      {
+        id: 1,
+        filterCategory: 'advances',
+        initials: 'MC',
+        title: 'Chibi Emote Pack',
+        badge: 'Advance 50%',
+        badgeStyle: 'bg-[rgba(167,139,250,0.18)] text-[#a78bfa]',
+        requester: 'From Mika Chen, Sales Lead',
+        desc: 'Verify the receipt to release the project to the PM.',
+        amount: '+$1,700',
+        amountTooltip: 'Matches the 50% invoice',
+        amountColor: 'text-[#34d399]',
+        iconSvg: `<svg class="w-[18px] h-[18px] text-[#34d399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M10 12l2 2 3-3"></path></svg>`,
+        methodIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M9 10v11M15 10v11M4 10l8-6 8 6"></path></svg>`,
+        method: 'Bank transfer',
+        docIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>`,
+        doc: 'Receipt',
+        timeIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
+        time: 'Waiting 2h',
+        timeColor: 'text-[#f1f5f9]',
+        primaryBtn: 'Verify Payment',
+        secondaryBtn: 'View Receipt',
+        clientName: 'Lumina Games'
+      },
+      {
+        id: 2,
+        filterCategory: 'advances',
+        initials: 'MC',
+        title: 'Neon Drift Intro',
+        badge: 'Advance 50%',
+        badgeStyle: 'bg-[rgba(167,139,250,0.18)] text-[#a78bfa]',
+        requester: 'From Mika Chen, Sales Lead',
+        desc: 'The receipt amount does not match the invoice. Check it before verifying.',
+        amount: '+$2,200 of $2,400',
+        amountTooltip: 'Receipt amount mismatch',
+        amountColor: 'text-[#fbbf24]',
+        iconSvg: `<svg class="w-[18px] h-[18px] text-[#fbbf24]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"></rect><line x1="12" y1="10" x2="12" y2="12"></line><line x1="12" y1="14" x2="12.01" y2="14"></line></svg>`,
+        methodIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>`,
+        method: 'Card payment',
+        docIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>`,
+        doc: 'Receipt',
+        timeIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
+        time: 'Waiting 5h',
+        timeColor: 'text-[#f1f5f9]',
+        primaryBtn: 'Review Amount',
+        secondaryBtn: 'View Receipt',
+        clientName: 'Pixel Pulse'
+      },
+      {
+        id: 3,
+        filterCategory: 'final',
+        initials: 'MC',
+        title: 'Mecha Rush Opening',
+        badge: 'Final Payment',
+        badgeStyle: 'bg-[rgba(52,211,153,0.12)] text-[#34d399]',
+        requester: 'From Mika Chen, Sales Lead',
+        desc: 'Verify the final payment so the Sales Lead can deliver the final files.',
+        amount: '+$6,000',
+        amountTooltip: 'Final invoice paid',
+        amountColor: 'text-[#34d399]',
+        iconSvg: `<svg class="w-[18px] h-[18px] text-[#34d399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M10 12l2 2 3-3"></path></svg>`,
+        methodIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M9 10v11M15 10v11M4 10l8-6 8 6"></path></svg>`,
+        method: 'Bank transfer',
+        docIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>`,
+        doc: 'Receipt',
+        timeIconSvg: `<svg class="w-[18px] h-[18px] text-[#fbbf24]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
+        time: 'Waiting 1d',
+        timeColor: 'text-[#fbbf24]',
+        primaryBtn: 'Verify Payment',
+        secondaryBtn: 'View Receipt',
+        clientName: 'Kaiju Labs'
+      },
+      {
+        id: 4,
+        filterCategory: 'expenses',
+        initials: 'FA',
+        title: 'Electricity Bill',
+        badge: 'Bill Due',
+        badgeStyle: 'bg-[rgba(251,191,36,0.15)] text-[#fbbf24]',
+        requester: 'From Farhan Ali, Admin',
+        desc: "Record the payment against this month's bills.",
+        amount: '-$240',
+        amountTooltip: 'Electricity utility bill',
+        amountColor: 'text-white',
+        iconSvg: `<svg class="w-[18px] h-[18px] text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle></svg>`,
+        methodIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>`,
+        method: 'Due Nov 25',
+        docIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
+        doc: 'Receipt',
+        timeIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
+        time: 'Waiting 3h',
+        timeColor: 'text-[#f1f5f9]',
+        primaryBtn: 'Record Payment',
+        secondaryBtn: 'View Bill',
+        clientName: 'Power Grid Corp'
+      },
+      {
+        id: 5,
+        filterCategory: 'expenses',
+        initials: 'NQ',
+        title: 'November Payroll',
+        badge: 'Month End',
+        badgeStyle: 'bg-[rgba(167,139,250,0.18)] text-[#a78bfa]',
+        requester: '28 salaries prepared',
+        desc: '28 salaries prepared. Check the total against your cash, then release.',
+        amount: '-$29,800',
+        amountTooltip: 'Monthly team payroll',
+        amountColor: 'text-white',
+        iconSvg: `<svg class="w-[18px] h-[18px] text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle></svg>`,
+        methodIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>`,
+        method: '28 staff',
+        docIconSvg: `<svg class="w-[18px] h-[18px] text-[#94a3b8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
+        doc: 'Due Nov 28',
+        timeIconSvg: `<svg class="w-[18px] h-[18px] text-[#34d399]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
+        time: 'Funds ready',
+        timeColor: 'text-[#34d399]',
+        primaryBtn: 'Approve Payroll',
+        secondaryBtn: 'View Breakdown',
+        clientName: 'Studio Core Team'
+      }
+    ];
+
+    let currentActionIndex = 0;
+    let filteredIndices = [0, 1, 2, 3, 4];
+    let selectedPaidFrom = 'Bank';
+
+    function updateActionCard() {
+      if (filteredIndices.length === 0) {
+        document.getElementById('pager-counter').innerText = '0 of 0';
+        return;
+      }
+      const activeItem = actionItems[filteredIndices[currentActionIndex]];
+      if (!activeItem) return;
+
+      document.getElementById('action-initials').innerText = activeItem.initials;
+      document.getElementById('action-title').innerText = activeItem.title;
+      
+      const badgeElem = document.getElementById('action-badge');
+      badgeElem.innerText = activeItem.badge;
+      badgeElem.className = `${activeItem.badgeStyle} text-xs px-2.5 py-0.5 rounded-full font-medium nowrap-single`;
+
+      document.getElementById('action-requester').innerText = activeItem.requester;
+      document.getElementById('action-desc').innerText = activeItem.desc;
+
+      const amtElem = document.getElementById('action-val-amount');
+      amtElem.innerText = activeItem.amount;
+      amtElem.className = `tabular-nums ${activeItem.amountColor}`;
+      amtElem.setAttribute('title', activeItem.amountTooltip || '');
+
+      document.getElementById('action-icon-container').innerHTML = activeItem.iconSvg;
+      document.getElementById('action-icon-method').innerHTML = activeItem.methodIconSvg;
+      document.getElementById('action-val-method').innerText = activeItem.method;
+      document.getElementById('action-icon-doc').innerHTML = activeItem.docIconSvg;
+      document.getElementById('action-val-doc').innerText = activeItem.doc;
+      
+      document.getElementById('action-icon-time').innerHTML = activeItem.timeIconSvg;
+      const timeElem = document.getElementById('action-val-time');
+      timeElem.innerText = activeItem.time;
+      timeElem.className = activeItem.timeColor;
+
+      document.getElementById('action-btn-primary').innerText = activeItem.primaryBtn;
+      document.getElementById('action-btn-secondary').innerText = activeItem.secondaryBtn;
+
+      document.getElementById('pager-counter').innerText = `${currentActionIndex + 1} of ${filteredIndices.length}`;
+    }
+
+    function navigateAction(direction) {
+      if (filteredIndices.length === 0) return;
+      currentActionIndex = (currentActionIndex + direction + filteredIndices.length) % filteredIndices.length;
+      updateActionCard();
+    }
+
+    function setActionFilter(category) {
+      const chipIds = ['chip-all', 'chip-advances', 'chip-final', 'chip-expenses'];
+      chipIds.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+          btn.className = "text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors";
+          const countPill = btn.querySelector('span:last-child');
+          if (countPill) {
+            countPill.className = "w-4 h-4 rounded-full bg-[#182033] text-[#94a3b8] text-[10px] font-medium flex items-center justify-center";
+          }
+        }
+      });
+
+      const selectedMap = {
+        all: 'chip-all',
+        advances: 'chip-advances',
+        final: 'chip-final',
+        expenses: 'chip-expenses'
+      };
+
+      const activeBtn = document.getElementById(selectedMap[category]);
+      if (activeBtn) {
+        activeBtn.className = "bg-[#1d2031] text-[#f1f5f9] px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors";
+        const countPill = activeBtn.querySelector('span:last-child');
+        if (countPill) {
+          countPill.className = "w-4 h-4 rounded-full bg-[#34d399] text-[#0b0f18] text-[10px] font-bold flex items-center justify-center";
+        }
+      }
+
+      if (category === 'all') {
+        filteredIndices = [0, 1, 2, 3, 4];
+      } else if (category === 'advances') {
+        filteredIndices = [0, 1];
+      } else if (category === 'final') {
+        filteredIndices = [2];
+      } else if (category === 'expenses') {
+        filteredIndices = [3, 4];
+      }
+
+      currentActionIndex = 0;
+      updateActionCard();
+    }
+
+    function handlePrimaryAction() {
+      const activeItem = actionItems[filteredIndices[currentActionIndex]];
+      if (!activeItem) return;
+      openToast(`✓ ${activeItem.primaryBtn} successful for ${activeItem.title}`);
+      navigateAction(1);
+    }
+
+    function handleSecondaryAction() {
+      const activeItem = actionItems[filteredIndices[currentActionIndex]];
+      if (!activeItem) return;
+      openReceiptModal(
+        `${activeItem.doc} • Ref #ACT-0${activeItem.id}`,
+        activeItem.title,
+        activeItem.amount,
+        activeItem.clientName,
+        'Nov 22, 2023'
+      );
+    }
+
+    // Toggle Right Side Panel Tabs
+    function switchRightPanel(tab) {
+      const btnMonthly = document.getElementById('tab-monthly-split-btn');
+      const btnCash = document.getElementById('tab-cash-split-btn');
+      const btnExpense = document.getElementById('tab-expense-btn');
+
+      const viewMonthly = document.getElementById('content-monthly-split');
+      const viewCash = document.getElementById('content-cash-split');
+      const viewExpense = document.getElementById('content-expense');
+
+      [btnMonthly, btnCash, btnExpense].forEach(b => {
+        b.className = "text-[#94a3b8] hover:text-white text-xs font-medium flex-1 text-center py-1 rounded-full transition-colors nowrap-single";
+      });
+      [viewMonthly, viewCash, viewExpense].forEach(v => {
+        v.classList.add('hidden');
+        v.classList.remove('flex');
+      });
+
+      if (tab === 'monthly-split') {
+        btnMonthly.className = "bg-[#1d2031] text-[#f1f5f9] text-xs font-medium flex-1 text-center py-1 rounded-full transition-colors nowrap-single";
+        viewMonthly.classList.remove('hidden');
+        viewMonthly.classList.add('flex');
+      } else if (tab === 'cash-split') {
+        btnCash.className = "bg-[#1d2031] text-[#f1f5f9] text-xs font-medium flex-1 text-center py-1 rounded-full transition-colors nowrap-single";
+        viewCash.classList.remove('hidden');
+        viewCash.classList.add('flex');
+      } else if (tab === 'expense') {
+        btnExpense.className = "bg-[#1d2031] text-[#f1f5f9] text-xs font-medium flex-1 text-center py-1 rounded-full transition-colors nowrap-single";
+        viewExpense.classList.remove('hidden');
+        viewExpense.classList.add('flex');
+      }
+    }
+
+    function setPaidFrom(source) {
+      selectedPaidFrom = source;
+      const bankBtn = document.getElementById('toggle-paid-bank');
+      const pettyBtn = document.getElementById('toggle-paid-petty');
+      if (source === 'Bank') {
+        bankBtn.className = "flex-1 py-0.5 rounded text-center font-medium bg-[#1d2031] text-[#f1f5f9] transition-all";
+        pettyBtn.className = "flex-1 py-0.5 rounded text-center font-medium text-[#94a3b8] transition-all";
+      } else {
+        pettyBtn.className = "flex-1 py-0.5 rounded text-center font-medium bg-[#1d2031] text-[#f1f5f9] transition-all";
+        bankBtn.className = "flex-1 py-0.5 rounded text-center font-medium text-[#94a3b8] transition-all";
+      }
+    }
+
+    // Quick Expense Amount Validation
+    function handleExpenseAmountChange(val) {
+      const num = parseFloat(val);
+      const warning = document.getElementById('expense-warning');
+      const submitBtn = document.getElementById('expense-submit-btn');
+
+      if (!isNaN(num) && num > 500) {
+        warning.classList.remove('hidden');
+        submitBtn.innerText = 'Send for Approval';
+      } else {
+        warning.classList.add('hidden');
+        submitBtn.innerText = 'Log Expense';
+      }
+    }
+
+    function submitQuickExpense(e) {
+      e.preventDefault();
+      const cat = document.getElementById('expense-category').value;
+      const amt = document.getElementById('expense-amount-input').value;
+      const note = document.getElementById('expense-note-input').value;
+
+      openToast(`✓ Expense of $${amt} logged under ${cat} (${selectedPaidFrom})`);
+
+      // Prepend to expense table dynamically
+      const tableBody = document.getElementById('expenses-table-body');
+      if (tableBody) {
+        const newRow = document.createElement('div');
+        newRow.className = "expense-row grid grid-cols-[100px_1fr_130px_110px_120px_130px_32px] h-[52px] items-center text-sm border-b border-[#171e28]";
+        newRow.setAttribute('data-category', cat);
+        newRow.setAttribute('data-status', parseFloat(amt) > 500 ? 'Pending' : 'Paid');
+        newRow.innerHTML = `
+          <span class="text-xs text-[#94a3b8] nowrap-single">Today</span>
+          <span class="text-[#f1f5f9] font-medium nowrap-single">${note}</span>
+          <div><span class="text-xs px-2.5 py-1 rounded-full bg-[#1e2430] text-[#94a3b8] nowrap-single">${cat}</span></div>
+          <div><span class="text-xs text-[#94a3b8] nowrap-single">${selectedPaidFrom}</span></div>
+          <span class="text-right font-semibold text-[#f1f5f9] tabular-nums nowrap-single">-$${parseFloat(amt).toLocaleString()}</span>
+          <div class="flex justify-center"><span class="text-xs px-2.5 py-0.5 rounded-full ${parseFloat(amt) > 500 ? 'bg-[rgba(251,191,36,0.15)] text-[#fbbf24]' : 'bg-[rgba(52,211,153,0.12)] text-[#34d399]'} font-medium nowrap-single">${parseFloat(amt) > 500 ? 'Pending' : 'Paid'}</span></div>
+          <div class="flex justify-end cursor-pointer"><svg class="w-4 h-4 text-[#94a3b8] hover:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div>
+        `;
+        tableBody.prepend(newRow);
+        const countBadge = document.getElementById('badge-tab-expenses');
+        if (countBadge) countBadge.innerText = (parseInt(countBadge.innerText) + 1).toString();
+      }
+
+      // Reset form
+      document.getElementById('expense-amount-input').value = '';
+      document.getElementById('expense-note-input').value = '';
+      document.getElementById('expense-warning').classList.add('hidden');
+      document.getElementById('expense-submit-btn').innerText = 'Log Expense';
+    }
+
+    // Bottom Section 2 Tabs Switching
+    function switchBottomTab(tab) {
+      const btnClient = document.getElementById('tab-btn-client-payments');
+      const btnExpenses = document.getElementById('tab-btn-expenses');
+
+      const viewClient = document.getElementById('view-client-payments');
+      const viewExpenses = document.getElementById('view-expenses');
+
+      const subfiltersClient = document.getElementById('subfilters-client-payments');
+      const subfiltersExpenses = document.getElementById('subfilters-expenses');
+
+      [btnClient, btnExpenses].forEach(b => {
+        b.className = "text-[#94a3b8] hover:text-white px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 transition-colors nowrap-single";
+      });
+
+      [viewClient, viewExpenses].forEach(v => {
+        v.classList.add('hidden');
+        v.classList.remove('grid');
+        v.classList.remove('block');
+      });
+
+      [subfiltersClient, subfiltersExpenses].forEach(s => {
+        s.classList.add('hidden');
+        s.classList.remove('flex');
+      });
+
+      if (tab === 'client-payments') {
+        btnClient.className = "bg-[#1d2031] text-[#f1f5f9] px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 transition-colors nowrap-single";
+        viewClient.classList.remove('hidden');
+        viewClient.classList.add('grid');
+        subfiltersClient.classList.remove('hidden');
+        subfiltersClient.classList.add('flex');
+      } else if (tab === 'expenses') {
+        btnExpenses.className = "bg-[#1d2031] text-[#f1f5f9] px-4 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 transition-colors nowrap-single";
+        viewExpenses.classList.remove('hidden');
+        viewExpenses.classList.add('block');
+        subfiltersExpenses.classList.remove('hidden');
+        subfiltersExpenses.classList.add('flex');
+      }
+    }
+
+    // Filter Client Cards
+    function filterClientCards(filter, btn) {
+      const parent = document.getElementById('subfilters-client-payments');
+      parent.querySelectorAll('button').forEach(b => {
+        b.className = "text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors";
+      });
+      btn.className = "bg-[#1d2031] text-[#f1f5f9] px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors";
+
+      const cards = document.querySelectorAll('.client-payment-card');
+      cards.forEach(card => {
+        const status = card.getAttribute('data-status');
+        if (filter === 'all' || status === filter) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    }
+
+    // Filter Expenses Table Rows
+    function filterExpenseRows(filter, btn) {
+      const parent = document.getElementById('subfilters-expenses');
+      parent.querySelectorAll('button').forEach(b => {
+        b.className = "text-[#94a3b8] hover:text-white px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors";
+      });
+      btn.className = "bg-[#1d2031] text-[#f1f5f9] px-3 py-1 rounded-full text-xs font-medium nowrap-single transition-colors";
+
+      const rows = document.querySelectorAll('.expense-row');
+      rows.forEach(row => {
+        const rowStatus = row.getAttribute('data-status');
+        if (filter === 'all' || rowStatus === filter) {
+          row.classList.remove('hidden');
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+    }
+
+    // Quick Overdue Filter from KPI Card
+    function filterOverdueInvoices() {
+      switchBottomTab('client-payments');
+      const overdueBtn = document.querySelector('#subfilters-client-payments button:last-child');
+      if (overdueBtn) {
+        filterClientCards('overdue', overdueBtn);
+      }
+      openToast('Filtered to Overdue client invoices');
+    }
+
+    // Receipt Modal Controls
+    function openReceiptModal(title, item, amount, party, date) {
+      document.getElementById('modal-receipt-title').innerText = title;
+      document.getElementById('modal-receipt-ref').innerText = `#REC-${Math.floor(1000 + Math.random() * 9000)}`;
+      document.getElementById('modal-receipt-item').innerText = item;
+      document.getElementById('modal-receipt-amount').innerText = amount;
+      document.getElementById('modal-receipt-party').innerText = party;
+      document.getElementById('modal-receipt-date').innerText = date;
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+    }
+
+    function modalConfirmVerify() {
+      closeReceiptModal();
+      openToast('✓ Payment verified and cleared for PM release');
+    }
+
+    // Projects Drawer Controls
+    function openProjectsDrawer() {
+      document.getElementById('projects-drawer').classList.remove('hidden');
+    }
+
+    function closeProjectsDrawer() {
+      document.getElementById('projects-drawer').classList.add('hidden');
+    }
+
+    // Toast Trigger
+    function openToast(message) {
+      const toast = document.getElementById('dashboard-toast');
+      const msg = document.getElementById('toast-message');
+      msg.innerText = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 3000);
+    }
+
+    function triggerNotificationToast() {
+      openToast('You have 3 incoming payment receipts waiting for verification');
+    }
+
+    // Sidebar navigation state
+    function selectSidebarNav(element, section) {
+      const container = document.getElementById('sidebar-nav-container');
+      const items = container.querySelectorAll('.nav-item');
+      items.forEach(el => {
+        el.className = "nav-item flex items-center justify-between px-3 py-2.5 rounded-xl text-[#94a3b8] hover:text-[#f1f5f9] hover:bg-[#121824] transition-colors text-xs font-medium cursor-pointer";
+        const dot = el.querySelector('.nav-dot');
+        if (dot) dot.remove();
+      });
+      element.className = "nav-item flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#182033] text-[#f1f5f9] text-xs font-medium cursor-pointer transition-colors";
+      if (!element.querySelector('.nav-dot')) {
+        const dot = document.createElement('span');
+        dot.className = "nav-dot w-1.5 h-1.5 rounded-full bg-[#34d399]";
+        element.appendChild(dot);
+      }
+      
+      const label = element.querySelector('.nowrap-single')?.innerText || 'Dashboard';
+      document.getElementById('header-breadcrumb-title').innerText = label;
+      
+      if (section === 'verifications') {
+        setActionFilter('advances');
+      } else if (section === 'expenses' || section === 'payroll') {
+        switchBottomTab('expenses');
+      } else {
+        switchBottomTab('client-payments');
+        setActionFilter('all');
+      }
+    }
+
+    // Initial setup
+    updateActionCard();
+  </script>
+<!-- END: InteractiveScripts -->
+
+
+
+
+
+
+
+
+
+
+
+
+</body></html>
