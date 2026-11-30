@@ -15,6 +15,8 @@
 7. `vercel-react-best-practices`, `vercel-composition-patterns`, `vercel-web-design-guidelines`: React/Next code aur review.
 8. Motion: app mein `animate`, `emil-design-eng`; `gsap-*` sirf landing.
 
+Har design ya UI task se pehle upar wali relevant skills **parhein aur lagayen** (sirf repo mein hona kaafi nahi), aur owner ko batayen kaunsi istemal hui.
+
 ## Handoff
 
 - Read `PROJECT.md` first. Update it at the end of every session.

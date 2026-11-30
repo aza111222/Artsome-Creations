@@ -137,6 +137,9 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Progress purane block bars ke bajaye patli smooth bar aur step markers. Sidebar/list mein selected item par outline box nahi, halka background.
 - Dashboard preview video 16:9. Payments har project ke naam ke saath alag dikhen.
 - Revision maangte waqt likhna lazmi ke kya badalna hai; video time aur reference image optional; bachi hui free revisions dikhen.
+- Chat se Project Room (aur wapas) jane par wahi project selected rahe.
+- Lists mein filters aur unread badge: Chats (All, Unread, Needs review), Projects (All, Needs review, In progress, Completed).
+- Dashboard review card ka daayan hissa video ke saath upar se neeche align ho, beech mein center nahi.
 - Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Account invite link se. (Preview mein, owner approval baqi.) Login ke liye Phase 1 mein ye form chahiye hoga.
 
 ## Phases

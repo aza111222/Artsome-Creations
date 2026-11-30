@@ -24,7 +24,7 @@ button{cursor:pointer;transition:transform .15s,filter .15s,background .2s}butto
 a.btn,a.btn:hover{color:var(--on)}
 .ghost{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px}
-.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--muted);font-weight:600;transition:background .2s}
+.nav{border:0;background:transparent;font-weight:600;text-align:left;position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--muted);font-weight:600;transition:background .2s}
 .nav:hover{background:var(--soft);color:var(--text)}.on{background:var(--soft);color:var(--accent)}.nav.on:hover{color:var(--accent)}
 .mut{color:var(--muted)}.chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
 .field{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
@@ -32,38 +32,16 @@ a.btn,a.btn:hover{color:var(--on)}
 .dot{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted);position:relative}
 .done{background:#22A06B;border-color:#22A06B;color:#181818}.now{border-color:var(--btn);box-shadow:0 0 0 4px var(--soft);color:var(--text)}
 .ball{animation:pop .35s ease-out both}
+::selection{background:var(--btn);color:#fff}input,textarea{caret-color:var(--accent)}input::placeholder,textarea::placeholder{color:var(--muted)}
+h1,h2,h3{text-wrap:balance}.num{font-variant-numeric:tabular-nums}.badge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--btn);color:var(--on);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}.pop{animation:pop .22s ease-out}
 @media (prefers-reduced-motion:reduce){.app *{animation:none!important;transition:none!important}}
 </style>
 </helmet>
-<div class="app {{theme}}" style="min-height:100vh;display:flex;flex-wrap:wrap"><nav aria-label="Main" style="width:68px;flex:none;border-right:1px solid var(--line);padding:14px 0;display:flex;flex-direction:column;align-items:center;gap:8px"><img src="/_blob/d9691e6d49ae7311c4fb8a09fc676e3e" alt="Artsome Creations" style="width:40px;height:40px;margin-bottom:12px"><a class="nav" style="width:44px;justify-content:center;padding:0" aria-label="Dashboard" title="Dashboard" href="Dashboard.dc.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></a><a class="nav" style="width:44px;justify-content:center;padding:0" aria-label="My projects" title="My projects" href="Projects.dc.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 12h18"/></svg></a><a class="nav on" style="width:44px;justify-content:center;padding:0" aria-label="Messages" title="Messages" href="Chat.dc.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16v12H9l-5 4z"/></svg></a><span class="nav" style="width:44px;justify-content:center;padding:0" aria-label="Payments" title="Payments"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg></span><span class="nav" style="width:44px;justify-content:center;padding:0" aria-label="Calendar" title="Calendar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span></nav><aside style="flex:1 0 280px;max-width:300px;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px;padding:0 6px">Messages</h2><input class="field" aria-label="Search chats" placeholder="Search chats" value="{{q}}" onChange="{{search}}">
-<sc-for list="{{items}}" as="p" hint-placeholder-count="3"><button onClick="{{p.pick}}" style="text-align:left;padding:12px;border-radius:12px;border:0;background:{{p.bg}};display:flex;flex-direction:column;gap:3px"><strong style="color:{{p.ink}}">{{p.name}}</strong><span class="mut" style="font-size:13px">{{p.sub}}</span></button></sc-for></aside>
-<main style="flex:999 1 440px;min-width:0;padding:24px 28px;display:flex;flex-direction:column;gap:18px">
-<header style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><h1 style="font-size:28px">{{cur.name}}</h1><p class="mut">With Ali (Salesperson) and Hina (Sale Lead)</p></div><div style="display:flex;gap:8px"><button class="ghost" onClick="{{toggle}}" aria-label="Show or hide details"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button><button class="ghost" aria-label="Notifications"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 17V10a6 6 0 0112 0v7l2 2H4zM10 21h4"/></svg></button><button class="ghost" onClick="{{flip}}" aria-label="Switch dark or light mode"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div></header>
-<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px"><sc-for list="{{msgs}}" as="m" hint-placeholder-count="3"><div class="pop" style="align-self:{{m.side}};max-width:min(520px,90%);background:{{m.bg}};border:1px solid var(--line);border-radius:14px;padding:12px 16px"><strong>{{m.who}}</strong> <span class="mut" style="font-size:12px">{{m.at}}</span><p>{{m.text}}</p></div></sc-for></div>
-<div style="display:flex;gap:8px"><button class="ghost" aria-label="Attach file">+</button><input class="field" aria-label="Message" placeholder="Write a message" value="{{draft}}" onChange="{{type}}"><button class="btn" onClick="{{send}}">Send</button></div></main>
-<sc-if value="{{open}}" hint-placeholder-val="{{ true }}"><aside class="pop" style="flex:1 1 260px;max-width:320px;border-left:1px solid var(--line);padding:24px 20px;display:flex;flex-direction:column;gap:16px"><h2 style="font-size:18px">{{cur.name}}</h2><div class="bar" role="img" aria-label="2 of 5 tasks approved"><i style="width:40.0%;background:#22A06B"></i><i style="width:20.0%;background:var(--btn)"></i></div><p class="mut">Rough animation is waiting for your review.</p><a class="btn" href="Projects.dc.html">Open project room</a><h3 style="font-size:16px;margin-top:8px">Shared files</h3><p>reference-sheet.png</p><p>rough-animation-v2.mp4</p></aside></sc-if></div>
+<dc-import name="Dashboard" view="chat" theme="dark" hint-size="100%,860px"></dc-import>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["dark", "light"], "default": "dark"}, "$preview": {"width": 1360, "height": 860}}'>
-class Component extends DCLogic {
-state = {};
-renderVals() {
-const s = this.state;
-const theme = s.theme ?? this.props.theme ?? 'dark';
-const base = { theme, isDark: theme === 'dark', isLight: theme === 'light', flip: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }) };
-const q = s.q ?? ''; const sel = s.sel ?? 0;
-const all = [{"name": "Mascot intro", "sub": "Hina: Version 2 is ready"}, {"name": "Stream emote pack", "sub": "Ali: Emote 5 is approved"}];
-const items = all.map((x, i) => ({ ...x, i, bg: i === sel ? 'var(--soft)' : 'transparent', ink: i === sel ? 'var(--accent)' : 'var(--text)', pick: () => this.setState({ sel: i }) })).filter((x) => x.name.toLowerCase().includes(q.toLowerCase()));
-const cur = all[sel];
-const ls = { q, items, cur, search: (e) => this.setState({ q: e.target.value }), open: s.open ?? true, toggle: () => this.setState({ open: !(s.open ?? true) }) };
-const first = [
- { who: 'Hina', at: '10:12', text: 'Rough animation version 2 is ready. The jump timing is smoother now.', side: 'flex-start', bg: 'var(--card)' },
- { who: 'You', at: '10:20', text: 'Looks good. Can the landing pose hold a little longer?', side: 'flex-end', bg: 'var(--soft)' },
- { who: 'Ali', at: '10:24', text: 'Noted. You can also use Revision chahiye in the project room.', side: 'flex-start', bg: 'var(--card)' }];
-const sent = s.sent ?? []; const draft = s.draft ?? '';
-return { ...base, ...ls, msgs: first.concat(sent), draft, type: (e) => this.setState({ draft: e.target.value }), send: () => { if (draft.trim()) this.setState({ sent: sent.concat({ who: 'You', at: 'now', text: draft.trim(), side: 'flex-end', bg: 'var(--soft)' }), draft: '' }); } };
-}
-}
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":860}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body>
 </html>
