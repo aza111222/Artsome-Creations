@@ -19,14 +19,16 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 | `docs/superpowers/plans/2026-11-28-framecraft.md` | 5 phase ka plan |
 | `docs/pages.md`, `docs/database-schema.md`, `docs/role-permissions.md` | Pages, schema, permissions (proposed) |
 | `docs/local-setup-and-hosting.md` | Windows setup aur free limits |
+| `docs/design/` | Design preview ka source (Claude Design canvas: https://claude.ai/artifact/359cJrNWT925HLBLgyLE2v ). Logo `/_blob/` links sirf canvas par chalte hain; asal files `references/` mein |
 | `references/` | Logo, logo animation, sidebar/chat structure reference |
 | `Dashboards and pages/` | Purane Stitch designs. Sirf reference, follow karna lazmi nahi |
-| `.agents/skills/` | Project skills (`framecraft` mein project rules) |
+| `.agents/skills/` | Project skills (`framecraft` mein project rules; kaun kab: `AGENTS.md`) |
 
 "FrameCraft" purana/internal naam hai. UI mein hamesha "Artsome Creations".
 
 ## Halat (repo check, 30 Nov)
 **Complete:** requirements, plan, pages list, schema draft, permissions draft, setup guide, logo files, skills.
+**Design:** pehli 4 screens ka preview approved.
 **Adhoora:** poora app. Koi app code, `package.json`, SQL migration ya test nahi hai.
 **Toota hua:** chalane layak code nahi, is liye code bugs nahi.
 **Secrets:** basic pattern scan mein koi key nahi mili.
@@ -49,8 +51,9 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 
 ## Tasks (ek waqt mein ek)
 1. [x] Open sawal confirm, docs ke gaps theek
-2. [ ] Owner plan approve kare (agla qadam)
-3. [ ] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout
+2. [x] Owner ne plan approve kiya (pehle 4 screens ka design, phir code)
+2b. [x] Design preview owner ne approve kiya (30 Nov). Faisle requirements ke "Design feedback" section mein; build karte waqt `docs/design/` ko reference rakhein
+3. [ ] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout (agla qadam, plan ka 1A)
 4. [ ] Supabase setup, login, roles, role switch, RLS tests
 5. [ ] Cloudflare Free CPU trial
 6. [ ] Lead -> invite -> brief -> quote -> advance approval
@@ -63,7 +66,8 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 - Owner se asaan Roman Urdu mein baat, jawab chhote (message limit).
 - Sirf zaroori files maango. Andaza nahi, repo check karo.
 - Ek task, har working step ke baad commit. Phase ke end par test aur owner approval.
-- Plan approval se pehle app code nahi.
+- Plan aur design approved (30 Nov). Har hisse ke baad owner approval.
+- Har task mein relevant skill istemal karein (`AGENTS.md`).
 - `.env` aur secrets kabhi commit ya chat mein nahi.
 - Session ke end par ye file update karo (halat, faisle, bugs, agla task).
 

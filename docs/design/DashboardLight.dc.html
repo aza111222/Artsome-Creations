@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client dashboard, light</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.dark{--bg:#181818;--card:#232323;--line:#363636;--text:#F7F5F3;--muted:#ABA5A0;--btn:#F05926;--on:#FFFFFF;--soft:#33231C;--accent:#FF7A4D}
+.light{--bg:#FAF8F6;--card:#FFFFFF;--line:#E8E2DD;--text:#2C2C2C;--muted:#6B6560;--btn:#F05926;--on:#FFFFFF;--soft:#FBEADF;--accent:#B23B0A}
+.app{background:var(--bg);color:var(--text);font-family:'Hanken Grotesk',sans-serif;font-size:15px;line-height:1.45;transition:background .25s,color .25s}
+.app *{box-sizing:border-box}
+h1,h2,h3{font-family:Outfit,sans-serif;margin:0;line-height:1.2}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .15s,filter .15s,background .2s}button:hover{filter:brightness(1.1)}button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app .field:focus-visible{outline:0;border-color:var(--muted)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--btn);color:var(--on);font-size:16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+a.btn,a.btn:hover{color:var(--on)}
+.ghost{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.nav{border:0;background:transparent;font-weight:600;text-align:left;position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--muted);font-weight:600;transition:background .2s}
+.nav:hover{background:var(--soft);color:var(--text)}.on{background:var(--soft);color:var(--accent)}.nav.on:hover{color:var(--accent)}
+.mut{color:var(--muted)}.chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.field{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;display:flex}.bar i{display:block;height:100%;transition:width .3s}
+.dot{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted);position:relative}
+.done{background:#22A06B;border-color:#22A06B;color:#181818}.now{border-color:var(--btn);box-shadow:0 0 0 4px var(--soft);color:var(--text)}
+.ball{animation:pop .35s ease-out both}
+::selection{background:var(--btn);color:#fff}input,textarea{caret-color:var(--accent)}input::placeholder,textarea::placeholder{color:var(--muted)}
+h1,h2,h3{text-wrap:balance}.num{font-variant-numeric:tabular-nums}.badge{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--btn);color:var(--on);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}.pop{animation:pop .22s ease-out}
+@media (prefers-reduced-motion:reduce){.app *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<dc-import name="Dashboard" view="dash" theme="light" hint-size="100%,1220px"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":1220}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

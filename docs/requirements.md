@@ -19,8 +19,8 @@
 
 ## Brand colors (suggested)
 - Logo orange #F05926
-- Dark: background #181818, cards #232323, border #363636, text #F7F5F3, muted #ABA5A0, button #F05926 with text #181818
-- Light: background #FAF8F6, cards #FFFFFF, border #E8E2DD, text #2C2C2C, muted #6B6560, button #C2410C with text #FFFFFF
+- Dark: background #181818, cards #232323, border #363636, text #F7F5F3, muted #ABA5A0, button #F05926 with text #FFFFFF
+- Light: background #FAF8F6, cards #FFFFFF, border #E8E2DD, text #2C2C2C, muted #6B6560, button #F05926 with text #FFFFFF
 - Status: success #22A06B, warning #E8A317, error #D92D4A, info #3B82F6 (icon ya label ke saath)
 
 ## Layout structure (references sirf structure ke liye, design naya ho sakta hai)
@@ -131,6 +131,23 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Previews 6 mahine; delete se pehle warning aur Owner approval.
 - Kaam shuru hone ke baad refund: mukammal tasks ke hisab se Sale Lead raqam propose kare, Owner approve, Accountant process.
 - Commission rates, lead assignment aur reminder timings Owner ya Admin settings se badal sakein.
+
+## Design feedback (30 Nov 2026, preview owner ne approve kiya)
+- Buttons dono modes mein logo orange #F05926 aur safed bold text (16px). Orange par kala text nahi. Contrast 3.4:1 hai, owner ne bright rang ko tarjeeh di.
+- Text field focus par orange ring nahi, halka neutral border. Buttons/links par keyboard focus ring rahe.
+- Progress purane block bars ke bajaye patli smooth bar aur step markers. Sidebar/list mein selected item par outline box nahi, halka background.
+- Dashboard preview video 16:9. Payments har project ke naam ke saath alag dikhen.
+- Revision maangte waqt likhna lazmi ke kya badalna hai; video time aur reference image optional; bachi hui free revisions dikhen.
+- Chat se Project Room (aur wapas) jane par wahi project selected rahe.
+- Lists mein filters aur unread badge: Chats (All, Unread, Needs review), Projects (All, Needs review, In progress, Completed).
+- Dashboard review card ka daayan hissa video ke saath upar se neeche align ho, beech mein center nahi.
+- Chat ka send button: WhatsApp jaisa gol button, paper plane icon (accessible label ke saath).
+- Shared files (chat side panel aur Project Room): naam ki list ke bajaye thumbnails. Tabs Media / Files / Links ginti ke saath; video par play aur length; click par wahin bara preview (team ke kaam par PREVIEW watermark).
+- Project Room mein har task ke saath image ya video icon aur file ginti (paper clip nahi); status labels barabar chaurai aur columns seedhi line mein; row khulne par wahin thumbnails aur preview. Client ko sirf approved aur uske review wale kaam ki files; team ke review se pehle wali files nahi; locked task par kuch nahi. Database permissions mein bhi yehi rule.
+- Har chat mein message search (WhatsApp jaisa side panel, match highlight, result par click se message nishan). Sirf usi chat ki search jis ki user ko ijazat ho. Tareekh se search baad mein.
+- Left sidebar search: Messages mein chat ke naam aur saari (ijazat wali) chats ke message; My projects mein project, task aur file ke naam. Results groups mein, match highlight, click par seedha wahan.
+- Project details panel halka: Next step, Payment (baqi raqam, bar, details link), Deadline, Free revisions. Service, format aur contacts band "Project info" mein. Alag Message button nahi.
+- Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Account invite link se. (Owner approved, 30 Nov.) Login ke liye Phase 1 mein ye form chahiye hoga.
 
 ## Phases
 1. Login, roles, language toggle, Client -> Salesperson -> Sale Lead -> Accountant -> PM -> Artist ka poora flow, help request, chat, files/comments, app + email notifications
