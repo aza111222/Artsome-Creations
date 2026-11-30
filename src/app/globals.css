@@ -145,7 +145,7 @@
     font-weight: 600;
     transition: background-color 200ms;
   }
-  a.nav-item:hover { background: var(--soft); color: var(--text); }
+  :is(a, button).nav-item:hover { background: var(--soft); color: var(--text); }
   .nav-item[aria-current="page"] { background: var(--soft); color: var(--accent); }
 
   /* Icon rail tooltip: visible on hover and keyboard focus. */

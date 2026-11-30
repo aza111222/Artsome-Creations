@@ -284,6 +284,18 @@
       //   "sender_name": "Admin"
       // },
 
+      // Our emails link to the app's confirm page.
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your Artsome Creations account",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your Artsome Creations password",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
+
       // Uncomment to customize email template
       // "template": {
       //   "invite": {
