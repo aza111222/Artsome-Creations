@@ -143,6 +143,8 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Dashboard review card ka daayan hissa video ke saath upar se neeche align ho, beech mein center nahi.
 - Chat ka send button: WhatsApp jaisa gol button, paper plane icon (accessible label ke saath).
 - Shared files (chat side panel aur Project Room): naam ki list ke bajaye thumbnails. Tabs Media / Files / Links ginti ke saath; video par play aur length; click par wahin bara preview (team ke kaam par PREVIEW watermark).
+- Project Room mein har task ke saath paper clip aur file ginti; row khulne par wahin thumbnails aur preview. Client ko sirf approved aur uske review wale kaam ki files; team ke review se pehle wali files nahi; locked task par kuch nahi. Database permissions mein bhi yehi rule.
+- Har chat mein message search (WhatsApp jaisa side panel, match highlight, result par click se message nishan). Sirf usi chat ki search jis ki user ko ijazat ho. Tareekh se search baad mein.
 - Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Account invite link se. (Preview mein, owner approval baqi.) Login ke liye Phase 1 mein ye form chahiye hoga.
 
 ## Phases
