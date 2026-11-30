@@ -28,7 +28,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 ## Halat (repo check, 30 Nov)
 **Complete:** requirements, plan, pages list, schema draft, permissions draft, setup guide, logo files, skills.
 **Adhoora:** poora app. Koi app code, `package.json`, SQL migration ya test nahi hai.
-**Toota hua:** chalane layak code nahi, is liye code bugs nahi. Docs ke gaps neeche hain.
+**Toota hua:** chalane layak code nahi, is liye code bugs nahi.
 **Secrets:** basic pattern scan mein koi key nahi mili.
 
 ## Faisle
@@ -37,32 +37,19 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 - Phase 1 payments manual: client receipt/transaction ID de, Accountant verify kare.
 - Phase 1 mein Admin/Owner ki basic user management aur Owner refund approval.
 - Reference screenshot se sirf sidebar aur chat page ka structure.
-- Commission: advance ka 10%, settings se badal sake.
+- 30 Nov ke faisle (lead auto assignment, commission 10%/5%, client pass, settings Owner/Admin): requirements ka aakhri "Owner ke baad ke faisle" section.
 - Payment/reply reminders: 24 aur 72 ghante; 72 par Sale Lead ko alert.
 - Previews 6 mahine; delete se pehle warning aur Owner approval.
 - Repeat client usi Salesperson ke paas jo usay laya tha. Woh chahe to kisi aur Salesperson ko de sakta hai: temporary (sirf ek project, masroof ho to) ya permanent.
 - Refund: mukammal tasks ke hisab se Sale Lead raqam propose kare, Owner approve kare, Accountant process kare.
 - Baqi business rules requirements file mein.
 
-## Docs ke gaps (code se pehle theek karne hain)
-- [ ] Brief ka "budget range" schema mein nahi. Restricted budget table mein ho, Artist ko nazar na aaye
-- [ ] Help request par PM notification plan/permissions/schema mein nahi
-- [ ] Hiring applications ke liye public job apply page nahi
-- [ ] Invite Links page pages list mein alag nahi
-- [ ] Staff Messages sirf PM aur Artist ke pages mein; baqi staff ke bhi chahiye
-- [ ] Dashboard par full sidebar pages list mein saaf likhna
-- [ ] Commission ka paid status schema mein nahi
-- [ ] Client revision ke baad task wapas artist tak jane ka rasta saaf likhna
-- [ ] Phase 1 ko chote approval hisson mein baantna; hosting CPU test foundation ke baad
-
-## Open sawal (owner se confirm karne hain)
-1. Landing page form se aayi nayi lead (jis ka abhi koi Salesperson nahi) kis ko mile? Suggestion: unassigned list
-2. Purana client naya project de to Salesperson ko dobara commission mile?
-3. Client dusre Salesperson ko pass ho to commission kis ko mile (temporary aur permanent)?
+## Open sawal
+Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 
 ## Tasks (ek waqt mein ek)
-1. [ ] Open sawal confirm, docs ke gaps theek
-2. [ ] Owner plan approve kare
+1. [x] Open sawal confirm, docs ke gaps theek
+2. [ ] Owner plan approve kare (agla qadam)
 3. [ ] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout
 4. [ ] Supabase setup, login, roles, role switch, RLS tests
 5. [ ] Cloudflare Free CPU trial

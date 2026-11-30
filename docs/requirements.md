@@ -123,6 +123,15 @@ Animated hero + showreel, portfolio, services, client reviews, team, order/quote
 - Sab roles: brief summary, task suggestions, message drafts
 Free providers se shuru, provider badalne ka option rakho, API keys sirf server par. Private client ya payment data aise free API ko na bhejo jo usay training mein use kare. Har library aur model ki license commercial use ke liye check karo.
 
+## Owner ke baad ke faisle (30 Nov 2026)
+- Landing form ki nayi lead: us active Salesperson ko auto mile jis par sab se kam open leads hon. Active = chutti par nahi aur status "available". Barabar hon to usay jise sab se pehle lead mili thi. 24 ghante mein rabta na ho to Sale Lead ko alert, wo reassign kar sake. Koi active na ho to unassigned list.
+- Repeat client usi Salesperson ke paas jo usay laya. Wo khud kisi aur Salesperson ko de sake: temporary (sirf ek project) ya permanent.
+- Commission advance par: pehla project 10%, usi client ke agle projects 5%. Temporary pass: us project ki poori commission lene wale Salesperson ko. Permanent pass: aage ke projects ki commission naye Salesperson ko, repeat rate par.
+- Payment aur client reply reminders 24 aur 72 ghante; 72 par Sale Lead ko alert.
+- Previews 6 mahine; delete se pehle warning aur Owner approval.
+- Kaam shuru hone ke baad refund: mukammal tasks ke hisab se Sale Lead raqam propose kare, Owner approve, Accountant process.
+- Commission rates, lead assignment aur reminder timings Owner ya Admin settings se badal sakein.
+
 ## Phases
 1. Login, roles, language toggle, Client -> Salesperson -> Sale Lead -> Accountant -> PM -> Artist ka poora flow, help request, chat, files/comments, app + email notifications
 2. HR, Admin, Owner, expenses, salary, hiring, announcements, reports, payslips, letters, job offers
