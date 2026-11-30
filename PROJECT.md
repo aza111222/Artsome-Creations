@@ -64,8 +64,8 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 2b. [x] Design preview owner ne approve kiya (30 Nov). Faisle requirements ke "Design feedback" section mein; build karte waqt `docs/design/` ko reference rakhein
 3. [x] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout. UI polish branch `claude/ui-polish` owner ne approve kiya (charcoal shade 1; khali projects box mein "New project" button: solid logo orange, 14px text, abhi juda nahi, task 6 mein judega)
 4. [ ] Supabase setup, login, roles, role switch, RLS tests (jari)
-   - [ ] 4a Local Supabase config (`supabase/config.jsonc`, client sign up + email verify) bani; owner ke PC par pehli dafa `npm run db:start` verify karna baqi
-   - [ ] 4b Tables, roles aur RLS migrations + tests
+   - [x] 4a Local Supabase config (`supabase/config.jsonc`, client sign up + email verify); 1 Dec ko owner ke PC par chal gaya (Studio http://localhost:54323)
+   - [ ] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`, branch `claude/db-roles`). Cloud stand-in Postgres par 38 tests pass; owner ke PC par `npm run db:update` + `npm run db:test` baqi
    - [ ] 4c Login, session, pehla Owner account
    - [ ] 4d Role switch aur user management
 5. [ ] Cloudflare Free CPU trial
@@ -88,7 +88,13 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 `npm install` (pehli dafa), phir `npm run dev` aur browser mein http://localhost:3000 . Check: `npm run check`.
 Code: `src/app` (pages), `src/components`, `src/lib` (translations `lib/i18n`, menu `lib/navigation.ts`), rang `src/app/globals.css`. Har naya UI text dono translation files mein.
 
+## Database
+`npm run db:update` nayi migrations lagata hai (data rehta hai). `npm run db:test` RLS tests. Docker na ho (Linux): `bash scripts/db-test/run.sh` (sirf stand-in, asal check db:test).
+Pehla Owner: account banne ke baad Studio SQL editor mein `select app_private.bootstrap_owner('email');` (4c mein).
+Browser tables sirf parhta hai; role/status sirf functions `set_active_role`, `admin_set_user_roles`, `admin_set_user_status` se badalte hain. Nayi table: grant + RLS + test lazmi.
+
 ## Local setup note
+Owner ke PC par `git pull` ruke kyunke `package-lock.json` badli hai: `git restore package-lock.json`. Pull ke baad `npm ci` chalayen (lock file nahi badalta).
 Node 24, Git aur Docker Desktop owner ke PC par hain. Local Supabase se pehle Docker engine start karna hai (28 Nov ko reachable nahi tha).
 
 ## Naye AI ke liye message
