@@ -1,43 +1,92 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { Field, Notice } from "@/components/auth/auth-parts";
 import { Logo } from "@/components/logo";
 import { PreferenceControls } from "@/components/preference-controls";
+import { authMessage, type AuthMessage } from "@/lib/auth-errors";
 import { useLanguage } from "@/lib/i18n";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { BouncingBall } from "./bouncing-ball";
 
-type Notice = "signInNotReady" | "quoteNotReady" | null;
+type View = "signIn" | "signUp" | "forgot" | "quote";
+type Message =
+  | { from: "login"; key: "checkEmail" | "resetSent" | "googleLater" | "quoteNotReady" | "notConfigured" }
+  | { from: "authErrors"; key: AuthMessage }
+  | null;
 
 export function LoginScreen() {
   const { t } = useLanguage();
-  const [view, setView] = useState<"signIn" | "quote">("signIn");
-  const [notice, setNotice] = useState<Notice>(null);
+  const [view, setView] = useState<View>("signIn");
+  const [message, setMessage] = useState<Message>(null);
+  const [busy, setBusy] = useState(false);
   const l = t.login;
 
-  function show(next: "signIn" | "quote") {
+  function show(next: View) {
     setView(next);
-    setNotice(null);
+    setMessage(null);
   }
 
-  // Forms are not connected yet. Say so instead of pretending to succeed.
-  function submit(event: FormEvent, message: Notice) {
+  /** Reads the form, runs one auth request and shows its result. */
+  async function run(event: FormEvent<HTMLFormElement>, action: (value: (name: string) => string) => Promise<Message>) {
     event.preventDefault();
-    setNotice(message);
+    if (busy) return;
+    if (!isSupabaseConfigured) return setMessage({ from: "login", key: "notConfigured" });
+
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    setMessage(null);
+    try {
+      setMessage(await action((name) => String(form.get(name) ?? "")));
+    } catch {
+      setMessage({ from: "authErrors", key: "offline" });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const status = (
-    <div role="status">
-      {notice ? (
-        <div className="enter flex flex-col gap-2 rounded-[10px] bg-soft p-3.5">
-          <p>{l[notice]}</p>
-          <Link href="/dashboard" className="font-bold text-accent underline underline-offset-4">
-            {l.preview}
-          </Link>
-        </div>
-      ) : null}
-    </div>
+  const failed = (error: { code?: string; name?: string }): Message => ({ from: "authErrors", key: authMessage(error) });
+
+  const signIn = (event: FormEvent<HTMLFormElement>) =>
+    run(event, async (value) => {
+      const { error } = await createClient().auth.signInWithPassword({ email: value("email"), password: value("password") });
+      if (error) return failed(error);
+      // A full page load, so the server sees the new session cookie.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/dashboard");
+      return null;
+    });
+
+  const signUp = (event: FormEvent<HTMLFormElement>) =>
+    run(event, async (value) => {
+      const { error } = await createClient().auth.signUp({
+        email: value("email"),
+        password: value("password"),
+        options: { data: { full_name: value("name").trim() } },
+      });
+      // The same answer for new and existing emails, so nobody can probe who has an account.
+      return error ? failed(error) : { from: "login", key: "checkEmail" };
+    });
+
+  const sendReset = (event: FormEvent<HTMLFormElement>) =>
+    run(event, async (value) => {
+      const { error } = await createClient().auth.resetPasswordForEmail(value("email"));
+      return error ? failed(error) : { from: "login", key: "resetSent" };
+    });
+
+  const notice = (
+    <Notice>{message ? (message.from === "login" ? l[message.key] : t.authErrors[message.key]) : null}</Notice>
   );
+  const submit = (label: string) => (
+    <button type="submit" className="btn disabled:opacity-60" disabled={busy}>
+      {busy ? l.working : label}
+    </button>
+  );
+  const back = (
+    <button type="button" className="btn-ghost" onClick={() => show("signIn")}>{l.back}</button>
+  );
+  const formClass = "enter flex w-full max-w-[380px] flex-col gap-4";
 
   return (
     <div className="relative flex min-h-dvh flex-col lg:flex-row">
@@ -60,50 +109,74 @@ export function LoginScreen() {
         </div>
         <div className="flex flex-1 items-center justify-center">
           {view === "signIn" ? (
-            <div key="signIn" className="enter flex w-full max-w-[380px] flex-col gap-4">
+            <div key="signIn" className={formClass}>
               <h2 className="text-[28px]">{l.signIn}</h2>
-              <form className="flex flex-col gap-4" onSubmit={(event) => submit(event, "signInNotReady")}>
-                <label className="flex flex-col gap-1.5 font-semibold">
-                  {l.email}
-                  <input className="field font-normal" type="email" name="email" autoComplete="email" spellCheck={false} placeholder={l.emailHint} required />
-                </label>
-                <label className="flex flex-col gap-1.5 font-semibold">
-                  {l.password}
-                  <input className="field font-normal" type="password" name="password" autoComplete="current-password" required />
-                </label>
-                <button type="submit" className="btn">{l.signIn}</button>
+              <form className="flex flex-col gap-4" onSubmit={signIn}>
+                <Field label={l.email} type="email" name="email" autoComplete="email" spellCheck={false} placeholder={l.emailHint} />
+                <Field label={l.password} type="password" name="password" autoComplete="current-password" />
+                {submit(l.signIn)}
               </form>
-              <button type="button" className="btn-ghost" onClick={() => setNotice("signInNotReady")}>{l.google}</button>
-              <button type="button" className="min-h-11 font-semibold text-accent" onClick={() => setNotice("signInNotReady")}>
+              <button type="button" className="btn-ghost" onClick={() => setMessage({ from: "login", key: "googleLater" })}>
+                {l.google}
+              </button>
+              <button type="button" className="min-h-11 font-semibold text-accent" onClick={() => show("forgot")}>
                 {l.forgot}
               </button>
-              {status}
+              {notice}
               <div className="flex flex-col gap-2.5 border-t border-line pt-4">
                 <p className="text-center text-muted">{l.newClient}</p>
-                <button type="button" className="btn-ghost" onClick={() => show("quote")}>{l.quote}</button>
+                <button type="button" className="btn-ghost" onClick={() => show("signUp")}>{l.createAccount}</button>
+                <button type="button" className="min-h-11 font-semibold text-accent" onClick={() => show("quote")}>{l.quote}</button>
               </div>
             </div>
-          ) : (
-            <form key="quote" className="enter flex w-full max-w-[380px] flex-col gap-3.5" onSubmit={(event) => submit(event, "quoteNotReady")}>
+          ) : null}
+
+          {view === "signUp" ? (
+            <form key="signUp" className={formClass} onSubmit={signUp}>
+              <h2 className="text-[28px]">{l.createAccount}</h2>
+              <Field label={l.name} name="name" autoComplete="name" maxLength={80} pattern=".*\S.*" />
+              <Field label={l.email} type="email" name="email" autoComplete="email" spellCheck={false} />
+              <Field label={l.password} type="password" name="password" autoComplete="new-password" minLength={8} hint={l.passwordHint} />
+              {notice}
+              {submit(l.createAccount)}
+              {back}
+            </form>
+          ) : null}
+
+          {view === "forgot" ? (
+            <form key="forgot" className={formClass} onSubmit={sendReset}>
+              <h2 className="text-[28px]">{l.resetTitle}</h2>
+              <p className="text-muted">{l.resetIntro}</p>
+              <Field label={l.email} type="email" name="email" autoComplete="email" spellCheck={false} />
+              {notice}
+              {submit(l.resetSend)}
+              {back}
+            </form>
+          ) : null}
+
+          {view === "quote" ? (
+            <form
+              key="quote"
+              className={formClass}
+              // Not connected yet (task 6). Say so instead of pretending to send.
+              onSubmit={(event) => {
+                event.preventDefault();
+                setMessage({ from: "login", key: "quoteNotReady" });
+              }}
+            >
               <h2 className="text-[28px]">{l.quote}</h2>
               <p className="text-muted">{l.quoteIntro}</p>
-              <label className="flex flex-col gap-1.5 font-semibold">
-                {l.name}
-                <input className="field font-normal" name="name" autoComplete="name" required />
-              </label>
-              <label className="flex flex-col gap-1.5 font-semibold">
-                {l.email}
-                <input className="field font-normal" type="email" name="email" autoComplete="email" required />
-              </label>
+              <Field label={l.name} name="name" autoComplete="name" />
+              <Field label={l.email} type="email" name="email" autoComplete="email" />
               <label className="flex flex-col gap-1.5 font-semibold">
                 {l.need}
                 <textarea className="field resize-y py-3 font-normal" name="need" rows={4} required />
               </label>
-              {status}
+              {notice}
               <button type="submit" className="btn">{l.send}</button>
-              <button type="button" className="btn-ghost" onClick={() => show("signIn")}>{l.back}</button>
+              {back}
             </form>
-          )}
+          ) : null}
         </div>
       </main>
     </div>

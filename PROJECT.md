@@ -2,7 +2,7 @@
 
 > Naya AI: pehle ye file parho, phir `ArtsomeCreations-Codex-Prompt.md` aur sirf woh files jo current task ko chahiye.
 
-Aakhri update: 30 Nov 2026
+Aakhri update: 1 Dec 2026
 
 ## Maqsad
 2D animation, illustration aur character design studio ki landing page + work management system.
@@ -27,11 +27,12 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 
 "FrameCraft" purana/internal naam hai. UI mein hamesha "Artsome Creations".
 
-## Halat (repo check, 30 Nov)
+## Halat (1 Dec)
 **Complete:** requirements, plan, pages list, schema draft, permissions draft, setup guide, logo files, skills.
 **Design:** pehli 4 screens ka preview approved.
-**Bana hua (1A ka pehla hissa, branch `claude/app-skeleton`):** Next.js app: theme (system/light/dark), fonts, logo, English/Roman Urdu button, sidebar/drawer layout, `/login`, `/dashboard`, `/projects`, `/messages` (khali states). `npm run check` (lint, types, tests, build) pass.
-**Adhoora:** login, database, SQL migrations, koi asal data. Login/quote form abhi kuch nahi bhejte (screen par yehi likha hai); app pages bina login khulte hain; role abhi `client` fixed. Right details panel tab banega jab project data hoga. shadcn abhi install nahi (pehle forms/menus ke waqt).
+**Bana hua:** app skeleton (theme, fonts, logo, English/Roman Urdu, sidebar/drawer, khali dashboard/projects/messages), local Supabase, roles + RLS, aur 4c: sign up, email confirm, login, password reset, session, sign out. App pages ab login ke baghair nahi khulte; disabled account roka jata hai; greeting login wale user ke naam se.
+**4c ki testing:** cloud mein sirf nakli (stand-in) auth server ke saath; asal Supabase flow owner ke PC par check hona baqi.
+**Adhoora:** Google login (button sirf batata hai ke set nahi; Google credentials chahiye), role switch aur user management (4d; menu abhi sab ko `client` wala), quote form kuch nahi bhejta, koi project data nahi. Right details panel tab banega jab project data hoga. shadcn abhi install nahi.
 **Toota hua:** koi maloom bug nahi.
 **Secrets:** basic pattern scan mein koi key nahi mili.
 
@@ -51,9 +52,9 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 
 - (30 Nov) Dashboard ki sidebar user chhoti/bari kar sake; pasand yaad rahe. Button header mein title ke baayen (list pages wali jaga). Sidebar ke icons har halat mein ek hi jaga rahen; page badalne par narm animation.
 
-- (30 Nov) Header: language ke liye chhota gol button jo chalu zubaan (EN / UR) dikhaye (bara toggle owner ne reject kiya), icon buttons baghair border. Greeting naam ke saath; abhi namoona naam `src/lib/preview-user.ts` mein, task 4 mein login wale user ka naam lagana hai.
+- (30 Nov) Header: language ke liye chhota gol button jo chalu zubaan (EN / UR) dikhaye (bara toggle owner ne reject kiya), icon buttons baghair border. Greeting naam ke saath (profile ka `display_name`).
 
-- (1 Dec) Client khud account bana sakta hai (email/Google, email verify zaruri), sirf Client role; lead banti hai. Quote form aur invite bhi rahenge. Staff accounts sirf Owner/Admin. Login page par sign up 4c mein banana hai.
+- (1 Dec) Client khud account bana sakta hai (email/Google, email verify zaruri), sirf Client role; lead banti hai. Quote form aur invite bhi rahenge. Staff accounts sirf Owner/Admin.
 
 ## Open sawal
 Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
@@ -66,7 +67,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 4. [ ] Supabase setup, login, roles, role switch, RLS tests (jari)
    - [x] 4a Local Supabase config (`supabase/config.jsonc`, client sign up + email verify); 1 Dec ko owner ke PC par chal gaya (Studio http://localhost:54323)
    - [x] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`). 1 Dec: owner ke PC par `npm run db:test` 38/38 PASS
-   - [ ] 4c Login, sign up (email verify), session, pehla Owner account (agla qadam, branch `claude/auth-login`)
+   - [ ] 4c Login, sign up (email verify), password reset, session, pehla Owner account (code bana, branch `claude/auth-login`; owner PC par check baqi)
    - [ ] 4d Role switch aur user management
 5. [ ] Cloudflare Free CPU trial
 6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval
@@ -88,9 +89,16 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 `npm install` (pehli dafa), phir `npm run dev` aur browser mein http://localhost:3000 . Check: `npm run check`.
 Code: `src/app` (pages), `src/components`, `src/lib` (translations `lib/i18n`, menu `lib/navigation.ts`), rang `src/app/globals.css`. Har naya UI text dono translation files mein.
 
+## Login (4c)
+- Pehli dafa / config badle to: `npm run db:stop`, `npm run db:start`, `npm run db:env` (`.env.local` khud banti hai), phir `npm run dev`.
+- Local emails asal inbox mein nahi jate: http://localhost:54324 par dikhte hain.
+- App http://localhost:3000 par hi kholein (email links isi address par jate hain).
+- Code: `src/proxy.ts` (session refresh), `src/lib/supabase`, `src/app/(app)/layout.tsx` (server par check), `src/app/auth` (confirm, reset), email templates `supabase/templates`.
+- Task 5 mein check: Next 16 `proxy.ts` Cloudflare adapter par chalta hai ya nahi.
+
 ## Database
 `npm run db:update` nayi migrations lagata hai (data rehta hai). `npm run db:test` RLS tests. Docker na ho (Linux): `bash scripts/db-test/run.sh` (sirf stand-in, asal check db:test).
-Pehla Owner: account banne ke baad Studio SQL editor mein `select app_private.bootstrap_owner('email');` (4c mein).
+Pehla Owner: account banne ke baad Studio SQL editor mein `select app_private.bootstrap_owner('email');` (sirf pehli dafa).
 Browser tables sirf parhta hai; role/status sirf functions `set_active_role`, `admin_set_user_roles`, `admin_set_user_status` se badalte hain. Nayi table: grant + RLS + test lazmi.
 
 ## Local setup note

@@ -9,6 +9,7 @@ import { PreferenceControls } from "@/components/preference-controls";
 import { useLanguage } from "@/lib/i18n";
 import { navigation, type NavItem, type Role } from "@/lib/navigation";
 import { PREFERENCE_KEYS, usePreference, writePreference } from "@/lib/preferences";
+import { signOut } from "@/lib/sign-out";
 import { ListPane } from "./list-pane";
 
 /**
@@ -153,10 +154,17 @@ function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
           </Link>
         );
       })}
-      <Link href="/login" className="nav-item mt-auto flex-none" onClick={onNavigate}>
+      <button
+        type="button"
+        className="nav-item mt-auto flex-none text-left"
+        onClick={() => {
+          onNavigate?.();
+          void signOut();
+        }}
+      >
         <LogOut aria-hidden className="size-5 flex-none" />
         {text(t.nav.signOut)}
-      </Link>
+      </button>
     </>
   );
 }
