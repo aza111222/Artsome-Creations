@@ -22,7 +22,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 | `docs/design/` | Design preview ka source (Claude Design canvas: https://claude.ai/artifact/359cJrNWT925HLBLgyLE2v ). Logo `/_blob/` links sirf canvas par chalte hain; asal files `references/` mein |
 | `references/` | Logo, logo animation, sidebar/chat structure reference |
 | `Dashboards and pages/` | Purane Stitch designs. Sirf reference, follow karna lazmi nahi |
-| `.agents/skills/` | Project skills (`framecraft` mein project rules) |
+| `.agents/skills/` | Project skills (`framecraft` mein project rules; kaun kab: `AGENTS.md`) |
 
 "FrameCraft" purana/internal naam hai. UI mein hamesha "Artsome Creations".
 
