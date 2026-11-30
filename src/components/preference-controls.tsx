@@ -15,14 +15,9 @@ function flipTheme() {
   writePreference(PREFERENCE_KEYS.theme, stored);
 }
 
-// Language names are shown in their own language, so they are not translated.
-const LANGUAGES = [
-  { code: "en", short: "EN", name: "English" },
-  { code: "ur-Latn", short: "UR", name: "Roman Urdu" },
-] as const;
-
 export function PreferenceControls() {
   const { language, t, setLanguage } = useLanguage();
+  const short = language === "en" ? "EN" : "UR";
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -30,29 +25,17 @@ export function PreferenceControls() {
 
   return (
     <div className="flex items-center gap-2">
-      <div role="group" aria-label={t.common.language} className="relative grid h-11 grid-cols-2 rounded-full bg-line/55 p-1">
-        {/* Highlight slides under the chosen language. */}
-        <span
-          aria-hidden
-          className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-pill shadow-sm transition-transform duration-[220ms] ${
-            language === "en" ? "" : "translate-x-full"
-          }`}
-        />
-        {LANGUAGES.map(({ code, short, name }) => (
-          <button
-            key={code}
-            type="button"
-            lang={code}
-            aria-label={name}
-            aria-pressed={language === code}
-            onClick={() => setLanguage(code)}
-            className="relative min-w-11 rounded-full px-3 text-sm font-semibold whitespace-nowrap text-muted transition-colors hover:text-text aria-pressed:text-text"
-          >
-            <span className="sm:hidden">{short}</span>
-            <span className="hidden sm:inline">{name}</span>
-          </button>
-        ))}
-      </div>
+      {/* Shows the active language; one press switches to the other. */}
+      <button
+        type="button"
+        className="btn-icon text-sm font-bold"
+        onClick={() => setLanguage(language === "en" ? "ur-Latn" : "en")}
+        // Starts with the visible letters so voice control can find the button.
+        aria-label={`${short}: ${t.common.switchLanguage}`}
+        title={t.common.switchLanguage}
+      >
+        {short}
+      </button>
       <button type="button" className="btn-icon" onClick={flipTheme} aria-label={t.common.switchTheme} title={t.common.switchTheme}>
         {/* Both icons are rendered; CSS shows the one for the active theme. */}
         <Sun aria-hidden className="logo-dark size-5" />

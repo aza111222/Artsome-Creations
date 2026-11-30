@@ -5,7 +5,6 @@
   color-scheme: light;
   --bg: #f3eeea;
   --card: #ffffff;
-  --pill: #ffffff;
   --line: #ddd4cc;
   --text: #2c2c2c;
   --muted: #6b6560;
@@ -28,7 +27,6 @@
     color-scheme: dark;
     --bg: #181818;
     --card: #232323;
-    --pill: #474747;
     --line: #363636;
     --text: #f7f5f3;
     --muted: #aba5a0;
@@ -49,7 +47,6 @@
   color-scheme: dark;
   --bg: #181818;
   --card: #232323;
-  --pill: #474747;
   --line: #363636;
   --text: #f7f5f3;
   --muted: #aba5a0;
@@ -70,7 +67,6 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);
-  --color-pill: var(--pill);
   --color-line: var(--line);
   --color-text: var(--text);
   --color-muted: var(--muted);
