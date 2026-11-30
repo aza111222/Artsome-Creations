@@ -1,0 +1,1 @@
+-- Local sample data. Filled in with the first migrations.

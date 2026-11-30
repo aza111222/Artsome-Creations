@@ -4,7 +4,7 @@ Yeh proposed pages aur sections hain. Form, drawer ya tab ho sakne wali cheez us
 
 | Phase | Role ya area | Pages aur main sections |
 | --- | --- | --- |
-| 1 | Public access | Sign in, invite accept, password reset, Google callback, expired invite aur access denied. |
+| 1 | Public access | Sign in, client sign up aur email verify, invite accept, password reset, Google callback, expired invite aur access denied. |
 | 1 | Shared app | Role dashboard, profile/settings, theme/language, notifications, role-specific calendar, search aur activity. Projects aur Messages mein sidebar rail + searchable list. Chat/project room mein collapsible details panel aur mobile par list se detail navigation. |
 | 1 | Client | Dashboard, My Projects, New Brief, Project Room (progress, quote/counter, agreement, task approvals/revisions, files aur version compare), Messages, Payments (proof, invoices/receipts), Final Delivery aur Rating. |
 | 1 | Salesperson | Dashboard, Lead Pipeline, Lead Detail (follow-up, invite/reissue, handoff, client pass), Invite Links (status, expiry, reissue/revoke), Project Status, Client Messages, Targets aur Commission. Handoff ke baad Project Status aur Messages apne alag screens mein rahen. |

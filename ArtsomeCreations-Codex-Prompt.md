@@ -59,7 +59,7 @@ Client, Salesperson, Sale Lead, Project Manager (PM), Artist, Accountant, HR, Ad
 Ek user ke multiple roles ho sakte hain (role switcher). Users Admin aur Owner banate aur band karte hain.
 
 ## Project flow
-1. Salesperson client ko invite link bhejta hai (7 din valid, naya ban sakta hai).
+1. Client khud account banata hai (email verify), ya Salesperson usay invite link bhejta hai (7 din valid, naya ban sakta hai).
 2. Client password ya Google se login karke brief deta hai. Sab services ka ek form. Purana client khud naya project bana sakta hai.
    Lazmi fields: service type, description, references, size/output format, deadline, budget range.
 3. Salesperson project Sale Lead ko transfer karta hai. Us ke baad project mein Salesperson sirf status dekhta hai.
@@ -147,7 +147,8 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Har chat mein message search (WhatsApp jaisa side panel, match highlight, result par click se message nishan). Sirf usi chat ki search jis ki user ko ijazat ho. Tareekh se search baad mein.
 - Left sidebar search: Messages mein chat ke naam aur saari (ijazat wali) chats ke message; My projects mein project, task aur file ke naam. Results groups mein, match highlight, click par seedha wahan.
 - Project details panel halka: Next step, Payment (baqi raqam, bar, details link), Deadline, Free revisions. Service, format aur contacts band "Project info" mein. Alag Message button nahi.
-- Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Account invite link se. (Owner approved, 30 Nov.) Login ke liye Phase 1 mein ye form chahiye hoga.
+- Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Login ke liye Phase 1 mein ye form chahiye hoga.
+- (Owner faisla, 1 Dec; invite-only wale purane faisle ki jaga) Client khud bhi account bana sakta hai (email ya Google). Email verify karna zaruri. Naya account sirf Client role, sirf apna data; us ki lead banti hai aur usi qaide se Salesperson ko milti hai. "Request a quote" (account ke baghair) aur Salesperson ka invite link dono rahenge. Staff accounts sirf Owner/Admin banayein.
 
 ## Phases
 1. Login, roles, language toggle, Client -> Salesperson -> Sale Lead -> Accountant -> PM -> Artist ka poora flow, help request, chat, files/comments, app + email notifications
