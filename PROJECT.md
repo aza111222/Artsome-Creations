@@ -61,7 +61,11 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 2. [x] Owner ne plan approve kiya (pehle 4 screens ka design, phir code)
 2b. [x] Design preview owner ne approve kiya (30 Nov). Faisle requirements ke "Design feedback" section mein; build karte waqt `docs/design/` ko reference rakhein
 3. [x] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout. UI polish branch `claude/ui-polish` owner ne approve kiya (charcoal shade 1; khali projects box mein "New project" button: solid logo orange, 14px text, abhi juda nahi, task 6 mein judega)
-4. [ ] Supabase setup, login, roles, role switch, RLS tests (agla qadam)
+4. [ ] Supabase setup, login, roles, role switch, RLS tests (jari)
+   - [ ] 4a Local Supabase config (`supabase/config.jsonc`, invite-only) bani; owner ke PC par pehli dafa `npm run db:start` verify karna baqi
+   - [ ] 4b Tables, roles aur RLS migrations + tests
+   - [ ] 4c Login, session, pehla Owner account
+   - [ ] 4d Role switch aur user management
 5. [ ] Cloudflare Free CPU trial
 6. [ ] Lead -> invite -> brief -> quote -> advance approval
 7. [ ] PM -> Artist -> tasks -> reviews -> help request
