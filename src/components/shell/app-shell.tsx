@@ -4,7 +4,7 @@ import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { BearMark, Logo } from "@/components/logo";
+import { BearMark } from "@/components/logo";
 import { PreferenceControls } from "@/components/preference-controls";
 import { useLanguage } from "@/lib/i18n";
 import { navigation, type NavItem, type Role } from "@/lib/navigation";
@@ -42,24 +42,24 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       </a>
 
       {list ? (
-        <nav aria-label={t.nav.label} className="hidden w-[68px] flex-none flex-col items-center gap-2 border-r border-line py-3.5 md:flex">
+        <nav aria-label={t.nav.label} className="sidebar hidden w-[68px] flex-none flex-col items-center gap-2 border-r border-line py-3.5 md:flex">
           <div className="mb-3">
             <BearMark />
           </div>
           <NavLinks items={items} pathname={pathname} compact />
         </nav>
       ) : (
-        <nav aria-label={t.nav.label} className="hidden w-58 flex-none flex-col gap-1 overflow-y-auto border-r border-line px-3.5 py-5 md:flex">
-          <div className="px-1.5 pb-5">
-            <Logo width={180} />
+        <nav aria-label={t.nav.label} className="sidebar hidden w-58 flex-none flex-col gap-1 overflow-y-auto border-r border-line px-3.5 py-5 md:flex">
+          <div className="px-1.5 pb-4">
+            <BearMark />
           </div>
           <NavLinks items={items} pathname={pathname} />
         </nav>
       )}
 
-      <dialog ref={drawer} className="drawer md:hidden" aria-label={t.nav.label} onClick={(event) => event.target === drawer.current && closeDrawer()}>
+      <dialog ref={drawer} className="drawer sidebar md:hidden" aria-label={t.nav.label} onClick={(event) => event.target === drawer.current && closeDrawer()}>
         <div className="flex items-center justify-between gap-3 pb-5">
-          <Logo width={160} />
+          <BearMark />
           <button type="button" className="btn-ghost !px-0" onClick={closeDrawer} aria-label={t.common.closeMenu}>
             <X aria-hidden className="size-5" />
           </button>

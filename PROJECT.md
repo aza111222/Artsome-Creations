@@ -41,6 +41,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 - Phase 1 payments manual: client receipt/transaction ID de, Accountant verify kare.
 - Phase 1 mein Admin/Owner ki basic user management aur Owner refund approval.
 - Reference screenshot se sirf sidebar aur chat page ka structure.
+- (30 Nov, app dekh kar) Light mode mein charcoal sidebar. Sidebar/drawer mein sirf bear mark; full logo sirf login par. Icons patle (~1.1px). Dashboard empty-state icon logo orange. Ye preview design se upar hai.
 - 30 Nov ke faisle (lead auto assignment, commission 10%/5%, client pass, settings Owner/Admin): requirements ka aakhri "Owner ke baad ke faisle" section.
 - Payment/reply reminders: 24 aur 72 ghante; 72 par Sale Lead ko alert.
 - Previews 6 mahine; delete se pehle warning aur Owner approval.
@@ -55,7 +56,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 1. [x] Open sawal confirm, docs ke gaps theek
 2. [x] Owner ne plan approve kiya (pehle 4 screens ka design, phir code)
 2b. [x] Design preview owner ne approve kiya (30 Nov). Faisle requirements ke "Design feedback" section mein; build karte waqt `docs/design/` ko reference rakhein
-3. [x] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout (owner approval baqi)
+3. [x] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout. UI polish branch `claude/ui-polish` owner ne approve kiya (charcoal shade 1; khali projects box mein "New project" button: solid logo orange, 14px text, abhi juda nahi, task 6 mein judega)
 4. [ ] Supabase setup, login, roles, role switch, RLS tests (agla qadam)
 5. [ ] Cloudflare Free CPU trial
 6. [ ] Lead -> invite -> brief -> quote -> advance approval
