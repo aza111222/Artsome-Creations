@@ -103,6 +103,10 @@
   /* Owner choice: text fields get a quiet border on focus, not an orange ring. */
   .field:focus-visible { outline: 0; border-color: var(--muted); }
 
+  /* Thin, even icon lines. Large icons get a lighter stroke so they do not look heavy. */
+  .lucide { stroke-width: 1.5; }
+  .lucide.size-8, .lucide.size-10 { stroke-width: 1.15; }
+
   .nav-item {
     position: relative;
     display: flex;
