@@ -3,15 +3,23 @@
 /* Brand tokens. Change brand colours here only. */
 :root {
   color-scheme: light;
-  --bg: #faf8f6;
+  --bg: #f3eeea;
   --card: #ffffff;
-  --line: #e8e2dd;
+  --line: #ddd4cc;
   --text: #2c2c2c;
   --muted: #6b6560;
   --btn: #f05926;
   --on: #ffffff;
   --soft: #fbeadf;
   --accent: #b23b0a;
+  /* Sidebar: charcoal in light mode. */
+  --side-bg: #2c2c2c;
+  --side-card: #232323;
+  --side-line: #2c2c2c;
+  --side-text: #f7f5f3;
+  --side-muted: #bdb7b2;
+  --side-soft: #48332a;
+  --side-accent: #ff8a63;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,6 +32,12 @@
     --muted: #aba5a0;
     --soft: #33231c;
     --accent: #ff7a4d;
+    --side-bg: #181818;
+    --side-card: #232323;
+    --side-line: #363636;
+    --side-muted: #aba5a0;
+    --side-soft: #33231c;
+    --side-accent: #ff7a4d;
   }
   :root:not([data-theme="light"]) .logo-light { display: none; }
   :root:not([data-theme="light"]) .logo-dark { display: block; }
@@ -38,6 +52,12 @@
   --muted: #aba5a0;
   --soft: #33231c;
   --accent: #ff7a4d;
+  --side-bg: #181818;
+  --side-card: #232323;
+  --side-line: #363636;
+  --side-muted: #aba5a0;
+  --side-soft: #33231c;
+  --side-accent: #ff7a4d;
 }
 
 .logo-dark { display: none; }
@@ -103,9 +123,10 @@
   /* Owner choice: text fields get a quiet border on focus, not an orange ring. */
   .field:focus-visible { outline: 0; border-color: var(--muted); }
 
-  /* Thin, even icon lines. Large icons get a lighter stroke so they do not look heavy. */
-  .lucide { stroke-width: 1.5; }
-  .lucide.size-8, .lucide.size-10 { stroke-width: 1.15; }
+  /* Thin icon lines. Larger icons get a smaller value so every size draws the same weight (about 1.1px). */
+  .lucide { stroke-width: 1.35; }
+  .lucide.size-8 { stroke-width: 0.85; }
+  .lucide.size-10 { stroke-width: 0.7; }
 
   .nav-item {
     position: relative;
@@ -154,6 +175,19 @@
   }
   .drawer[open] { display: flex; flex-direction: column; animation: drawer-in 220ms ease-out; }
   .drawer::backdrop { background: rgb(0 0 0 / 0.55); }
+
+  /* Navigation surfaces re-map the theme tokens, so everything inside follows. */
+  .sidebar {
+    --card: var(--side-card);
+    --line: var(--side-line);
+    --text: var(--side-text);
+    --muted: var(--side-muted);
+    --soft: var(--side-soft);
+    --accent: var(--side-accent);
+    border-color: var(--line);
+    background: var(--side-bg);
+    color: var(--text);
+  }
 
   .enter { animation: enter 220ms ease-out; }
   .frame { animation: enter 350ms ease-out both; }

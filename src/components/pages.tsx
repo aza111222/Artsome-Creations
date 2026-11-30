@@ -15,7 +15,7 @@ export function DashboardHome() {
       </div>
 
       <section className="flex flex-col gap-2 rounded-[14px] border border-line bg-card p-5">
-        <Clapperboard aria-hidden className="size-8 text-accent" />
+        <Clapperboard aria-hidden className="size-8 text-btn" />
         <h3 className="text-2xl">{d.reviewTitle}</h3>
         <p className="max-w-prose text-muted">{d.reviewBody}</p>
       </section>
