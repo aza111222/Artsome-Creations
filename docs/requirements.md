@@ -19,7 +19,7 @@
 
 ## Brand colors (suggested)
 - Logo orange #F05926
-- Dark: background #181818, cards #232323, border #363636, text #F7F5F3, muted #ABA5A0, button #F05926 with text #181818
+- Dark: background #181818, cards #232323, border #363636, text #F7F5F3, muted #ABA5A0, button #C2410C with text #FFFFFF
 - Light: background #FAF8F6, cards #FFFFFF, border #E8E2DD, text #2C2C2C, muted #6B6560, button #C2410C with text #FFFFFF
 - Status: success #22A06B, warning #E8A317, error #D92D4A, info #3B82F6 (icon ya label ke saath)
 
@@ -131,6 +131,13 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Previews 6 mahine; delete se pehle warning aur Owner approval.
 - Kaam shuru hone ke baad refund: mukammal tasks ke hisab se Sale Lead raqam propose kare, Owner approve, Accountant process.
 - Commission rates, lead assignment aur reminder timings Owner ya Admin settings se badal sakein.
+
+## Design feedback (30 Nov 2026)
+- Dark mode mein bhi buttons gehra orange #C2410C aur safed text. Orange par kala text nahi.
+- Progress purane block bars ke bajaye patli smooth bar aur step markers. Sidebar/list mein selected item par outline box nahi, halka background.
+- Dashboard preview video 16:9. Payments har project ke naam ke saath alag dikhen.
+- Revision maangte waqt likhna lazmi ke kya badalna hai; video time aur reference image optional; bachi hui free revisions dikhen.
+- Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Account invite link se. (Preview mein, owner approval baqi.) Login ke liye Phase 1 mein ye form chahiye hoga.
 
 ## Phases
 1. Login, roles, language toggle, Client -> Salesperson -> Sale Lead -> Accountant -> PM -> Artist ka poora flow, help request, chat, files/comments, app + email notifications
