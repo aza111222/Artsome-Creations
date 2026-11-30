@@ -12,6 +12,6 @@ export function useLanguage() {
   return {
     language,
     t: dictionaries[language],
-    toggleLanguage: () => writePreference(PREFERENCE_KEYS.language, language === "en" ? "ur-Latn" : "en"),
+    setLanguage: (next: Language) => writePreference(PREFERENCE_KEYS.language, next),
   };
 }

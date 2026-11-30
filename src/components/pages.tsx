@@ -3,6 +3,7 @@
 import { Clapperboard, MessageSquare, Plus } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "@/lib/i18n";
+import { PREVIEW_USER_NAME } from "@/lib/preview-user";
 
 export function DashboardHome() {
   const { t } = useLanguage();
@@ -12,7 +13,9 @@ export function DashboardHome() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <div>
-        <h2 className="text-3xl">{d.welcome}</h2>
+        <h2 className="text-3xl">
+          {d.welcome}, {PREVIEW_USER_NAME}
+        </h2>
         <p className="text-muted">{d.intro}</p>
       </div>
 

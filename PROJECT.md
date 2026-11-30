@@ -51,6 +51,8 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 
 - (30 Nov) Dashboard ki sidebar user chhoti/bari kar sake; pasand yaad rahe. Button header mein title ke baayen (list pages wali jaga). Sidebar ke icons har halat mein ek hi jaga rahen; page badalne par narm animation.
 
+- (30 Nov) Header: language ka sliding toggle (English / Roman Urdu), icon buttons baghair border. Greeting naam ke saath; abhi namoona naam `src/lib/preview-user.ts` mein, task 4 mein login wale user ka naam lagana hai.
+
 ## Open sawal
 Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 

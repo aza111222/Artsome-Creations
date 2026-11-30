@@ -5,6 +5,7 @@
   color-scheme: light;
   --bg: #f3eeea;
   --card: #ffffff;
+  --pill: #ffffff;
   --line: #ddd4cc;
   --text: #2c2c2c;
   --muted: #6b6560;
@@ -27,6 +28,7 @@
     color-scheme: dark;
     --bg: #181818;
     --card: #232323;
+    --pill: #474747;
     --line: #363636;
     --text: #f7f5f3;
     --muted: #aba5a0;
@@ -47,6 +49,7 @@
   color-scheme: dark;
   --bg: #181818;
   --card: #232323;
+  --pill: #474747;
   --line: #363636;
   --text: #f7f5f3;
   --muted: #aba5a0;
@@ -67,6 +70,7 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);
+  --color-pill: var(--pill);
   --color-line: var(--line);
   --color-text: var(--text);
   --color-muted: var(--muted);
@@ -95,7 +99,7 @@
 }
 
 @layer components {
-  .btn, .btn-ghost {
+  .btn, .btn-ghost, .btn-icon {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
@@ -109,9 +113,12 @@
   .btn-ghost { min-width: 44px; border: 1px solid var(--line); font-weight: 600; }
   /* Smaller label, for solid buttons that sit inside a quiet box. */
   .btn.btn-compact { padding: 0 14px; font-size: 14px; }
+  /* Icon-only controls: no outline, a soft background on hover. */
+  .btn-icon { width: 44px; flex: none; padding: 0; border-radius: 999px; }
+  .btn-icon:hover { background: var(--soft); }
   .btn:hover { filter: brightness(0.96); }
   .btn-ghost:hover { background: var(--soft); }
-  .btn:active, .btn-ghost:active { transform: scale(0.97); }
+  .btn:active, .btn-ghost:active, .btn-icon:active { transform: scale(0.97); }
 
   .field {
     width: 100%;
