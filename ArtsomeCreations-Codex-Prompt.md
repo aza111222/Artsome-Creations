@@ -146,7 +146,7 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Project Room mein har task ke saath image ya video icon aur file ginti (paper clip nahi); status labels barabar chaurai aur columns seedhi line mein; row khulne par wahin thumbnails aur preview. Client ko sirf approved aur uske review wale kaam ki files; team ke review se pehle wali files nahi; locked task par kuch nahi. Database permissions mein bhi yehi rule.
 - Har chat mein message search (WhatsApp jaisa side panel, match highlight, result par click se message nishan). Sirf usi chat ki search jis ki user ko ijazat ho. Tareekh se search baad mein.
 - Left sidebar search: Messages mein chat ke naam aur saari (ijazat wali) chats ke message; My projects mein project, task aur file ke naam. Results groups mein, match highlight, click par seedha wahan.
-- Project details panel: Next step, Payment (total, paid, remaining, receipt link), Scope (deadline, service, format, free revisions), contacts aur Message button.
+- Project details panel halka: Next step, Payment (baqi raqam, bar, details link), Deadline, Free revisions. Service, format aur contacts band "Project info" mein. Alag Message button nahi.
 - Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Account invite link se. (Owner approved, 30 Nov.) Login ke liye Phase 1 mein ye form chahiye hoga.
 
 ## Phases
