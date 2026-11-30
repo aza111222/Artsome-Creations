@@ -16,18 +16,27 @@ function flipTheme() {
 }
 
 export function PreferenceControls() {
-  const { language, t, toggleLanguage } = useLanguage();
+  const { language, t, setLanguage } = useLanguage();
+  const short = language === "en" ? "EN" : "UR";
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
   return (
-    <div className="flex gap-2">
-      <button type="button" className="btn-ghost" onClick={toggleLanguage}>
-        {t.common.switchLanguage}
+    <div className="flex items-center gap-2">
+      {/* Shows the active language; one press switches to the other. */}
+      <button
+        type="button"
+        className="btn-icon text-sm font-bold"
+        onClick={() => setLanguage(language === "en" ? "ur-Latn" : "en")}
+        // Starts with the visible letters so voice control can find the button.
+        aria-label={`${short}: ${t.common.switchLanguage}`}
+        title={t.common.switchLanguage}
+      >
+        {short}
       </button>
-      <button type="button" className="btn-ghost" onClick={flipTheme} aria-label={t.common.switchTheme} title={t.common.switchTheme}>
+      <button type="button" className="btn-icon" onClick={flipTheme} aria-label={t.common.switchTheme} title={t.common.switchTheme}>
         {/* Both icons are rendered; CSS shows the one for the active theme. */}
         <Sun aria-hidden className="logo-dark size-5" />
         <Moon aria-hidden className="logo-light size-5" />

@@ -3,7 +3,7 @@ import type { Dictionary } from "./en";
 const urLatn: Dictionary = {
   brand: "Artsome Creations",
   common: {
-    switchLanguage: "English",
+    switchLanguage: "English mein badlein",
     switchTheme: "Dark ya light mode badlein",
     skipToContent: "Seedha content par jayein",
     openMenu: "Menu kholein",

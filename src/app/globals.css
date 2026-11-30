@@ -95,7 +95,7 @@
 }
 
 @layer components {
-  .btn, .btn-ghost {
+  .btn, .btn-ghost, .btn-icon {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
@@ -109,9 +109,12 @@
   .btn-ghost { min-width: 44px; border: 1px solid var(--line); font-weight: 600; }
   /* Smaller label, for solid buttons that sit inside a quiet box. */
   .btn.btn-compact { padding: 0 14px; font-size: 14px; }
+  /* Icon-only controls: no outline or background; only the colour changes on hover. */
+  .btn-icon { width: 44px; flex: none; padding: 0; transition: color 200ms, transform 150ms; }
+  .btn-icon:hover { color: var(--accent); }
   .btn:hover { filter: brightness(0.96); }
   .btn-ghost:hover { background: var(--soft); }
-  .btn:active, .btn-ghost:active { transform: scale(0.97); }
+  .btn:active, .btn-ghost:active, .btn-icon:active { transform: scale(0.97); }
 
   .field {
     width: 100%;

@@ -64,7 +64,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       <dialog ref={drawer} className="drawer sidebar md:hidden" aria-label={t.nav.label} onClick={(event) => event.target === drawer.current && closeDrawer()}>
         <div className="flex items-center justify-between gap-3 pb-5">
           <BearMark />
-          <button type="button" className="btn-ghost !px-0" onClick={closeDrawer} aria-label={t.common.closeMenu}>
+          <button type="button" className="btn-icon" onClick={closeDrawer} aria-label={t.common.closeMenu}>
             <X aria-hidden className="size-5" />
           </button>
         </div>
@@ -75,13 +75,13 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 md:px-6">
-          <button type="button" className="btn-ghost !px-0 md:hidden" onClick={() => drawer.current?.showModal()} aria-label={t.common.openMenu}>
+          <button type="button" className="btn-icon md:!hidden" onClick={() => drawer.current?.showModal()} aria-label={t.common.openMenu}>
             <Menu aria-hidden className="size-5" />
           </button>
           {/* One toggle in one place: the second sidebar on list pages, the main sidebar elsewhere. */}
           <button
             type="button"
-            className="btn-ghost !hidden !px-0 md:!inline-flex"
+            className="btn-icon !hidden md:!inline-flex"
             onClick={() => writePreference(toggleKey, toggleClosed ? null : "yes")}
             aria-expanded={!toggleClosed}
             aria-label={toggleLabel}
