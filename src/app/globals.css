@@ -95,7 +95,7 @@
 }
 
 @layer components {
-  .btn, .btn-ghost {
+  .btn, .btn-ghost, .btn-soft {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
@@ -107,9 +107,17 @@
   }
   .btn { background: var(--btn); color: var(--on); font-size: 16px; font-weight: 700; }
   .btn-ghost { min-width: 44px; border: 1px solid var(--line); font-weight: 600; }
-  .btn:hover { filter: brightness(1.08); }
+  /* Quieter action, for places where a solid orange button would shout. */
+  .btn-soft {
+    border: 1px solid color-mix(in srgb, var(--btn) 30%, transparent);
+    background: var(--soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .btn:hover { filter: brightness(0.96); }
+  .btn-soft:hover { border-color: var(--btn); }
   .btn-ghost:hover { background: var(--soft); }
-  .btn:active, .btn-ghost:active { transform: scale(0.97); }
+  .btn:active, .btn-ghost:active, .btn-soft:active { transform: scale(0.97); }
 
   .field {
     width: 100%;
