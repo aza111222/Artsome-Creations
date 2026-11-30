@@ -53,6 +53,8 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 
 - (30 Nov) Header: language ke liye chhota gol button jo chalu zubaan (EN / UR) dikhaye (bara toggle owner ne reject kiya), icon buttons baghair border. Greeting naam ke saath; abhi namoona naam `src/lib/preview-user.ts` mein, task 4 mein login wale user ka naam lagana hai.
 
+- (1 Dec) Client khud account bana sakta hai (email/Google, email verify zaruri), sirf Client role; lead banti hai. Quote form aur invite bhi rahenge. Staff accounts sirf Owner/Admin. Login page par sign up 4c mein banana hai.
+
 ## Open sawal
 Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 
@@ -62,12 +64,12 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 2b. [x] Design preview owner ne approve kiya (30 Nov). Faisle requirements ke "Design feedback" section mein; build karte waqt `docs/design/` ko reference rakhein
 3. [x] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout. UI polish branch `claude/ui-polish` owner ne approve kiya (charcoal shade 1; khali projects box mein "New project" button: solid logo orange, 14px text, abhi juda nahi, task 6 mein judega)
 4. [ ] Supabase setup, login, roles, role switch, RLS tests (jari)
-   - [ ] 4a Local Supabase config (`supabase/config.jsonc`, invite-only) bani; owner ke PC par pehli dafa `npm run db:start` verify karna baqi
+   - [ ] 4a Local Supabase config (`supabase/config.jsonc`, client sign up + email verify) bani; owner ke PC par pehli dafa `npm run db:start` verify karna baqi
    - [ ] 4b Tables, roles aur RLS migrations + tests
    - [ ] 4c Login, session, pehla Owner account
    - [ ] 4d Role switch aur user management
 5. [ ] Cloudflare Free CPU trial
-6. [ ] Lead -> invite -> brief -> quote -> advance approval
+6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval
 7. [ ] PM -> Artist -> tasks -> reviews -> help request
 8. [ ] Chat, files, notifications
 9. [ ] Final payment, delivery, refund, rating
