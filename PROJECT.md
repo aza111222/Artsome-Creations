@@ -56,7 +56,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 1. [x] Open sawal confirm, docs ke gaps theek
 2. [x] Owner ne plan approve kiya (pehle 4 screens ka design, phir code)
 2b. [x] Design preview owner ne approve kiya (30 Nov). Faisle requirements ke "Design feedback" section mein; build karte waqt `docs/design/` ko reference rakhein
-3. [x] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout. UI polish branch `claude/ui-polish` (owner approval baqi: sidebar ka shade)
+3. [x] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout. UI polish branch `claude/ui-polish` owner ne approve kiya (charcoal shade 1; khali projects box mein "New project" button, abhi juda nahi, task 6 mein judega)
 4. [ ] Supabase setup, login, roles, role switch, RLS tests (agla qadam)
 5. [ ] Cloudflare Free CPU trial
 6. [ ] Lead -> invite -> brief -> quote -> advance approval

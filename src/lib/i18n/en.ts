@@ -47,6 +47,8 @@ const en = {
     reviewBody: "When the team sends a preview, you can approve it or ask for changes.",
     projectsTitle: "Your projects",
     projectsEmpty: "No projects yet.",
+    newProject: "New project",
+    newProjectNotReady: "New project requests are not connected yet.",
     paymentsTitle: "Payments by project",
     paymentsEmpty: "No payments yet.",
   },

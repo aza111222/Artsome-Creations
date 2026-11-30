@@ -49,6 +49,8 @@ const urLatn: Dictionary = {
     reviewBody: "Team preview bheje gi to aap approve ya revision maang sakein ge.",
     projectsTitle: "Aap ke projects",
     projectsEmpty: "Abhi koi project nahi.",
+    newProject: "Naya project",
+    newProjectNotReady: "Naye project ki request abhi judi nahi hai.",
     paymentsTitle: "Project ke hisab se payments",
     paymentsEmpty: "Abhi koi payment nahi.",
   },
