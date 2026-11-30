@@ -19,8 +19,8 @@
 
 ## Brand colors (suggested)
 - Logo orange #F05926
-- Dark: background #181818, cards #232323, border #363636, text #F7F5F3, muted #ABA5A0, button #C2410C with text #FFFFFF
-- Light: background #FAF8F6, cards #FFFFFF, border #E8E2DD, text #2C2C2C, muted #6B6560, button #C2410C with text #FFFFFF
+- Dark: background #181818, cards #232323, border #363636, text #F7F5F3, muted #ABA5A0, button #F05926 with text #FFFFFF
+- Light: background #FAF8F6, cards #FFFFFF, border #E8E2DD, text #2C2C2C, muted #6B6560, button #F05926 with text #FFFFFF
 - Status: success #22A06B, warning #E8A317, error #D92D4A, info #3B82F6 (icon ya label ke saath)
 
 ## Layout structure (references sirf structure ke liye, design naya ho sakta hai)
@@ -133,7 +133,8 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Commission rates, lead assignment aur reminder timings Owner ya Admin settings se badal sakein.
 
 ## Design feedback (30 Nov 2026)
-- Dark mode mein bhi buttons gehra orange #C2410C aur safed text. Orange par kala text nahi.
+- Buttons dono modes mein logo orange #F05926 aur safed bold text (16px). Orange par kala text nahi. Contrast 3.4:1 hai, owner ne bright rang ko tarjeeh di.
+- Text field focus par orange ring nahi, halka neutral border. Buttons/links par keyboard focus ring rahe.
 - Progress purane block bars ke bajaye patli smooth bar aur step markers. Sidebar/list mein selected item par outline box nahi, halka background.
 - Dashboard preview video 16:9. Payments har project ke naam ke saath alag dikhen.
 - Revision maangte waqt likhna lazmi ke kya badalna hai; video time aur reference image optional; bachi hui free revisions dikhen.
