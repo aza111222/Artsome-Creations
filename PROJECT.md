@@ -49,6 +49,8 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 - Refund: mukammal tasks ke hisab se Sale Lead raqam propose kare, Owner approve kare, Accountant process kare.
 - Baqi business rules requirements file mein.
 
+- (30 Nov) Dashboard ki sidebar user chhoti/bari kar sake; pasand yaad rahe.
+
 ## Open sawal
 Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 

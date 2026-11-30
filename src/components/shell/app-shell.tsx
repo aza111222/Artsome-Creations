@@ -13,7 +13,7 @@ import { ListPane } from "./list-pane";
 
 /**
  * Shared frame for every role.
- * Dashboard: full sidebar. List pages: icon rail plus a searchable second sidebar.
+ * Dashboard: full sidebar that can be collapsed. List pages: icon rail plus a searchable second sidebar.
  * Small screens: a drawer for navigation and one panel at a time.
  */
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
@@ -25,6 +25,8 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const items: NavItem[] = navigation[role];
   const current = items.find((item) => item.href === pathname);
   const list = current?.list;
+  const collapsed = usePreference(PREFERENCE_KEYS.sidebarCollapsed) === "yes";
+  const compact = Boolean(list) || collapsed;
   const closeDrawer = () => drawer.current?.close();
 
   // An open drawer would keep the page blocked after the window grows past mobile size.
@@ -41,21 +43,31 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         {t.common.skipToContent}
       </a>
 
-      {list ? (
-        <nav aria-label={t.nav.label} className="sidebar hidden w-[68px] flex-none flex-col items-center gap-2 border-r border-line py-3.5 md:flex">
-          <div className="mb-3">
-            <BearMark />
-          </div>
-          <NavLinks items={items} pathname={pathname} compact />
-        </nav>
-      ) : (
-        <nav aria-label={t.nav.label} className="sidebar hidden w-58 flex-none flex-col gap-1 overflow-y-auto border-r border-line px-3.5 py-5 md:flex">
-          <div className="px-1.5 pb-4">
-            <BearMark />
-          </div>
-          <NavLinks items={items} pathname={pathname} />
-        </nav>
-      )}
+      {/* One element for both widths, so the change animates and keyboard focus stays on the toggle. */}
+      <nav
+        aria-label={t.nav.label}
+        className={`sidebar hidden flex-none flex-col whitespace-nowrap border-r transition-[width] duration-[220ms] md:flex ${
+          compact ? "w-[68px] items-center gap-2 py-3.5" : "w-58 gap-1 overflow-y-auto px-3.5 py-5"
+        }`}
+      >
+        <div className={`flex items-center ${compact ? "mb-3 flex-col gap-2" : "justify-between pb-4 pl-1.5"}`}>
+          <BearMark />
+          {/* List pages always use the icon rail, so they have no toggle here. */}
+          {list ? null : (
+            <button
+              type="button"
+              className="btn-ghost !border-0 !px-0 text-muted"
+              onClick={() => writePreference(PREFERENCE_KEYS.sidebarCollapsed, collapsed ? null : "yes")}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? t.common.expandSidebar : t.common.collapseSidebar}
+              title={collapsed ? t.common.expandSidebar : t.common.collapseSidebar}
+            >
+              {collapsed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
+            </button>
+          )}
+        </div>
+        <NavLinks items={items} pathname={pathname} compact={compact} />
+      </nav>
 
       <dialog ref={drawer} className="drawer sidebar md:hidden" aria-label={t.nav.label} onClick={(event) => event.target === drawer.current && closeDrawer()}>
         <div className="flex items-center justify-between gap-3 pb-5">

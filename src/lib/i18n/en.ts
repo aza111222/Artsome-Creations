@@ -6,6 +6,8 @@ const en = {
     skipToContent: "Skip to content",
     openMenu: "Open menu",
     closeMenu: "Close menu",
+    collapseSidebar: "Collapse sidebar",
+    expandSidebar: "Expand sidebar",
     comingLater: "Coming later",
     close: "Close",
   },
