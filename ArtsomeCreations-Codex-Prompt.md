@@ -142,6 +142,7 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Lists mein filters aur unread badge: Chats (All, Unread, Needs review), Projects (All, Needs review, In progress, Completed).
 - Dashboard review card ka daayan hissa video ke saath upar se neeche align ho, beech mein center nahi.
 - Chat ka send button: WhatsApp jaisa gol button, paper plane icon (accessible label ke saath).
+- Shared files (chat side panel aur Project Room): naam ki list ke bajaye thumbnails. Tabs Media / Files / Links ginti ke saath; video par play aur length; click par wahin bara preview (team ke kaam par PREVIEW watermark).
 - Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Account invite link se. (Preview mein, owner approval baqi.) Login ke liye Phase 1 mein ye form chahiye hoga.
 
 ## Phases
