@@ -65,8 +65,8 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 3. [x] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout. UI polish branch `claude/ui-polish` owner ne approve kiya (charcoal shade 1; khali projects box mein "New project" button: solid logo orange, 14px text, abhi juda nahi, task 6 mein judega)
 4. [ ] Supabase setup, login, roles, role switch, RLS tests (jari)
    - [x] 4a Local Supabase config (`supabase/config.jsonc`, client sign up + email verify); 1 Dec ko owner ke PC par chal gaya (Studio http://localhost:54323)
-   - [ ] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`, branch `claude/db-roles`). Cloud stand-in Postgres par 38 tests pass; owner ke PC par `npm run db:update` + `npm run db:test` baqi
-   - [ ] 4c Login, session, pehla Owner account
+   - [x] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`). 1 Dec: owner ke PC par `npm run db:test` 38/38 PASS
+   - [ ] 4c Login, sign up (email verify), session, pehla Owner account (agla qadam, branch `claude/auth-login`)
    - [ ] 4d Role switch aur user management
 5. [ ] Cloudflare Free CPU trial
 6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval
