@@ -37,6 +37,11 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 - Phase 1 payments manual: client receipt/transaction ID de, Accountant verify kare.
 - Phase 1 mein Admin/Owner ki basic user management aur Owner refund approval.
 - Reference screenshot se sirf sidebar aur chat page ka structure.
+- Commission: advance ka 10%, settings se badal sake.
+- Payment/reply reminders: 24 aur 72 ghante; 72 par Sale Lead ko alert.
+- Previews 6 mahine; delete se pehle warning aur Owner approval.
+- Repeat client usi Salesperson ke paas jo usay laya tha. Woh chahe to kisi aur Salesperson ko de sakta hai: temporary (sirf ek project, masroof ho to) ya permanent.
+- Refund: mukammal tasks ke hisab se Sale Lead raqam propose kare, Owner approve kare, Accountant process kare.
 - Baqi business rules requirements file mein.
 
 ## Docs ke gaps (code se pehle theek karne hain)
@@ -51,13 +56,9 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 - [ ] Phase 1 ko chote approval hisson mein baantna; hosting CPU test foundation ke baad
 
 ## Open sawal (owner se confirm karne hain)
-Suggested values, abhi approve nahi:
-1. Commission: advance ka 10%, settings se badle, har Salesperson ka alag
-2. Reminders: 24 aur 72 ghante; 72 par Sale Lead alert
-3. Previews 6 mahine; delete se 14 din pehle warning + Owner approval; financial records delete na hon
-4. Repeat client: pichla Salesperson. Landing form lead: unassigned queue
-5. Repeat project par commission milegi ya nahi
-6. Refund "kaam ke hisab se" ka hisab kaise ho
+1. Landing page form se aayi nayi lead (jis ka abhi koi Salesperson nahi) kis ko mile? Suggestion: unassigned list
+2. Purana client naya project de to Salesperson ko dobara commission mile?
+3. Client dusre Salesperson ko pass ho to commission kis ko mile (temporary aur permanent)?
 
 ## Tasks (ek waqt mein ek)
 1. [ ] Open sawal confirm, docs ke gaps theek
