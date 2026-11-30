@@ -132,7 +132,7 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Kaam shuru hone ke baad refund: mukammal tasks ke hisab se Sale Lead raqam propose kare, Owner approve, Accountant process.
 - Commission rates, lead assignment aur reminder timings Owner ya Admin settings se badal sakein.
 
-## Design feedback (30 Nov 2026)
+## Design feedback (30 Nov 2026, preview owner ne approve kiya)
 - Buttons dono modes mein logo orange #F05926 aur safed bold text (16px). Orange par kala text nahi. Contrast 3.4:1 hai, owner ne bright rang ko tarjeeh di.
 - Text field focus par orange ring nahi, halka neutral border. Buttons/links par keyboard focus ring rahe.
 - Progress purane block bars ke bajaye patli smooth bar aur step markers. Sidebar/list mein selected item par outline box nahi, halka background.
@@ -145,7 +145,9 @@ Free providers se shuru, provider badalne ka option rakho, API keys sirf server 
 - Shared files (chat side panel aur Project Room): naam ki list ke bajaye thumbnails. Tabs Media / Files / Links ginti ke saath; video par play aur length; click par wahin bara preview (team ke kaam par PREVIEW watermark).
 - Project Room mein har task ke saath image ya video icon aur file ginti (paper clip nahi); status labels barabar chaurai aur columns seedhi line mein; row khulne par wahin thumbnails aur preview. Client ko sirf approved aur uske review wale kaam ki files; team ke review se pehle wali files nahi; locked task par kuch nahi. Database permissions mein bhi yehi rule.
 - Har chat mein message search (WhatsApp jaisa side panel, match highlight, result par click se message nishan). Sirf usi chat ki search jis ki user ko ijazat ho. Tareekh se search baad mein.
-- Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Account invite link se. (Preview mein, owner approval baqi.) Login ke liye Phase 1 mein ye form chahiye hoga.
+- Left sidebar search: Messages mein chat ke naam aur saari (ijazat wali) chats ke message; My projects mein project, task aur file ke naam. Results groups mein, match highlight, click par seedha wahan.
+- Project details panel: Next step, Payment (total, paid, remaining, receipt link), Scope (deadline, service, format, free revisions), contacts aur Message button.
+- Login page par naye client ke liye "Request a quote" (account nahi banta, nayi lead banti hai). Account invite link se. (Owner approved, 30 Nov.) Login ke liye Phase 1 mein ye form chahiye hoga.
 
 ## Phases
 1. Login, roles, language toggle, Client -> Salesperson -> Sale Lead -> Accountant -> PM -> Artist ka poora flow, help request, chat, files/comments, app + email notifications
