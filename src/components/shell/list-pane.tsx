@@ -17,7 +17,7 @@ export function ListPane({ kind }: { kind: keyof typeof FILTERS }) {
   const emptyText = kind === "messages" ? t.lists.messagesEmpty : t.lists.projectsEmpty;
 
   return (
-    <aside aria-label={searchLabel} className="flex h-full w-full flex-col gap-3 overflow-y-auto p-3 md:w-[299px]">
+    <aside aria-label={searchLabel} className="enter flex h-full w-full flex-col gap-3 overflow-y-auto p-3 md:w-[299px]">
       <input
         type="search"
         name="search"

@@ -13,7 +13,7 @@ import { ListPane } from "./list-pane";
 
 /**
  * Shared frame for every role.
- * Dashboard: full sidebar. List pages: icon rail plus a searchable second sidebar.
+ * Dashboard: full sidebar that can be collapsed. List pages: icon rail plus a searchable second sidebar.
  * Small screens: a drawer for navigation and one panel at a time.
  */
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
@@ -25,6 +25,13 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const items: NavItem[] = navigation[role];
   const current = items.find((item) => item.href === pathname);
   const list = current?.list;
+  const collapsed = usePreference(PREFERENCE_KEYS.sidebarCollapsed) === "yes";
+  const compact = Boolean(list) || collapsed;
+  const toggleKey = list ? PREFERENCE_KEYS.listHidden : PREFERENCE_KEYS.sidebarCollapsed;
+  const toggleClosed = list ? listHidden : collapsed;
+  const toggleLabel = list
+    ? listHidden ? t.lists.show : t.lists.hide
+    : collapsed ? t.common.expandSidebar : t.common.collapseSidebar;
   const closeDrawer = () => drawer.current?.close();
 
   // An open drawer would keep the page blocked after the window grows past mobile size.
@@ -41,21 +48,18 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         {t.common.skipToContent}
       </a>
 
-      {list ? (
-        <nav aria-label={t.nav.label} className="sidebar hidden w-[68px] flex-none flex-col items-center gap-2 border-r border-line py-3.5 md:flex">
-          <div className="mb-3">
-            <BearMark />
-          </div>
-          <NavLinks items={items} pathname={pathname} compact />
-        </nav>
-      ) : (
-        <nav aria-label={t.nav.label} className="sidebar hidden w-58 flex-none flex-col gap-1 overflow-y-auto border-r border-line px-3.5 py-5 md:flex">
-          <div className="px-1.5 pb-4">
-            <BearMark />
-          </div>
-          <NavLinks items={items} pathname={pathname} />
-        </nav>
-      )}
+      {/* Both widths share padding, gaps and logo height, so icons never move. Only the width and labels change. */}
+      <nav
+        aria-label={t.nav.label}
+        className={`sidebar hidden flex-none flex-col gap-1 border-r px-3 py-4 transition-[width] duration-[220ms] md:flex ${
+          compact ? "w-[69px]" : "w-58"
+        }`}
+      >
+        <div className="mb-3 flex h-11 flex-none items-center pl-0.5">
+          <BearMark />
+        </div>
+        <NavLinks items={items} pathname={pathname} compact={compact} />
+      </nav>
 
       <dialog ref={drawer} className="drawer sidebar md:hidden" aria-label={t.nav.label} onClick={(event) => event.target === drawer.current && closeDrawer()}>
         <div className="flex items-center justify-between gap-3 pb-5">
@@ -74,18 +78,17 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           <button type="button" className="btn-ghost !px-0 md:hidden" onClick={() => drawer.current?.showModal()} aria-label={t.common.openMenu}>
             <Menu aria-hidden className="size-5" />
           </button>
-          {list ? (
-            <button
-              type="button"
-              className="btn-ghost !hidden !px-0 md:!inline-flex"
-              onClick={() => writePreference(PREFERENCE_KEYS.listHidden, listHidden ? null : "yes")}
-              aria-expanded={!listHidden}
-              aria-label={listHidden ? t.lists.show : t.lists.hide}
-              title={listHidden ? t.lists.show : t.lists.hide}
-            >
-              {listHidden ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
-            </button>
-          ) : null}
+          {/* One toggle in one place: the second sidebar on list pages, the main sidebar elsewhere. */}
+          <button
+            type="button"
+            className="btn-ghost !hidden !px-0 md:!inline-flex"
+            onClick={() => writePreference(toggleKey, toggleClosed ? null : "yes")}
+            aria-expanded={!toggleClosed}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+          >
+            {toggleClosed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
+          </button>
           <h1 className="mr-auto text-xl">{current ? t.nav[current.key] : t.brand}</h1>
           <PreferenceControls />
         </header>
@@ -101,7 +104,10 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
             </div>
           ) : null}
           <main id="content" tabIndex={-1} className={`min-w-0 flex-1 overflow-y-auto p-4 md:p-8 ${list ? "hidden md:block" : ""}`}>
-            {children}
+            {/* A new key per page replays the short fade, so page changes do not snap. */}
+            <div key={pathname} className="enter h-full">
+              {children}
+            </div>
           </main>
         </div>
       </div>
@@ -113,20 +119,24 @@ type NavLinksProps = { items: NavItem[]; pathname: string; compact?: boolean; on
 
 function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
   const { t } = useLanguage();
-  const shape = compact ? "nav-item w-11 justify-center !px-0" : "nav-item";
-  const text = (label: string) => (compact ? <span className="tip">{label}</span> : <span>{label}</span>);
+  // The label stays in the page when compact (screen readers still read it); it only fades and clips.
+  const text = (label: string) => (
+    <>
+      <span className={`min-w-0 overflow-hidden whitespace-nowrap transition-opacity duration-[220ms] ${compact ? "opacity-0" : ""}`}>{label}</span>
+      {compact ? <span aria-hidden className="tip">{label}</span> : null}
+    </>
+  );
 
   return (
     <>
       {items.map(({ key, href, icon: Icon }) => {
         const label = t.nav[key];
         if (!href) {
-          const soon = `${label}: ${t.common.comingLater}`;
           return (
-            <span key={key} className={`${shape} opacity-55`}>
+            <span key={key} className="nav-item flex-none opacity-55">
               <Icon aria-hidden className="size-5 flex-none" />
-              {compact ? <span className="tip">{soon}</span> : <span>{label}</span>}
-              <span className="sr-only">{compact ? soon : t.common.comingLater}</span>
+              {text(label)}
+              <span className="sr-only">{t.common.comingLater}</span>
             </span>
           );
         }
@@ -134,9 +144,8 @@ function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
           <Link
             key={key}
             href={href}
-            className={shape}
+            className="nav-item flex-none"
             aria-current={pathname === href ? "page" : undefined}
-            aria-label={compact ? label : undefined}
             onClick={onNavigate}
           >
             <Icon aria-hidden className="size-5 flex-none" />
@@ -144,7 +153,7 @@ function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
           </Link>
         );
       })}
-      <Link href="/login" className={`${shape} mt-auto`} aria-label={compact ? t.nav.signOut : undefined} onClick={onNavigate}>
+      <Link href="/login" className="nav-item mt-auto flex-none" onClick={onNavigate}>
         <LogOut aria-hidden className="size-5 flex-none" />
         {text(t.nav.signOut)}
       </Link>
