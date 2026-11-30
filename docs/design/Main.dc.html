@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.dark{--bg:#181818;--card:#232323;--line:#363636;--text:#F7F5F3;--muted:#ABA5A0;--btn:#F05926;--on:#181818;--soft:#33231C;--accent:#FF7A4D}
+.light{--bg:#FAF8F6;--card:#FFFFFF;--line:#E8E2DD;--text:#2C2C2C;--muted:#6B6560;--btn:#C2410C;--on:#FFFFFF;--soft:#FBEADF;--accent:#B23B0A}
+.app{background:var(--bg);color:var(--text);font-family:'Hanken Grotesk',sans-serif;font-size:15px;line-height:1.45;transition:background .25s,color .25s}
+.app *{box-sizing:border-box}
+h1,h2,h3{font-family:Outfit,sans-serif;margin:0;line-height:1.2}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .15s,filter .15s,background .2s}button:hover{filter:brightness(1.1)}button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--btn);color:var(--on);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+a.btn,a.btn:hover{color:var(--on)}
+.ghost{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--muted);font-weight:600;transition:background .2s}
+.nav:hover{background:var(--soft);color:var(--text)}.on{background:var(--soft);color:var(--text)}
+.mut{color:var(--muted)}.chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.field{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+.strip{display:flex;gap:4px}.f{height:30px;flex:1;border-radius:5px;border:1px solid var(--line);min-width:14px}
+.done{background:#22A06B;border-color:#22A06B}.now{background:var(--btn);border-color:var(--btn);animation:pulse 1.6s ease-in-out infinite}
+.lock{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 7px)}
+@keyframes pulse{50%{opacity:.55}}@keyframes pop{from{opacity:0;transform:translateY(6px)}}.pop{animation:pop .22s ease-out}
+@media (prefers-reduced-motion:reduce){.app *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="app {{theme}}" style="min-height:100vh;display:flex;flex-wrap:wrap">
+<section style="flex:1 1 480px;background:var(--card);border-right:1px solid var(--line);padding:56px;display:flex;flex-direction:column;justify-content:space-between;gap:48px">
+<div><sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><img src="/_blob/d4f9db3af9aa27b1da8058ec8cd4f67f" alt="Artsome Creations" style="width:240px;height:auto"></sc-if><sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><img src="/_blob/523c4ad9102ad2616dc3fafa7b0fdb74" alt="Artsome Creations" style="width:240px;height:auto"></sc-if></div>
+<div style="display:flex;flex-direction:column;gap:28px;max-width:520px">
+<h1 style="font-size:44px">{{t.head}}</h1>
+<p class="mut" style="font-size:18px">{{t.sub}}</p>
+<div class="strip" style="align-items:flex-end" role="img" aria-label="Project progress shown as animation frames"><div class="f done" style="height:46px"></div><div class="f done" style="height:62px"></div><div class="f done" style="height:78px"></div><div class="f done" style="height:94px"></div><div class="f now" style="height:110px"></div><div class="f lock" style="height:94px"></div><div class="f lock" style="height:78px"></div><div class="f lock" style="height:62px"></div></div>
+</div>
+<p class="mut">2D animation, illustration and character design</p>
+</section>
+<main style="flex:1 1 420px;display:flex;flex-direction:column;padding:24px">
+<div style="display:flex;justify-content:flex-end;gap:8px"><button class="ghost" onClick="{{lang}}">{{t.other}}</button><button class="ghost" onClick="{{flip}}" aria-label="Switch dark or light mode"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div>
+<div style="flex:1;display:flex;align-items:center;justify-content:center">
+<div style="width:100%;max-width:380px;display:flex;flex-direction:column;gap:16px">
+<h2 style="font-size:28px">{{t.signin}}</h2>
+<label style="display:flex;flex-direction:column;gap:6px;font-weight:600">Email<input class="field" type="email" placeholder="you@example.com"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-weight:600">Password<input class="field" type="password" placeholder="Password"></label>
+<a class="btn" href="Dashboard.dc.html">{{t.signin}}</a>
+<button class="ghost">{{t.google}}</button>
+<button class="ghost" style="border:0;color:var(--accent)">{{t.forgot}}</button>
+<p class="mut" style="text-align:center">{{t.invite}}</p>
+</div></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["dark", "light"], "default": "dark"}, "$preview": {"width": 1360, "height": 860}}'>
+class Component extends DCLogic {
+state = {};
+renderVals() {
+const s = this.state;
+const theme = s.theme ?? this.props.theme ?? 'dark';
+const base = { theme, isDark: theme === 'dark', isLight: theme === 'light', flip: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }) };
+const ur = s.ur ?? false;
+const t = ur
+ ? { head: 'Aap ka project, frame by frame', sub: 'Progress dekhein, kaam approve karein aur team se baat karein.', signin: 'Sign in karein', google: 'Google se continue karein', forgot: 'Password bhool gaye?', invite: 'Naya account sirf invite link se banta hai.', other: 'English' }
+ : { head: 'Your project, frame by frame', sub: 'Follow progress, approve work and talk to the team.', signin: 'Sign in', google: 'Continue with Google', forgot: 'Forgot password?', invite: 'New accounts are created from an invite link.', other: 'Roman Urdu' };
+return { ...base, t, lang: () => this.setState({ ur: !ur }) };
+}
+}
+</script>
+</body>
+</html>

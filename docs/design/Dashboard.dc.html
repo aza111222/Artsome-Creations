@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.dark{--bg:#181818;--card:#232323;--line:#363636;--text:#F7F5F3;--muted:#ABA5A0;--btn:#F05926;--on:#181818;--soft:#33231C;--accent:#FF7A4D}
+.light{--bg:#FAF8F6;--card:#FFFFFF;--line:#E8E2DD;--text:#2C2C2C;--muted:#6B6560;--btn:#C2410C;--on:#FFFFFF;--soft:#FBEADF;--accent:#B23B0A}
+.app{background:var(--bg);color:var(--text);font-family:'Hanken Grotesk',sans-serif;font-size:15px;line-height:1.45;transition:background .25s,color .25s}
+.app *{box-sizing:border-box}
+h1,h2,h3{font-family:Outfit,sans-serif;margin:0;line-height:1.2}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .15s,filter .15s,background .2s}button:hover{filter:brightness(1.1)}button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--btn);color:var(--on);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+a.btn,a.btn:hover{color:var(--on)}
+.ghost{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--muted);font-weight:600;transition:background .2s}
+.nav:hover{background:var(--soft);color:var(--text)}.on{background:var(--soft);color:var(--text)}
+.mut{color:var(--muted)}.chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.field{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+.strip{display:flex;gap:4px}.f{height:30px;flex:1;border-radius:5px;border:1px solid var(--line);min-width:14px}
+.done{background:#22A06B;border-color:#22A06B}.now{background:var(--btn);border-color:var(--btn);animation:pulse 1.6s ease-in-out infinite}
+.lock{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 7px)}
+@keyframes pulse{50%{opacity:.55}}@keyframes pop{from{opacity:0;transform:translateY(6px)}}.pop{animation:pop .22s ease-out}
+@media (prefers-reduced-motion:reduce){.app *{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="app {{theme}}" style="min-height:100vh;display:flex;flex-wrap:wrap"><nav aria-label="Main" style="flex:1 0 232px;max-width:232px;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px"><div style="padding:0 6px 20px"><sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><img src="/_blob/d4f9db3af9aa27b1da8058ec8cd4f67f" alt="Artsome Creations" style="width:170px;height:auto"></sc-if><sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><img src="/_blob/523c4ad9102ad2616dc3fafa7b0fdb74" alt="Artsome Creations" style="width:170px;height:auto"></sc-if></div><a class="nav on" href="Dashboard.dc.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Dashboard</a><a class="nav" href="Projects.dc.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 12h18"/></svg>My projects</a><a class="nav" href="Chat.dc.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16v12H9l-5 4z"/></svg>Messages</a><span class="nav"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Payments</span><span class="nav"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</span><a class="nav" href="Main.dc.html" style="margin-top:auto">Sign out</a></nav>
+<main style="flex:999 1 560px;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:22px">
+<header style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><h1 style="font-size:28px">Assalam o alaikum, Sara</h1><p class="mut">One task is waiting for your review.</p></div><div style="display:flex;gap:8px"><a class="btn" href="Projects.dc.html">New project</a><button class="ghost" aria-label="Notifications"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 17V10a6 6 0 0112 0v7l2 2H4zM10 21h4"/></svg></button><button class="ghost" onClick="{{flip}}" aria-label="Switch dark or light mode"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div></header>
+<section class="card" style="padding:20px;display:flex;flex-wrap:wrap;gap:20px;border-color:var(--btn)">
+<div style="flex:1 1 340px"><div style="position:relative;aspect-ratio:16/7;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden"><span aria-hidden="true" style="position:absolute;font:700 34px Outfit,sans-serif;opacity:.1;transform:rotate(-14deg);white-space:nowrap">PREVIEW  ARTSOME CREATIONS  PREVIEW</span><button class="btn" aria-label="Play preview" style="width:64px;height:64px;border-radius:50%;padding:0;position:relative"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 5l11 7-11 7z"/></svg></button></div></div>
+<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:12px;justify-content:center"><span class="chip" style="align-self:flex-start">Needs your review</span><h2 style="font-size:22px">Rough animation, Mascot intro</h2><p class="mut">Version 2. Check the timing and poses, then approve or ask for changes.</p><sc-if value="{{pending}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" onClick="{{approve}}">Approve task</button><button class="ghost" onClick="{{revise}}">Revision chahiye</button></div></sc-if>
+<sc-if value="{{decided}}" hint-placeholder-val="{{ false }}"><div class="pop" role="status" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--soft);border-radius:10px;padding:8px 14px"><strong style="flex:1">{{result}}</strong><button class="ghost" onClick="{{undo}}">Undo</button></div></sc-if></div></section>
+<div style="display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start">
+<section style="flex:999 1 420px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Your projects</h2>
+<a class="card" href="Projects.dc.html" style="display:flex;flex-direction:column;gap:12px;padding:18px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h3 style="font-size:18px">Mascot intro</h3><p class="mut">2D animation, 20 seconds</p></div><span class="chip">In review</span></div><div class="strip" role="img" aria-label="2 of 5 tasks approved"><div class="f done"></div><div class="f done"></div><div class="f now"></div><div class="f lock"></div><div class="f lock"></div></div><div class="mut" style="display:flex;justify-content:space-between"><span>2 of 5 tasks approved</span><span>Due 14 Dec</span></div></a>
+<a class="card" href="Projects.dc.html" style="display:flex;flex-direction:column;gap:12px;padding:18px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h3 style="font-size:18px">Stream emote pack</h3><p class="mut">8 emotes</p></div><span class="chip">In progress</span></div><div class="strip" role="img" aria-label="5 of 8 tasks approved"><div class="f done"></div><div class="f done"></div><div class="f done"></div><div class="f done"></div><div class="f done"></div><div class="f now"></div><div class="f lock"></div><div class="f lock"></div></div><div class="mut" style="display:flex;justify-content:space-between"><span>5 of 8 tasks approved</span><span>Due 8 Dec</span></div></a>
+<a class="card" href="Projects.dc.html" style="display:flex;flex-direction:column;gap:12px;padding:18px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h3 style="font-size:18px">Hero character sheet</h3><p class="mut">Character design</p></div><span class="chip">Completed</span></div><div class="strip" role="img" aria-label="4 of 4 tasks approved"><div class="f done"></div><div class="f done"></div><div class="f done"></div><div class="f done"></div></div><div class="mut" style="display:flex;justify-content:space-between"><span>4 of 4 tasks approved</span><span>Delivered 20 Nov</span></div></a></section>
+<aside style="flex:1 1 260px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Payments</h2>
+<div class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px"><p class="mut">Final payment, due after all tasks are approved</p><strong style="font:700 30px Outfit,sans-serif">$450</strong><p>Advance $450 confirmed</p><button class="ghost">View receipt</button></div>
+<h2 style="font-size:20px;margin-top:8px">Recent updates</h2>
+<div class="card" style="padding:6px 18px"><p style="padding:12px 0;border-bottom:1px solid var(--line)">Rough animation v2 is ready<br><span class="mut">1 hour ago</span></p><p style="padding:12px 0">Emote 5 approved<br><span class="mut">Yesterday</span></p></div></aside></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["dark", "light"], "default": "dark"}, "$preview": {"width": 1360, "height": 1040}}'>
+class Component extends DCLogic {
+state = {};
+renderVals() {
+const s = this.state;
+const theme = s.theme ?? this.props.theme ?? 'dark';
+const base = { theme, isDark: theme === 'dark', isLight: theme === 'light', flip: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }) };
+const d = s.d;
+const rv = { pending: !d, decided: !!d, result: d === 'ok' ? 'Approved. The next task is now unlocked.' : 'Revision requested. The team has been notified.', approve: () => this.setState({ d: 'ok' }), revise: () => this.setState({ d: 'rev' }), undo: () => this.setState({ d: null }) };
+return { ...base, ...rv };
+}
+}
+</script>
+</body>
+</html>

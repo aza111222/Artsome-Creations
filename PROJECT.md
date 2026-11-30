@@ -19,6 +19,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 | `docs/superpowers/plans/2026-11-28-framecraft.md` | 5 phase ka plan |
 | `docs/pages.md`, `docs/database-schema.md`, `docs/role-permissions.md` | Pages, schema, permissions (proposed) |
 | `docs/local-setup-and-hosting.md` | Windows setup aur free limits |
+| `docs/design/` | Design preview ka source (Claude Design canvas: https://claude.ai/artifact/359cJrNWT925HLBLgyLE2v ). Logo `/_blob/` links sirf canvas par chalte hain; asal files `references/` mein |
 | `references/` | Logo, logo animation, sidebar/chat structure reference |
 | `Dashboards and pages/` | Purane Stitch designs. Sirf reference, follow karna lazmi nahi |
 | `.agents/skills/` | Project skills (`framecraft` mein project rules) |
@@ -49,7 +50,8 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 
 ## Tasks (ek waqt mein ek)
 1. [x] Open sawal confirm, docs ke gaps theek
-2. [ ] Owner plan approve kare (agla qadam)
+2. [x] Owner ne plan approve kiya (pehle 4 screens ka design, phir code)
+2b. [ ] Design preview (Login, client dashboard dark/light, Projects room, Chat): owner approval baqi (agla qadam)
 3. [ ] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout
 4. [ ] Supabase setup, login, roles, role switch, RLS tests
 5. [ ] Cloudflare Free CPU trial
