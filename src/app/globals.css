@@ -1,0 +1,163 @@
+@import "tailwindcss" source("../");
+
+/* Brand tokens. Change brand colours here only. */
+:root {
+  color-scheme: light;
+  --bg: #faf8f6;
+  --card: #ffffff;
+  --line: #e8e2dd;
+  --text: #2c2c2c;
+  --muted: #6b6560;
+  --btn: #f05926;
+  --on: #ffffff;
+  --soft: #fbeadf;
+  --accent: #b23b0a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #181818;
+    --card: #232323;
+    --line: #363636;
+    --text: #f7f5f3;
+    --muted: #aba5a0;
+    --soft: #33231c;
+    --accent: #ff7a4d;
+  }
+  :root:not([data-theme="light"]) .logo-light { display: none; }
+  :root:not([data-theme="light"]) .logo-dark { display: block; }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #181818;
+  --card: #232323;
+  --line: #363636;
+  --text: #f7f5f3;
+  --muted: #aba5a0;
+  --soft: #33231c;
+  --accent: #ff7a4d;
+}
+
+.logo-dark { display: none; }
+:root[data-theme="dark"] .logo-light { display: none; }
+:root[data-theme="dark"] .logo-dark { display: block; }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-btn: var(--btn);
+  --color-on: var(--on);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-display: "Outfit Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--btn); color: var(--on); }
+  input, textarea { caret-color: var(--accent); }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+}
+
+@layer components {
+  .btn, .btn-ghost {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 10px;
+    padding: 0 16px;
+    transition: transform 150ms, filter 150ms, background-color 200ms;
+  }
+  .btn { background: var(--btn); color: var(--on); font-size: 16px; font-weight: 700; }
+  .btn-ghost { min-width: 44px; border: 1px solid var(--line); font-weight: 600; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn-ghost:hover { background: var(--soft); }
+  .btn:active, .btn-ghost:active { transform: scale(0.97); }
+
+  .field {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    padding: 0 14px;
+    font-size: 16px; /* 16px stops iOS zooming in on focus */
+  }
+  /* Owner choice: text fields get a quiet border on focus, not an orange ring. */
+  .field:focus-visible { outline: 0; border-color: var(--muted); }
+
+  .nav-item {
+    position: relative;
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 12px;
+    border-radius: 10px;
+    padding: 0 12px;
+    color: var(--muted);
+    font-weight: 600;
+    transition: background-color 200ms;
+  }
+  a.nav-item:hover { background: var(--soft); color: var(--text); }
+  .nav-item[aria-current="page"] { background: var(--soft); color: var(--accent); }
+
+  /* Icon rail tooltip: visible on hover and keyboard focus. */
+  .tip {
+    pointer-events: none;
+    position: absolute;
+    left: calc(100% + 10px);
+    z-index: 20;
+    white-space: nowrap;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    padding: 4px 10px;
+    color: var(--text);
+    font-size: 13px;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .nav-item:hover .tip, .nav-item:focus-visible .tip { opacity: 1; visibility: visible; }
+
+  .drawer {
+    margin: 0;
+    height: 100dvh;
+    max-height: none;
+    width: min(280px, 85vw);
+    border: 0;
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px 12px;
+    overscroll-behavior: contain;
+  }
+  .drawer[open] { display: flex; flex-direction: column; animation: drawer-in 220ms ease-out; }
+  .drawer::backdrop { background: rgb(0 0 0 / 0.55); }
+
+  .enter { animation: enter 220ms ease-out; }
+  .frame { animation: enter 350ms ease-out both; }
+}
+
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes drawer-in { from { transform: translateX(-100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
