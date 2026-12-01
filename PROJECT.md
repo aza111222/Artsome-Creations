@@ -78,7 +78,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
    - [x] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`). 1 Dec: owner ke PC par `npm run db:test` 38/38 PASS
    - [x] 4c Login, sign up (email verify), password reset, session, pehla Owner account. 1 Dec: owner ke PC par check ho gaya
    - [ ] 4d Role switch aur user management (owner PC par test ho raha; band account turant rokne ka fix branch `claude/session-guard`)
-5. [~] Cloudflare Free CPU trial (code tayyar 2 Dec; asli deploy + CPU napna baqi, neeche "Cloudflare (task 5)")
+5. [~] Cloudflare Free CPU trial (deploy chal gaya 2 Dec; asli CPU napna baqi, Supabase cloud chahiye, neeche "Cloudflare (task 5)")
 6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval
 7. [ ] PM -> Artist -> tasks -> reviews -> help request
 8. [ ] Chat, files, notifications
@@ -133,3 +133,6 @@ Node 24, Git aur Docker Desktop owner ke PC par hain. Local Supabase se pehle Do
 - Adapter: OpenNext `@opennextjs/cloudflare` (Cloudflare vinext ko naye apps ke liye recommend karta hai, hum OpenNext par hain). Files: `open-next.config.ts`, `wrangler.jsonc`. Scripts: `npm run cf:build`, `cf:preview`, `cf:deploy`.
 - Cloud mein check (2 Dec): build theek; Worker size 1.6 MB gzip (free hadd 3 MiB); `wrangler dev` (asli Workers runtime) mein `/login` 200 aur bina session `/dashboard` -> `/login` redirect, yani `proxy.ts` chalta hai. `proxy.ts` ka Node middleware support OpenNext mein **experimental** hai.
 - Baqi: asli deploy (Cloudflare dashboard se GitHub repo jodna) aur CPU time napna (free plan 10 ms). Asli login ke liye Supabase **cloud** project chahiye (env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; migrations `supabase db push` se).
+- **Deploy ho gaya (2 Dec):** https://artsome-creations.artandsaieen.workers.dev (Workers Builds, GitHub `main` se auto-update). Build command `npx opennextjs-cloudflare build`, deploy command `npx wrangler deploy`. Login page online khula, worker startup 31 ms. Abhi dummy Supabase env, is liye login par "Could not reach the server" aata hai.
+- Owner ke Chrome mein link nahi khulta tha (ERR_CONNECTION_RESET), Edge mein khulta hai: masla Chrome side ka, Cloudflare ya code ka nahi. `workers.dev` address mein pehle `workers_dev` band tha, dashboard se on kiya; ab `wrangler.jsonc` mein `workers_dev: true`.
+- Agla: Supabase cloud project (free), env vars Cloudflare mein, `supabase db push`, phir asli login + CPU time (free hadd 10 ms).
