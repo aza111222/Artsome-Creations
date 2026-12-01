@@ -30,7 +30,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 ## Halat (1 Dec)
 **Complete:** requirements, plan, pages list, schema draft, permissions draft, setup guide, logo files, skills.
 **Design:** pehli 4 screens ka preview approved.
-**Bana hua:** app skeleton (theme, fonts, logo, English/Roman Urdu, sidebar/drawer, khali dashboard/projects/messages), local Supabase, roles + RLS, aur 4c: sign up, email confirm, login, password reset, session, sign out. App pages ab login ke baghair nahi khulte; disabled account roka jata hai; greeting login wale user ke naam se.
+**Bana hua:** app skeleton (theme, fonts, logo, English/Roman Urdu, sidebar/drawer, khali dashboard/projects/messages), local Supabase, roles + RLS, aur 4c: sign up, email confirm, login, password reset, session, sign out. App pages ab login ke baghair nahi khulte; disabled account roka jata hai; greeting login wale user ke naam se. 4d: role switch, role ke mutabiq menu, Users page (roles, account on/off, reset link), Role access table.
 **4c ki testing:** owner ke PC par asal Supabase ke saath chala (1 Dec); Owner account ban gaya. Baad ka izafa (confirm password, show password; branch `claude/password-confirm`) cloud mein nakli auth server se test hua.
 **Adhoora:** Google login (button sirf batata hai ke set nahi; Google credentials chahiye), quote form kuch nahi bhejta, koi project data nahi. Right details panel tab banega jab project data hoga. shadcn abhi install nahi.
 **Toota hua:** koi maloom bug nahi.
