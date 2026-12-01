@@ -7,18 +7,19 @@ import { useLanguage } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/en";
 import type { Role } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/client";
+import { NO_DETAILS, type Details } from "@/lib/profile";
 import { filterUsers, userError, type UserFilter, type UserRow } from "@/lib/users";
 import { AccessTable } from "./access-table";
 import { UserPanel } from "./user-panel";
 
 type Message =
-  | { ok: "saved" | "resetSent" | "turnedOff" | "turnedOn" }
+  | { ok: "saved" | "detailsSaved" | "resetSent" | "turnedOff" | "turnedOn" }
   | { error: keyof Dictionary["users"]["errors"] }
   | null;
 
 const FILTERS: UserFilter[] = ["all", "staff", "clients", "off"];
 
-export function UsersPage({ users }: { users: UserRow[] | null }) {
+export function UsersPage({ users, details }: { users: UserRow[] | null; details: Record<string, Details> }) {
   const { t } = useLanguage();
   const me = useCurrentUser();
   const router = useRouter();
@@ -197,9 +198,14 @@ export function UsersPage({ users }: { users: UserRow[] | null }) {
               // Starts fresh for another person, or when the saved roles change.
               key={`${selected.id}:${selected.roles.join()}`}
               user={selected}
+              details={details[selected.id] ?? NO_DETAILS}
               busy={busy}
               onClose={() => setSelectedId(null)}
               onSave={(roles) => saveRoles(selected, roles)}
+              onDetailsDone={(error) => {
+                setMessage(error ? { error: error === "unknown" ? "unknown" : "notAllowed" } : { ok: "detailsSaved" });
+                if (!error) startRefresh(() => router.refresh());
+              }}
               onReset={() => change(() => createClient().auth.resetPasswordForEmail(selected.email), "resetSent")}
             />
           ) : null}

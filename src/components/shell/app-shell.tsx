@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -92,7 +92,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           >
             {toggleClosed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
           </button>
-          <h1 className="mr-auto text-xl">{current ? t.nav[current.key] : t.brand}</h1>
+          <h1 className="mr-auto text-xl">{current ? t.nav[current.key] : pathname === "/profile" ? t.nav.profile : t.brand}</h1>
           <RoleSwitcher />
           <PreferenceControls />
         </header>
@@ -157,9 +157,18 @@ function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
           </Link>
         );
       })}
+      <Link
+        href="/profile"
+        className="nav-item mt-auto flex-none"
+        aria-current={pathname === "/profile" ? "page" : undefined}
+        onClick={onNavigate}
+      >
+        <UserRound aria-hidden className="size-5 flex-none" />
+        {text(t.nav.profile)}
+      </Link>
       <button
         type="button"
-        className="nav-item mt-auto flex-none text-left"
+        className="nav-item flex-none text-left"
         onClick={() => {
           onNavigate?.();
           void signOut();

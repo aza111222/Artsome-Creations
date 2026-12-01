@@ -111,6 +111,12 @@ Code: `src/app` (pages), `src/components`, `src/lib` (translations `lib/i18n`, m
 
 - Chalte session mein band account ya badle roles: `components/access-guard.tsx` har page change, tab par wapsi aur har 30 second par check karta hai. Nayi data tables par RLS mein `is_enabled()` / active role lazmi (asal hifazat wahi hai).
 
+## Profile (1-2 Dec)
+- `/profile` (menu mein "My profile"): Profile tab (naam, phone, address, city, country; Edit se badlein) aur Security tab (naya email confirm link se, password confirm ke saath).
+- Users panel mein Details + Edit (Owner/Admin). Phone/address table `profile_details`: khud, Owner, Admin aur HR (active role) parh sakte hain; likhna sirf `save_profile_details` se.
+- Email badalne mein `double_confirm_changes: false` (sirf naya email confirm hota hai). Config badla hai: `npm run db:stop`, `db:start`.
+- **Baqi:** photo upload (private Storage bucket, JPG/PNG 2 MB; abhi initials), "Poori profile" page projects ke saath.
+
 ## Database
 `npm run db:update` nayi migrations lagata hai (data rehta hai). `npm run db:test` RLS tests. Docker na ho (Linux): `bash scripts/db-test/run.sh` (sirf stand-in, asal check db:test).
 Pehla Owner: account banne ke baad Studio SQL editor mein `select app_private.bootstrap_owner('email');` (sirf pehli dafa).

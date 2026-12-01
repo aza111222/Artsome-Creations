@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(43);
+select plan(52);
 
 -- A real owner may already exist on this computer; ignore it inside this transaction.
 delete from public.user_roles where role_key = 'owner';
@@ -121,6 +121,26 @@ select is(app_private.active_role(), null, 'another person''s session gives no r
 select pg_temp.sign_in('c2');
 select throws_ok($$ select set_active_role('client') $$,
   '42501', 'account_unavailable', 'a signed-out session cannot act');
+
+-- Profile details (phone and address are private)
+select pg_temp.sign_in('c1');
+select lives_ok($$ select save_profile_details('00000000-0000-0000-0000-0000000000c1', 'Client One', '+92 300 1234567', 'Gulshan', 'Karachi', 'Pakistan') $$,
+  'person saves own details');
+select is((select phone from profile_details), '+92 300 1234567', 'person reads own phone');
+select throws_ok($$ select save_profile_details('00000000-0000-0000-0000-0000000000b1', 'Hacked', null, null, null, null) $$,
+  '42501', 'not_allowed', 'client cannot change someone else');
+select throws_ok($$ select save_profile_details('00000000-0000-0000-0000-0000000000c1', 'Client One', 'abc', null, null, null) $$,
+  '23514', 'phone_invalid', 'bad phone is refused');
+select pg_temp.sign_in('b1');
+select is_empty($$ select * from profile_details $$, 'artist cannot read other phones');
+select pg_temp.sign_in('a2');
+select lives_ok($$ select admin_set_user_roles('00000000-0000-0000-0000-0000000000b1', array['artist','pm','hr']) $$,
+  'admin gives HR role');
+select lives_ok($$ select save_profile_details('00000000-0000-0000-0000-0000000000c1', 'Client Uno', null, 'Gulshan', 'Karachi', 'Pakistan') $$,
+  'admin edits details');
+select pg_temp.sign_in('b1');
+select lives_ok($$ select set_active_role('hr') $$, 'artist switches to HR');
+select is((select count(*)::int from profile_details), 1, 'HR can read phone and address');
 
 -- Disabled account
 select pg_temp.sign_in('a2');

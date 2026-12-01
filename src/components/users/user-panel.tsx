@@ -4,21 +4,26 @@ import { X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useCurrentUser } from "@/components/current-user";
 import { useLanguage } from "@/lib/i18n";
+import { DetailsForm } from "@/components/profile/details-form";
+import type { Details } from "@/lib/profile";
 import { ROLES, type Role } from "@/lib/roles";
 import type { UserRow } from "@/lib/users";
 
 type Props = {
   user: UserRow;
+  details: Details;
   busy: boolean;
   onClose: () => void;
   onSave: (roles: Role[]) => void;
   onReset: () => void;
+  onDetailsDone: (error: "nameRequired" | "phoneInvalid" | "notAllowed" | "unknown" | null) => void;
 };
 
 /** One person's controls. More sections (details, projects, tasks, chat) join as those parts are built. */
-export function UserPanel({ user, busy, onClose, onSave, onReset }: Props) {
+export function UserPanel({ user, details, busy, onClose, onSave, onReset, onDetailsDone }: Props) {
   const { t } = useLanguage();
   const me = useCurrentUser();
+  const [editing, setEditing] = useState(false);
   const [chosen, setChosen] = useState<Role[]>(user.roles);
   const u = t.users;
   const changed = chosen.length !== user.roles.length || chosen.some((role) => !user.roles.includes(role));
@@ -42,6 +47,37 @@ export function UserPanel({ user, busy, onClose, onSave, onReset }: Props) {
         <button type="button" className="btn-icon flex-none" onClick={onClose} aria-label={t.common.close}>
           <X aria-hidden className="size-5" />
         </button>
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-line pt-4">
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <h4 className="font-bold">{u.details}</h4>
+          {editing ? null : (
+            <button type="button" className="btn-icon !w-auto px-2 text-sm font-bold text-accent" onClick={() => setEditing(true)} disabled={busy}>{t.profile.edit}</button>
+          )}
+        </div>
+        {editing ? (
+          <DetailsForm
+            userId={user.id}
+            name={user.display_name}
+            details={details}
+            group="all"
+            onCancel={() => setEditing(false)}
+            onDone={(error) => {
+              if (!error) setEditing(false);
+              onDetailsDone(error);
+            }}
+          />
+        ) : (
+          <dl className="flex flex-col gap-2 text-sm">
+            {([["phone", details.phone], ["address", details.address], ["city", details.city], ["country", details.country]] as const).map(([key, value]) => (
+              <div key={key} className="grid grid-cols-[72px_1fr] gap-2">
+                <dt className="text-muted">{t.profile[key]}</dt>
+                <dd className={`break-words ${value ? "" : "text-muted"}`}>{value ?? t.profile.notAdded}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
 
       <form className="flex flex-col gap-3 border-t border-line pt-4" onSubmit={save}>
