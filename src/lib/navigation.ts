@@ -3,7 +3,7 @@ import type { Dictionary } from "@/lib/i18n/en";
 import type { Role } from "@/lib/roles";
 
 export type NavItem = {
-  key: Exclude<keyof Dictionary["nav"], "label" | "signOut">;
+  key: Exclude<keyof Dictionary["nav"], "label" | "signOut" | "profile">;
   icon: LucideIcon;
   /** Missing href means the page is not built yet. */
   href?: string;

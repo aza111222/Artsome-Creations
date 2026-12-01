@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { UsersPage } from "@/components/users/users-page";
 import { createClient } from "@/lib/supabase/server";
+import type { Details } from "@/lib/profile";
 import type { UserRow } from "@/lib/users";
 
 export default async function Page() {
@@ -9,5 +10,9 @@ export default async function Page() {
   // The database decides who may see this list.
   if (error?.code === "42501") redirect("/dashboard");
 
-  return <UsersPage users={error ? null : (data as UserRow[])} />;
+  // Phone and address: Owner and Admin may read them (row level security decides).
+  const { data: details } = await supabase.from("profile_details").select("user_id, phone, address, city, country");
+  const byUser = Object.fromEntries((details ?? []).map(({ user_id, ...rest }) => [user_id, rest as Details]));
+
+  return <UsersPage users={error ? null : (data as UserRow[])} details={byUser} />;
 }

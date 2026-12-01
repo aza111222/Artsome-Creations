@@ -258,7 +258,7 @@
       "enabled": true,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
-      "double_confirm_changes": true,
+      "double_confirm_changes": false,
       // If enabled, users need to confirm their email address before signing in.
       "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
@@ -289,6 +289,10 @@
         "confirmation": {
           "subject": "Confirm your Artsome Creations account",
           "content_path": "./supabase/templates/confirmation.html"
+        },
+        "email_change": {
+          "subject": "Confirm your new Artsome Creations email",
+          "content_path": "./supabase/templates/email-change.html"
         },
         "recovery": {
           "subject": "Reset your Artsome Creations password",

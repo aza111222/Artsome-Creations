@@ -12,7 +12,7 @@ import { AuthPage, BackToSignIn, Notice } from "./auth-parts";
  * Opened from an email link. The link is only used after a button press,
  * because some mail apps open links by themselves to scan them.
  */
-export function ConfirmEmail({ tokenHash, type }: { tokenHash: string; type: "email" | "recovery" | null }) {
+export function ConfirmEmail({ tokenHash, type }: { tokenHash: string; type: "email" | "recovery" | "email_change" | null }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [error, setError] = useState<AuthMessage | null>(tokenHash && type ? null : "linkInvalid");
