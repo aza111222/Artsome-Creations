@@ -31,7 +31,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 **Complete:** requirements, plan, pages list, schema draft, permissions draft, setup guide, logo files, skills.
 **Design:** pehli 4 screens ka preview approved.
 **Bana hua:** app skeleton (theme, fonts, logo, English/Roman Urdu, sidebar/drawer, khali dashboard/projects/messages), local Supabase, roles + RLS, aur 4c: sign up, email confirm, login, password reset, session, sign out. App pages ab login ke baghair nahi khulte; disabled account roka jata hai; greeting login wale user ke naam se.
-**4c ki testing:** cloud mein sirf nakli (stand-in) auth server ke saath; asal Supabase flow owner ke PC par check hona baqi.
+**4c ki testing:** owner ke PC par asal Supabase ke saath chala (1 Dec); Owner account ban gaya. Baad ka izafa (confirm password, show password; branch `claude/password-confirm`) cloud mein nakli auth server se test hua.
 **Adhoora:** Google login (button sirf batata hai ke set nahi; Google credentials chahiye), role switch aur user management (4d; menu abhi sab ko `client` wala), quote form kuch nahi bhejta, koi project data nahi. Right details panel tab banega jab project data hoga. shadcn abhi install nahi.
 **Toota hua:** koi maloom bug nahi.
 **Secrets:** basic pattern scan mein koi key nahi mili.
@@ -56,6 +56,9 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 
 - (1 Dec) Client khud account bana sakta hai (email/Google, email verify zaruri), sirf Client role; lead banti hai. Quote form aur invite bhi rahenge. Staff accounts sirf Owner/Admin.
 
+- (1 Dec) Naya password screen Google jaisi: "Confirm password" aur "Show password".
+- (1 Dec) Password aur email ke steps alag screens: upar chhota logo, beech mein patla orange icon (baghair circle), heading, chhoti line, action, "Back to sign in" (`components/auth/auth-parts.tsx` ka `AuthPage`). Owner ne sirf structure pasand kiya; rang aur style hamare.
+
 ## Open sawal
 Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 
@@ -67,7 +70,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 4. [ ] Supabase setup, login, roles, role switch, RLS tests (jari)
    - [x] 4a Local Supabase config (`supabase/config.jsonc`, client sign up + email verify); 1 Dec ko owner ke PC par chal gaya (Studio http://localhost:54323)
    - [x] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`). 1 Dec: owner ke PC par `npm run db:test` 38/38 PASS
-   - [ ] 4c Login, sign up (email verify), password reset, session, pehla Owner account (code bana, branch `claude/auth-login`; owner PC par check baqi)
+   - [x] 4c Login, sign up (email verify), password reset, session, pehla Owner account. 1 Dec: owner ke PC par check ho gaya
    - [ ] 4d Role switch aur user management
 5. [ ] Cloudflare Free CPU trial
 6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval

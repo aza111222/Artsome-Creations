@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { KeyRound, MailCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authMessage, type AuthMessage } from "@/lib/auth-errors";
 import { useLanguage } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
-import { AuthPage, Notice } from "./auth-parts";
+import { AuthPage, BackToSignIn, Notice } from "./auth-parts";
 
 /**
  * Opened from an email link. The link is only used after a button press,
@@ -13,6 +14,7 @@ import { AuthPage, Notice } from "./auth-parts";
  */
 export function ConfirmEmail({ tokenHash, type }: { tokenHash: string; type: "email" | "recovery" | null }) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [error, setError] = useState<AuthMessage | null>(tokenHash && type ? null : "linkInvalid");
   const [busy, setBusy] = useState(false);
   const a = t.account;
@@ -32,13 +34,16 @@ export function ConfirmEmail({ tokenHash, type }: { tokenHash: string; type: "em
   }
 
   return (
-    <AuthPage title={reset ? a.resetLinkTitle : a.confirmTitle}>
-      <p className="text-muted">{reset ? a.resetLinkBody : a.confirmBody}</p>
+    <AuthPage
+      icon={reset ? KeyRound : MailCheck}
+      title={reset ? a.resetLinkTitle : a.confirmTitle}
+      intro={<p>{reset ? a.resetLinkBody : a.confirmBody}</p>}
+    >
       <Notice>{error ? t.authErrors[error] : null}</Notice>
       <button type="button" className="btn disabled:opacity-60" onClick={confirm} disabled={busy || !tokenHash || !type}>
         {busy ? t.login.working : reset ? a.continue : a.confirmButton}
       </button>
-      <Link href="/login" className="btn-ghost">{t.login.back}</Link>
+      <BackToSignIn onClick={() => router.push("/login")} />
     </AuthPage>
   );
 }
