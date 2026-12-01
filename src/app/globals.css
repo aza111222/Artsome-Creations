@@ -127,6 +127,7 @@
   }
   /* Owner choice: text fields get a quiet border on focus, not an orange ring. */
   .field:focus-visible { outline: 0; border-color: var(--muted); }
+  .field[aria-invalid="true"] { border-color: var(--accent); }
 
   /* Thin icon lines. Larger icons get a smaller value so every size draws the same weight (about 1.1px). */
   .lucide { stroke-width: 1.35; }
