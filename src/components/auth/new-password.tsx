@@ -1,18 +1,21 @@
 "use client";
 
-import Link from "next/link";
+import { Check, Lock } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { authMessage, type AuthMessage } from "@/lib/auth-errors";
 import { useLanguage } from "@/lib/i18n";
+import { signOut } from "@/lib/sign-out";
 import { createClient } from "@/lib/supabase/client";
-import { AuthPage, Field, Notice } from "./auth-parts";
+import { AuthPage, BackToSignIn, Field, Notice } from "./auth-parts";
 
 export function NewPassword() {
   const { t } = useLanguage();
   const [error, setError] = useState<AuthMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [saved, setSaved] = useState(false);
   const type = visible ? "text" : "password";
+  const a = t.account;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,17 +29,27 @@ export function NewPassword() {
     try {
       const { error } = await createClient().auth.updateUser({ password });
       if (error) setError(authMessage(error));
-      // Full page load on purpose: the server must re-read the session cookie.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      else return window.location.assign("/dashboard");
+      else setSaved(true);
     } catch {
       setError("offline");
     }
     setBusy(false);
   }
 
+  if (saved) {
+    return (
+      <AuthPage key="saved" icon={Check} title={a.savedTitle} intro={<p role="status">{a.savedBody}</p>}>
+        {/* The person is already signed in. A full page load lets the server see the session. */}
+        {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
+        <button type="button" className="btn" autoFocus onClick={() => window.location.assign("/dashboard")}>
+          {a.openDashboard}
+        </button>
+      </AuthPage>
+    );
+  }
+
   return (
-    <AuthPage title={t.account.newPasswordTitle}>
+    <AuthPage key="form" icon={Lock} title={a.newPasswordTitle} intro={<p>{a.newPasswordIntro}</p>}>
       <form
         className="flex flex-col gap-4"
         onSubmit={save}
@@ -44,7 +57,7 @@ export function NewPassword() {
         onInput={() => setError((current) => (current === "mismatch" ? null : current))}
       >
         <Field
-          label={t.account.newPassword}
+          label={a.newPassword}
           type={type}
           name="password"
           autoComplete="new-password"
@@ -53,7 +66,7 @@ export function NewPassword() {
           hint={t.login.passwordHint}
         />
         <Field
-          label={t.account.confirmPassword}
+          label={a.confirmPassword}
           type={type}
           name="confirm"
           autoComplete="new-password"
@@ -61,20 +74,16 @@ export function NewPassword() {
           aria-invalid={error === "mismatch"}
         />
         <label className="flex min-h-11 items-center gap-2.5">
-          <input
-            type="checkbox"
-            className="size-[18px] accent-btn"
-            checked={visible}
-            onChange={(event) => setVisible(event.target.checked)}
-          />
-          {t.account.showPassword}
+          <input type="checkbox" className="size-[18px] accent-btn" checked={visible} onChange={(event) => setVisible(event.target.checked)} />
+          {a.showPassword}
         </label>
         <Notice>{error ? t.authErrors[error] : null}</Notice>
         <button type="submit" className="btn disabled:opacity-60" disabled={busy}>
-          {busy ? t.login.working : t.account.savePassword}
+          {busy ? t.login.working : a.savePassword}
         </button>
       </form>
-      <Link href="/login" className="btn-ghost">{t.login.back}</Link>
+      {/* The email link already signed them in, so going back means signing out. */}
+      <BackToSignIn onClick={signOut} />
     </AuthPage>
   );
 }

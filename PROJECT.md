@@ -57,6 +57,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 - (1 Dec) Client khud account bana sakta hai (email/Google, email verify zaruri), sirf Client role; lead banti hai. Quote form aur invite bhi rahenge. Staff accounts sirf Owner/Admin.
 
 - (1 Dec) Naya password screen Google jaisi: "Confirm password" aur "Show password".
+- (1 Dec) Password aur email ke steps alag screens: upar chhota logo, beech mein patla orange icon (baghair circle), heading, chhoti line, action, "Back to sign in" (`components/auth/auth-parts.tsx` ka `AuthPage`). Owner ne sirf structure pasand kiya; rang aur style hamare.
 
 ## Open sawal
 Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.

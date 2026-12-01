@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Field, Notice } from "@/components/auth/auth-parts";
+import { AuthPage, BackToSignIn, Field, Notice } from "@/components/auth/auth-parts";
+import { CheckEmail } from "@/components/auth/check-email";
+import { KeyRound } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { PreferenceControls } from "@/components/preference-controls";
 import { authMessage, type AuthMessage } from "@/lib/auth-errors";
@@ -12,7 +14,7 @@ import { BouncingBall } from "./bouncing-ball";
 
 type View = "signIn" | "signUp" | "forgot" | "quote";
 type Message =
-  | { from: "login"; key: "checkEmail" | "resetSent" | "googleLater" | "quoteNotReady" | "notConfigured" }
+  | { from: "login"; key: "googleLater" | "quoteNotReady" | "notConfigured" }
   | { from: "authErrors"; key: AuthMessage }
   | null;
 
@@ -21,10 +23,12 @@ export function LoginScreen() {
   const [view, setView] = useState<View>("signIn");
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<{ email: string; kind: "signup" | "reset" } | null>(null);
   const l = t.login;
 
   function show(next: View) {
     setView(next);
+    setSent(null);
     setMessage(null);
   }
 
@@ -66,13 +70,17 @@ export function LoginScreen() {
         options: { data: { full_name: value("name").trim() } },
       });
       // The same answer for new and existing emails, so nobody can probe who has an account.
-      return error ? failed(error) : { from: "login", key: "checkEmail" };
+      if (error) return failed(error);
+      setSent({ email: value("email"), kind: "signup" });
+      return null;
     });
 
   const sendReset = (event: FormEvent<HTMLFormElement>) =>
     run(event, async (value) => {
       const { error } = await createClient().auth.resetPasswordForEmail(value("email"));
-      return error ? failed(error) : { from: "login", key: "resetSent" };
+      if (error) return failed(error);
+      setSent({ email: value("email"), kind: "reset" });
+      return null;
     });
 
   const notice = (
@@ -87,6 +95,22 @@ export function LoginScreen() {
     <button type="button" className="btn-ghost" onClick={() => show("signIn")}>{l.back}</button>
   );
   const formClass = "enter flex w-full max-w-[380px] flex-col gap-4";
+
+  // Password reset and "check your email" each get a screen of their own.
+  if (sent) return <CheckEmail {...sent} onBack={() => show("signIn")} />;
+
+  if (view === "forgot") {
+    return (
+      <AuthPage icon={KeyRound} title={l.resetTitle} intro={<p>{l.resetIntro}</p>}>
+        <form className="flex flex-col gap-4" onSubmit={sendReset}>
+          <Field label={l.email} type="email" name="email" autoComplete="email" spellCheck={false} placeholder={l.emailHint} />
+          {notice}
+          {submit(l.resetSend)}
+        </form>
+        <BackToSignIn onClick={() => show("signIn")} />
+      </AuthPage>
+    );
+  }
 
   return (
     <div className="relative flex min-h-dvh flex-col lg:flex-row">
@@ -139,17 +163,6 @@ export function LoginScreen() {
               <Field label={l.password} type="password" name="password" autoComplete="new-password" minLength={8} hint={l.passwordHint} />
               {notice}
               {submit(l.createAccount)}
-              {back}
-            </form>
-          ) : null}
-
-          {view === "forgot" ? (
-            <form key="forgot" className={formClass} onSubmit={sendReset}>
-              <h2 className="text-[28px]">{l.resetTitle}</h2>
-              <p className="text-muted">{l.resetIntro}</p>
-              <Field label={l.email} type="email" name="email" autoComplete="email" spellCheck={false} />
-              {notice}
-              {submit(l.resetSend)}
               {back}
             </form>
           ) : null}
