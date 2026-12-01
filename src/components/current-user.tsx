@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import type { Role } from "@/lib/roles";
 
-export type CurrentUser = { name: string };
+export type CurrentUser = { id: string; name: string; role: Role; roles: Role[] };
 
 const Context = createContext<CurrentUser | null>(null);
 

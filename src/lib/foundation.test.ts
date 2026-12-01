@@ -33,7 +33,7 @@ describe("theme toggle", () => {
 
 describe("navigation", () => {
   it("only links to pages that exist", () => {
-    for (const item of navigation.client) {
+    for (const item of Object.values(navigation).flat()) {
       if (!item.href) continue;
       expect(existsSync(`src/app/(app)${item.href}/page.tsx`), item.href).toBe(true);
     }

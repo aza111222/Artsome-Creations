@@ -7,10 +7,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { BearMark } from "@/components/logo";
 import { PreferenceControls } from "@/components/preference-controls";
 import { useLanguage } from "@/lib/i18n";
-import { navigation, type NavItem, type Role } from "@/lib/navigation";
+import { navigation, type NavItem } from "@/lib/navigation";
+import type { Role } from "@/lib/roles";
 import { PREFERENCE_KEYS, usePreference, writePreference } from "@/lib/preferences";
 import { signOut } from "@/lib/sign-out";
 import { ListPane } from "./list-pane";
+import { RoleSwitcher } from "./role-switcher";
 
 /**
  * Shared frame for every role.
@@ -91,6 +93,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
             {toggleClosed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
           </button>
           <h1 className="mr-auto text-xl">{current ? t.nav[current.key] : t.brand}</h1>
+          <RoleSwitcher />
           <PreferenceControls />
         </header>
 

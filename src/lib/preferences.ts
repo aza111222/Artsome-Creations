@@ -7,6 +7,7 @@ export const PREFERENCE_KEYS = {
   theme: "artsome.theme",
   listHidden: "artsome.list-hidden",
   sidebarCollapsed: "artsome.sidebar-collapsed",
+  role: "artsome.role",
 } as const;
 
 type Key = (typeof PREFERENCE_KEYS)[keyof typeof PREFERENCE_KEYS];

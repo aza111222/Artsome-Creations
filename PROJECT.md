@@ -32,7 +32,7 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 **Design:** pehli 4 screens ka preview approved.
 **Bana hua:** app skeleton (theme, fonts, logo, English/Roman Urdu, sidebar/drawer, khali dashboard/projects/messages), local Supabase, roles + RLS, aur 4c: sign up, email confirm, login, password reset, session, sign out. App pages ab login ke baghair nahi khulte; disabled account roka jata hai; greeting login wale user ke naam se.
 **4c ki testing:** owner ke PC par asal Supabase ke saath chala (1 Dec); Owner account ban gaya. Baad ka izafa (confirm password, show password; branch `claude/password-confirm`) cloud mein nakli auth server se test hua.
-**Adhoora:** Google login (button sirf batata hai ke set nahi; Google credentials chahiye), role switch aur user management (4d; menu abhi sab ko `client` wala), quote form kuch nahi bhejta, koi project data nahi. Right details panel tab banega jab project data hoga. shadcn abhi install nahi.
+**Adhoora:** Google login (button sirf batata hai ke set nahi; Google credentials chahiye), quote form kuch nahi bhejta, koi project data nahi. Right details panel tab banega jab project data hoga. shadcn abhi install nahi.
 **Toota hua:** koi maloom bug nahi.
 **Secrets:** basic pattern scan mein koi key nahi mili.
 
@@ -59,6 +59,12 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
 - (1 Dec) Naya password screen Google jaisi: "Confirm password" aur "Show password".
 - (1 Dec) Password aur email ke steps alag screens: upar chhota logo, beech mein patla orange icon (baghair circle), heading, chhoti line, action, "Back to sign in" (`components/auth/auth-parts.tsx` ka `AuthPage`). Owner ne sirf structure pasand kiya; rang aur style hamare.
 
+- (1 Dec) 4d design approved (canvas board "5. Users and role switch"): header mein role switch; Users page par "All users" (table, on/off switch, daayein panel: roles, reset link) aur "Role access" (sirf dekhne ke liye). Login par pichli dafa wala role, pehli dafa staff role. Naya staff khud sign up kare, phir Owner/Admin role de ("Add staff" invite baad mein, secret key chahiye).
+- (1 Dec) Daayan user panel aage user ka control center banega; jo hissa bana nahi us ka khali tab na dikhe:
+  - Details (naam, phone, address, photo): roles ke baad. Phone/address sirf user khud, Owner, Admin, zarurat ho to HR.
+  - Projects: task 6 ke saath. Tasks: task 7 ke saath. Chat ki ijazat on/off: task 8 ke saath. Admin ka kisi ki chat parhna alag faisla hai (abhi rules mein nahi).
+  - Email Owner/Admin sirf dekhein; badle sirf user khud (naye email par confirm). Password admin set na kare, sirf reset link.
+
 ## Open sawal
 Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 
@@ -71,7 +77,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
    - [x] 4a Local Supabase config (`supabase/config.jsonc`, client sign up + email verify); 1 Dec ko owner ke PC par chal gaya (Studio http://localhost:54323)
    - [x] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`). 1 Dec: owner ke PC par `npm run db:test` 38/38 PASS
    - [x] 4c Login, sign up (email verify), password reset, session, pehla Owner account. 1 Dec: owner ke PC par check ho gaya
-   - [ ] 4d Role switch aur user management
+   - [ ] 4d Role switch aur user management (code bana, branch `claude/roles-users`; owner PC par check baqi)
 5. [ ] Cloudflare Free CPU trial
 6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval
 7. [ ] PM -> Artist -> tasks -> reviews -> help request
@@ -98,6 +104,10 @@ Code: `src/app` (pages), `src/components`, `src/lib` (translations `lib/i18n`, m
 - App http://localhost:3000 par hi kholein (email links isi address par jate hain).
 - Code: `src/proxy.ts` (session refresh), `src/lib/supabase`, `src/app/(app)/layout.tsx` (server par check), `src/app/auth` (confirm, reset), email templates `supabase/templates`.
 - Task 5 mein check: Next 16 `proxy.ts` Cloudflare adapter par chalta hai ya nahi.
+
+## Roles (4d)
+- `src/lib/roles.ts` (role list, default role), `navigation.ts` (har role ka menu), `components/role-setup.tsx` aur `shell/role-switcher.tsx`, `components/users/`.
+- User list (email ke saath) database function `admin_list_users`, sirf active role Owner/Admin. `components/users/access-table.tsx` `docs/role-permissions.md` ka khulasa hai: permissions badlein to yahan bhi.
 
 ## Database
 `npm run db:update` nayi migrations lagata hai (data rehta hai). `npm run db:test` RLS tests. Docker na ho (Linux): `bash scripts/db-test/run.sh` (sirf stand-in, asal check db:test).

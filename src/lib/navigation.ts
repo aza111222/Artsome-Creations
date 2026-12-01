@@ -1,5 +1,6 @@
-import { CalendarDays, Clapperboard, House, MessageSquare, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarDays, Clapperboard, House, MessageSquare, Users, Wallet, type LucideIcon } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/en";
+import type { Role } from "@/lib/roles";
 
 export type NavItem = {
   key: Exclude<keyof Dictionary["nav"], "label" | "signOut">;
@@ -10,15 +11,24 @@ export type NavItem = {
   list?: "projects" | "messages";
 };
 
-/** One entry per role. Other roles are added together with their pages. */
-export const navigation = {
+const dashboard: NavItem = { key: "dashboard", icon: House, href: "/dashboard" };
+const userAdmin: NavItem[] = [dashboard, { key: "users", icon: Users, href: "/users" }];
+
+/** Menu for each role. Pages are added to a role as they are built. */
+export const navigation: Record<Role, NavItem[]> = {
   client: [
-    { key: "dashboard", icon: House, href: "/dashboard" },
+    dashboard,
     { key: "projects", icon: Clapperboard, href: "/projects", list: "projects" },
     { key: "messages", icon: MessageSquare, href: "/messages", list: "messages" },
     { key: "payments", icon: Wallet },
     { key: "calendar", icon: CalendarDays },
   ],
-} satisfies Record<string, NavItem[]>;
-
-export type Role = keyof typeof navigation;
+  salesperson: [dashboard],
+  sales_lead: [dashboard],
+  pm: [dashboard],
+  artist: [dashboard],
+  accountant: [dashboard],
+  hr: [dashboard],
+  admin: userAdmin,
+  owner: userAdmin,
+};
