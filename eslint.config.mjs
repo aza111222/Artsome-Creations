@@ -6,5 +6,5 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   // Reference material and agent skills are not app code.
-  globalIgnores([".next/**", "next-env.d.ts", ".agents/**", "docs/**", "references/**", "Dashboards and pages/**"]),
+  globalIgnores([".next/**", ".open-next/**", ".wrangler/**", "next-env.d.ts", ".agents/**", "docs/**", "references/**", "Dashboards and pages/**"]),
 ]);
