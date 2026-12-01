@@ -77,7 +77,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
    - [x] 4a Local Supabase config (`supabase/config.jsonc`, client sign up + email verify); 1 Dec ko owner ke PC par chal gaya (Studio http://localhost:54323)
    - [x] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`). 1 Dec: owner ke PC par `npm run db:test` 38/38 PASS
    - [x] 4c Login, sign up (email verify), password reset, session, pehla Owner account. 1 Dec: owner ke PC par check ho gaya
-   - [ ] 4d Role switch aur user management (code bana, branch `claude/roles-users`; owner PC par check baqi)
+   - [ ] 4d Role switch aur user management (owner PC par test ho raha; band account turant rokne ka fix branch `claude/session-guard`)
 5. [ ] Cloudflare Free CPU trial
 6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval
 7. [ ] PM -> Artist -> tasks -> reviews -> help request
@@ -108,6 +108,8 @@ Code: `src/app` (pages), `src/components`, `src/lib` (translations `lib/i18n`, m
 ## Roles (4d)
 - `src/lib/roles.ts` (role list, default role), `navigation.ts` (har role ka menu), `components/role-setup.tsx` aur `shell/role-switcher.tsx`, `components/users/`.
 - User list (email ke saath) database function `admin_list_users`, sirf active role Owner/Admin. `components/users/access-table.tsx` `docs/role-permissions.md` ka khulasa hai: permissions badlein to yahan bhi.
+
+- Chalte session mein band account ya badle roles: `components/access-guard.tsx` har page change, tab par wapsi aur har 30 second par check karta hai. Nayi data tables par RLS mein `is_enabled()` / active role lazmi (asal hifazat wahi hai).
 
 ## Database
 `npm run db:update` nayi migrations lagata hai (data rehta hai). `npm run db:test` RLS tests. Docker na ho (Linux): `bash scripts/db-test/run.sh` (sirf stand-in, asal check db:test).

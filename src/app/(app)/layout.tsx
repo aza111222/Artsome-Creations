@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { AccessGuard } from "@/components/access-guard";
 import { AccountBlocked } from "@/components/auth/account-blocked";
 import { CurrentUserProvider } from "@/components/current-user";
 import { RoleSetup } from "@/components/role-setup";
@@ -40,6 +41,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
 
   return (
     <CurrentUserProvider user={{ id, name: profile.display_name, role, roles }}>
+      <AccessGuard />
       <AppShell role={role}>{children}</AppShell>
     </CurrentUserProvider>
   );
