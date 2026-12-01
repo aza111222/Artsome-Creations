@@ -73,12 +73,12 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 2. [x] Owner ne plan approve kiya (pehle 4 screens ka design, phir code)
 2b. [x] Design preview owner ne approve kiya (30 Nov). Faisle requirements ke "Design feedback" section mein; build karte waqt `docs/design/` ko reference rakhein
 3. [x] Next.js app skeleton: theme, fonts, logo, language toggle, sidebar layout. UI polish branch `claude/ui-polish` owner ne approve kiya (charcoal shade 1; khali projects box mein "New project" button: solid logo orange, 14px text, abhi juda nahi, task 6 mein judega)
-4. [ ] Supabase setup, login, roles, role switch, RLS tests (jari)
+4. [x] Supabase setup, login, roles, role switch, RLS tests
    - [x] 4a Local Supabase config (`supabase/config.jsonc`, client sign up + email verify); 1 Dec ko owner ke PC par chal gaya (Studio http://localhost:54323)
    - [x] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`). 1 Dec: owner ke PC par `npm run db:test` 38/38 PASS
    - [x] 4c Login, sign up (email verify), password reset, session, pehla Owner account. 1 Dec: owner ke PC par check ho gaya
-   - [ ] 4d Role switch aur user management (owner PC par test ho raha; band account turant rokne ka fix branch `claude/session-guard`)
-5. [ ] Cloudflare Free CPU trial
+   - [x] 4d Role switch aur user management. 1 Dec: owner ne PC par check kar ke OK kiya (band account turant rokne wala fix bhi)
+5. [ ] Cloudflare Free CPU trial (agla qadam)
 6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval
 7. [ ] PM -> Artist -> tasks -> reviews -> help request
 8. [ ] Chat, files, notifications
