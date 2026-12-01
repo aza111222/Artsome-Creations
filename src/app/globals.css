@@ -195,6 +195,21 @@
     color: var(--text);
   }
 
+  /* Account on/off switch: small track inside a 44px target. */
+  .switch { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  .switch > span { display: flex; width: 36px; height: 20px; padding: 3px; border-radius: 99px; background: var(--muted); transition: background 180ms; }
+  .switch > span::after { content: ""; width: 14px; height: 14px; border-radius: 99px; background: #fff; transition: transform 180ms ease-out; }
+  .switch[aria-checked="true"] > span { background: var(--btn); }
+  .switch[aria-checked="true"] > span::after { transform: translateX(16px); }
+  .switch:disabled { opacity: 0.45; }
+
+  /* Role menu sits under the header, near its button. */
+  .role-menu { position: fixed; inset: 64px 16px auto auto; width: 240px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+
+  .confirm { margin: auto; width: min(420px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); }
+  .confirm[open] { display: flex; flex-direction: column; gap: 12px; }
+  .confirm::backdrop { background: rgb(0 0 0 / 0.5); }
+
   .enter { animation: enter 220ms ease-out; }
   .frame { animation: enter 350ms ease-out both; }
 }

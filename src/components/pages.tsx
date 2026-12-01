@@ -1,6 +1,7 @@
 "use client";
 
-import { Clapperboard, MessageSquare, Plus } from "lucide-react";
+import { Clapperboard, Hammer, MessageSquare, Plus, Users } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useCurrentUser } from "@/components/current-user";
 import { useLanguage } from "@/lib/i18n";
@@ -10,6 +11,8 @@ export function DashboardHome() {
   const d = t.dashboard;
   const user = useCurrentUser();
   const [asked, setAsked] = useState(false);
+
+  if (user.role !== "client") return <StaffHome />;
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
@@ -44,6 +47,33 @@ export function DashboardHome() {
           <p className="flex min-h-[70px] items-center rounded-[14px] border border-dashed border-line px-5 py-3 text-muted">{d.paymentsEmpty}</p>
         </section>
       </div>
+    </div>
+  );
+}
+
+function StaffHome() {
+  const { t } = useLanguage();
+  const user = useCurrentUser();
+  const s = t.staffHome;
+  const managesUsers = user.role === "owner" || user.role === "admin";
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      <div>
+        <h2 className="text-3xl break-words">
+          {t.dashboard.welcome}, {user.name}
+        </h2>
+        <p className="text-muted">{s.intro}</p>
+      </div>
+      <section className="flex flex-col items-start gap-2 rounded-[14px] border border-line bg-card p-5">
+        {managesUsers ? <Users aria-hidden className="size-8 text-btn" /> : <Hammer aria-hidden className="size-8 text-btn" />}
+        <h3 className="text-2xl">{managesUsers ? t.nav.users : s.emptyTitle}</h3>
+        {managesUsers ? (
+          <Link href="/users" className="btn btn-compact mt-2">{s.manageUsers}</Link>
+        ) : (
+          <p className="max-w-prose text-muted">{s.emptyBody}</p>
+        )}
+      </section>
     </div>
   );
 }

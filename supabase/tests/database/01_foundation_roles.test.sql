@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(38);
+select plan(43);
 
 -- A real owner may already exist on this computer; ignore it inside this transaction.
 delete from public.user_roles where role_key = 'owner';
@@ -50,6 +50,7 @@ select throws_ok($$ select app_private.bootstrap_owner('admin@test.local') $$,
 set local role anon;
 select throws_ok($$ select * from profiles $$, '42501', null, 'anon cannot read profiles');
 select throws_ok($$ select set_active_role('owner') $$, '42501', null, 'anon cannot pick a role');
+select throws_ok($$ select * from admin_list_users() $$, '42501', null, 'anon cannot list users');
 reset role;
 
 -- Client
@@ -69,6 +70,8 @@ select throws_ok($$ update profiles set status = 'active' $$,
 select lives_ok($$ update profiles set display_name = 'Client One' $$, 'own name can be changed');
 select throws_ok($$ select admin_set_user_roles(auth.uid(), array['owner']) $$,
   '42501', 'not_allowed', 'client cannot manage roles');
+select throws_ok($$ select * from admin_list_users() $$,
+  '42501', 'not_allowed', 'client cannot list users');
 select throws_ok($$ select app_private.bootstrap_owner('client1@test.local') $$,
   '42501', null, 'bootstrap is closed to the app');
 
@@ -76,6 +79,10 @@ select throws_ok($$ select app_private.bootstrap_owner('client1@test.local') $$,
 select pg_temp.sign_in('a1');
 select is_empty($$ select * from audit_events $$, 'owner rights need the owner role to be active');
 select is(set_active_role('owner'), 1, 'owner switches to owner');
+select results_eq(
+  $$ select email, roles from admin_list_users() where id = '00000000-0000-0000-0000-0000000000a1' $$,
+  $$ values ('owner@test.local', array['client','owner']) $$,
+  'owner sees emails and roles');
 select results_eq($$ select count(*)::int from profiles where id::text like '00000000-0000-0000-0000-0000000000%' $$,
   $$ values (5) $$, 'owner sees all test profiles');
 select lives_ok($$ select admin_set_user_roles('00000000-0000-0000-0000-0000000000a2', array['admin']) $$,
@@ -90,6 +97,7 @@ select throws_ok($$ select admin_set_user_status(auth.uid(), 'disabled') $$,
 -- Admin limits
 select pg_temp.sign_in('a2');
 select is(set_active_role('admin'), 1, 'admin switches to admin');
+select isnt_empty($$ select * from admin_list_users() $$, 'admin can list users');
 select throws_ok($$ select admin_set_user_roles(auth.uid(), array['admin','owner']) $$,
   '42501', 'owner_role_needs_owner', 'admin cannot take the owner role');
 select throws_ok($$ select admin_set_user_roles('00000000-0000-0000-0000-0000000000a1', array['client']) $$,
@@ -119,6 +127,7 @@ select pg_temp.sign_in('a2');
 select lives_ok($$ select admin_set_user_status('00000000-0000-0000-0000-0000000000c1', 'disabled') $$,
   'admin can disable a client');
 select pg_temp.sign_in('c1');
+select throws_ok($$ select * from admin_list_users() $$, '42501', 'not_allowed', 'disabled account cannot list users');
 select is_empty($$ select * from user_roles $$, 'disabled account loses access');
 select throws_ok($$ select set_active_role('client') $$,
   '42501', 'account_unavailable', 'disabled account cannot pick a role');
