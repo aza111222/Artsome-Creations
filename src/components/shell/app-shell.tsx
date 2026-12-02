@@ -92,7 +92,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           >
             {toggleClosed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
           </button>
-          <h1 className="mr-auto text-xl">{current ? t.nav[current.key] : pathname === "/profile" ? t.nav.profile : t.brand}</h1>
+          <h1 className="mr-auto text-xl">{current ? t.nav[current.key] : pathname === "/profile" ? t.nav.profile : pathname === "/projects/new" ? t.brief.title : t.brand}</h1>
           <RoleSwitcher />
           <PreferenceControls />
         </header>
