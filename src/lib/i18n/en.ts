@@ -199,7 +199,7 @@ const en = {
     unknown: "Something went wrong. Please try again.",
   },
   brief: {
-    title: "New brief",
+    title: "New order",
     stepOf: "Step {n} of {total}",
     s1Title: "What do you need?",
     s1Intro: "Pick one or more. You can change this later.",
@@ -285,7 +285,7 @@ const en = {
     reviewBody: "When the team sends a preview, you can approve it or ask for changes.",
     projectsTitle: "Your projects",
     projectsEmpty: "No projects yet.",
-    newProject: "New project",
+    newProject: "New order",
     paymentsTitle: "Payments by project",
     paymentsEmpty: "No payments yet.",
   },

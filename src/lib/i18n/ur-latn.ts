@@ -201,7 +201,7 @@ const urLatn: Dictionary = {
     unknown: "Kuch ghalat ho gaya. Dobara koshish karein.",
   },
   brief: {
-    title: "Naya brief",
+    title: "Naya order",
     stepOf: "Step {n} / {total}",
     s1Title: "Aap ko kya chahiye?",
     s1Intro: "Ek ya zyada chunein. Baad mein badal sakte hain.",
@@ -287,7 +287,7 @@ const urLatn: Dictionary = {
     reviewBody: "Team preview bheje gi to aap approve ya revision maang sakein ge.",
     projectsTitle: "Aap ke projects",
     projectsEmpty: "Abhi koi project nahi.",
-    newProject: "Naya project",
+    newProject: "Naya order",
     paymentsTitle: "Project ke hisab se payments",
     paymentsEmpty: "Abhi koi payment nahi.",
   },
