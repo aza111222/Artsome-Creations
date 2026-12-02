@@ -2,7 +2,6 @@
 
 import { Clapperboard, Hammer, MessageSquare, Plus, Users } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { useCurrentUser } from "@/components/current-user";
 import { useLanguage } from "@/lib/i18n";
 
@@ -10,7 +9,6 @@ export function DashboardHome() {
   const { t } = useLanguage();
   const d = t.dashboard;
   const user = useCurrentUser();
-  const [asked, setAsked] = useState(false);
 
   if (user.role !== "client") return <StaffHome />;
 
@@ -34,13 +32,11 @@ export function DashboardHome() {
           <h3 className="text-xl">{d.projectsTitle}</h3>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-dashed border-line py-3 pr-3 pl-5">
             <p className="text-muted">{d.projectsEmpty}</p>
-            <button type="button" className="btn btn-compact" onClick={() => setAsked(true)}>
+            <Link href="/projects/new" className="btn btn-compact">
               <Plus aria-hidden className="size-5" />
               {d.newProject}
-            </button>
+            </Link>
           </div>
-          {/* Not connected yet, so say that instead of doing nothing. */}
-          <p role="status" className="text-muted">{asked ? d.newProjectNotReady : null}</p>
         </section>
         <section className="flex flex-[1_1_280px] flex-col gap-3">
           <h3 className="text-xl">{d.paymentsTitle}</h3>
