@@ -88,7 +88,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 5. [x] Cloudflare Free CPU trial (2 Dec): online chal raha hai, median CPU ~10.5 ms (free hadd 10 ms) = kinare par. Launch se pehle dobara napna; Workers Paid ($5/mahina) ki taiyari. Neeche "Cloudflare (task 5)"
 6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval (jari, chhote hisson mein)
    - [x] 6a-1 Database: `service_types`, `service_rates`, `salesperson_status`, `leads`, `lead_briefs`, `lead_events`, `estimate_brief`, `create_brief`, auto assignment (migration `20261202150000_leads_briefs.sql`; online lag gaya aur rolled-back block mein test hua; pgTAP file `02_leads_briefs.test.sql` owner PC par chalani hai)
-   - [ ] 6a-2 App shell ko quiet style par (halki sidebar, bear logo, collapse icons)
+   - [x] 6a-2 App shell quiet style: halki sidebar (sirf `--side-*` tokens `globals.css` mein; bear icon, header ka collapse button pehle se tha). Screenshot se check (cloud mein, nakli Supabase)
    - [ ] 6a-3 Client New brief wizard
    - [ ] 6a-4 Leads (Cards, List, drawer, tabs)
    - [ ] 6a-5 Chat aur brief panel ("Add to brief", client confirm)
