@@ -78,7 +78,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
    - [x] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`). 1 Dec: owner ke PC par `npm run db:test` 38/38 PASS
    - [x] 4c Login, sign up (email verify), password reset, session, pehla Owner account. 1 Dec: owner ke PC par check ho gaya
    - [ ] 4d Role switch aur user management (owner PC par test ho raha; band account turant rokne ka fix branch `claude/session-guard`)
-5. [~] Cloudflare Free CPU trial (deploy chal gaya 2 Dec; asli CPU napna baqi, Supabase cloud chahiye, neeche "Cloudflare (task 5)")
+5. [x] Cloudflare Free CPU trial (2 Dec): online chal raha hai, median CPU ~10.5 ms (free hadd 10 ms) = kinare par. Launch se pehle dobara napna; Workers Paid ($5/mahina) ki taiyari. Neeche "Cloudflare (task 5)"
 6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval
 7. [ ] PM -> Artist -> tasks -> reviews -> help request
 8. [ ] Chat, files, notifications
@@ -136,3 +136,10 @@ Node 24, Git aur Docker Desktop owner ke PC par hain. Local Supabase se pehle Do
 - **Deploy ho gaya (2 Dec):** https://artsome-creations.artandsaieen.workers.dev (Workers Builds, GitHub `main` se auto-update). Build command `npx opennextjs-cloudflare build`, deploy command `npx wrangler deploy`. Login page online khula, worker startup 31 ms. Abhi dummy Supabase env, is liye login par "Could not reach the server" aata hai.
 - Owner ke Chrome mein link nahi khulta tha (ERR_CONNECTION_RESET), Edge mein khulta hai: masla Chrome side ka, Cloudflare ya code ka nahi. `workers.dev` address mein pehle `workers_dev` band tha, dashboard se on kiya; ab `wrangler.jsonc` mein `workers_dev: true`.
 - Agla: Supabase cloud project (free), env vars Cloudflare mein, `supabase db push`, phir asli login + CPU time (free hadd 10 ms).
+
+### Cloudflare/Supabase online natije (2 Dec)
+- Supabase **cloud** project `artsome-creations` (ref `fwedoiyctkvntfgdagaf`, Mumbai, free) bana; 3 migrations Supabase connector se lagin (`apply_migration`); security advisors saaf. Owner: `artandsaieen@gmail.com` (`bootstrap_owner` se). Cloudflare Build variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (galat value par site 500 deti thi; ab `config.ts` galat URL ko "not configured" maanta hai).
+- Online mein abhi **Confirm email OFF** (trial). **Launch se pehle:** custom SMTP (free Supabase custom email templates SMTP ke baghair nahi deta), templates `supabase/templates/` se, Confirm email ON, Site URL/Redirect URLs domain par.
+- Naye migrations ab connector se online lagenge; local `supabase/migrations/` mein bhi file zaroor rakhein (do jagah ek jaisa).
+- CPU: 93 requests, errors 0, median 10.53 ms, ausat 13 ms. Phase 1 ke end par dobara napna. Launch se pehle faisla: Workers Paid vs apna VPS (Paid tarjeeh: server sambhalna nahi), domain lena.
+- `workers.dev` Pakistan mein Chrome par rukta hai (ERR_CONNECTION_RESET/QUIC), Edge dusri koshish par khulta hai. Custom domain par dobara check karna (pakka nahi ke theek ho). Motion HQ `pages.dev` par theek chalta hai.
