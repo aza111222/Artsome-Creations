@@ -12,14 +12,14 @@
   --on: #ffffff;
   --soft: #fbeadf;
   --accent: #b23b0a;
-  /* Sidebar: charcoal in light mode. */
-  --side-bg: #2c2c2c;
-  --side-card: #232323;
-  --side-line: #2c2c2c;
-  --side-text: #f7f5f3;
-  --side-muted: #bdb7b2;
-  --side-soft: #48332a;
-  --side-accent: #ff8a63;
+  /* Sidebar: light and quiet in light mode (owner approved, 2 Dec). */
+  --side-bg: #faf8f6;
+  --side-card: #ffffff;
+  --side-line: #ece5de;
+  --side-text: #2c2c2c;
+  --side-muted: #6b6560;
+  --side-soft: #f0e9e2;
+  --side-accent: #b23b0a;
 }
 
 @media (prefers-color-scheme: dark) {

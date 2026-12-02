@@ -2,7 +2,7 @@
 
 > Naya AI: pehle ye file parho, phir `ArtsomeCreations-Codex-Prompt.md` aur sirf woh files jo current task ko chahiye.
 
-Aakhri update: 1 Dec 2026
+Aakhri update: 2 Dec 2026
 
 ## Maqsad
 2D animation, illustration aur character design studio ki landing page + work management system.
@@ -65,6 +65,13 @@ Next.js, TypeScript, Tailwind, shadcn/ui, Supabase (Auth, Postgres, RLS, Storage
   - Projects: task 6 ke saath. Tasks: task 7 ke saath. Chat ki ijazat on/off: task 8 ke saath. Admin ka kisi ki chat parhna alag faisla hai (abhi rules mein nahi).
   - Email Owner/Admin sirf dekhein; badle sirf user khud (naye email par confirm). Password admin set na kare, sirf reset link.
 
+- (2 Dec, owner ne design approve kiya, canvas boards 9, 9b, 9c, 10, 11) **Naya style "quiet and light"** (purane 30 Nov "charcoal sidebar" ki jagah): halki sidebar, kam borders, orange sirf main button aur dhyan wali cheezon par. Bear icon khuli aur band dono sidebar mein (full logo sirf login par). Naya UI isi style mein banega; purani screens task 6a-2 mein is style par aayengi.
+- (2 Dec) Jahan doosra sidebar/list ho (client inbox, lead drawer) wahan main menu sirf icons mein collapse. Har khuli sidebar ya side panel mein collapse icon (left ya right). Panel mein ek hi "Edit", har section ka nahi.
+- (2 Dec) Lead stages khud agay badhte hain (drag drop nahi): New (brief ya quote request aaye) -> Contacted (Salesperson pehla reply) -> Interested (client brief confirm kare) -> Invited (invite link) -> Won (Sale Lead ko handoff); Lost haath se. Leads page par sirf Cards aur List views, tabs: Needs me, All, har stage, Lost. Page "Needs me" par khulta hai.
+- (2 Dec) Brief ke 2 raaste: client khud form (wizard, ek sawal ek waqt, neeche live estimate), ya pehle sales se chat; Sale Lead message par "Add to brief" (idea, link, reference) karta hai, brief client ko confirm ke liye jata hai. Estimate khud nikalta hai; client ka budget kam ho to Sale Lead chhota scope suggest kare (scenes, characters, length kam).
+- (2 Dec) Services: frame by frame, rigged character, GIF, stream overlay, static emotes, animated emotes, video editing, something else. Output formats service ke hisab se. Rates abhi SAMPLE hain (`service_rates`), asli rates owner baad mein batayega, Owner/Admin ki settings se badlenge.
+- (2 Dec) Process: har UI publish/dikhane se pehle khud screenshot lekar check (canvas: artifact-emulator skill; app: Playwright). Owner ne galti par tok diya tha.
+
 ## Open sawal
 Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 
@@ -78,8 +85,14 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
    - [x] 4b Profiles, roles, active role per session, audit log aur RLS (`supabase/migrations`). 1 Dec: owner ke PC par `npm run db:test` 38/38 PASS
    - [x] 4c Login, sign up (email verify), password reset, session, pehla Owner account. 1 Dec: owner ke PC par check ho gaya
    - [ ] 4d Role switch aur user management (owner PC par test ho raha; band account turant rokne ka fix branch `claude/session-guard`)
-5. [~] Cloudflare Free CPU trial (deploy chal gaya 2 Dec; asli CPU napna baqi, Supabase cloud chahiye, neeche "Cloudflare (task 5)")
-6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval
+5. [x] Cloudflare Free CPU trial (2 Dec): online chal raha hai, median CPU ~10.5 ms (free hadd 10 ms) = kinare par. Launch se pehle dobara napna; Workers Paid ($5/mahina) ki taiyari. Neeche "Cloudflare (task 5)"
+6. [ ] Lead -> sign up ya invite -> brief -> quote -> advance approval (jari, chhote hisson mein)
+   - [x] 6a-1 Database: `service_types`, `service_rates`, `salesperson_status`, `leads`, `lead_briefs`, `lead_events`, `estimate_brief`, `create_brief`, auto assignment (migration `20261202150000_leads_briefs.sql`; online lag gaya aur rolled-back block mein test hua; pgTAP file `02_leads_briefs.test.sql` owner PC par chalani hai)
+   - [x] 6a-2 App shell quiet style: halki sidebar (sirf `--side-*` tokens `globals.css` mein; bear icon, header ka collapse button pehle se tha). Screenshot se check (cloud mein, nakli Supabase)
+   - [ ] 6a-3 Client New brief wizard
+   - [ ] 6a-4 Leads (Cards, List, drawer, tabs)
+   - [ ] 6a-5 Chat aur brief panel ("Add to brief", client confirm)
+   - [ ] 6b Invite links, Sale Lead handoff, quote, advance approval
 7. [ ] PM -> Artist -> tasks -> reviews -> help request
 8. [ ] Chat, files, notifications
 9. [ ] Final payment, delivery, refund, rating
@@ -122,6 +135,11 @@ Code: `src/app` (pages), `src/components`, `src/lib` (translations `lib/i18n`, m
 Pehla Owner: account banne ke baad Studio SQL editor mein `select app_private.bootstrap_owner('email');` (sirf pehli dafa).
 Browser tables sirf parhta hai; role/status sirf functions `set_active_role`, `admin_set_user_roles`, `admin_set_user_status` se badalte hain. Nayi table: grant + RLS + test lazmi.
 
+## Leads aur brief (task 6a)
+- Browser sirf parhta hai. Brief `create_brief` se banta hai (sirf active role Client): lead + brief + history, estimate, auto assignment (sab se kam open leads wala active Salesperson, barabar ho to jo sab se der se lead ka intezar kar raha ho; koi nahi to unassigned). Wohi brief 5 minute mein dobara bhejna refuse.
+- Lead kaun dekhe: uska client, assigned Salesperson, har Sale Lead (active role ke hisab se). Artist, PM, Accountant, HR, Admin, Owner nahi. Rates sirf staff (Salesperson, Sale Lead, Admin, Owner). Lead history sirf Salesperson/Sale Lead.
+- Estimate sirf andaza: "second" services rate x seconds x characters, "each" services rate x scenes. Formula aur rates baad mein owner ke saath final.
+
 ## Local setup note
 Owner ke PC par `git pull` ruke kyunke `package-lock.json` badli hai: `git restore package-lock.json`. Pull ke baad `npm ci` chalayen (lock file nahi badalta).
 Node 24, Git aur Docker Desktop owner ke PC par hain. Local Supabase se pehle Docker engine start karna hai (28 Nov ko reachable nahi tha).
@@ -136,3 +154,10 @@ Node 24, Git aur Docker Desktop owner ke PC par hain. Local Supabase se pehle Do
 - **Deploy ho gaya (2 Dec):** https://artsome-creations.artandsaieen.workers.dev (Workers Builds, GitHub `main` se auto-update). Build command `npx opennextjs-cloudflare build`, deploy command `npx wrangler deploy`. Login page online khula, worker startup 31 ms. Abhi dummy Supabase env, is liye login par "Could not reach the server" aata hai.
 - Owner ke Chrome mein link nahi khulta tha (ERR_CONNECTION_RESET), Edge mein khulta hai: masla Chrome side ka, Cloudflare ya code ka nahi. `workers.dev` address mein pehle `workers_dev` band tha, dashboard se on kiya; ab `wrangler.jsonc` mein `workers_dev: true`.
 - Agla: Supabase cloud project (free), env vars Cloudflare mein, `supabase db push`, phir asli login + CPU time (free hadd 10 ms).
+
+### Cloudflare/Supabase online natije (2 Dec)
+- Supabase **cloud** project `artsome-creations` (ref `fwedoiyctkvntfgdagaf`, Mumbai, free) bana; 3 migrations Supabase connector se lagin (`apply_migration`); security advisors saaf. Owner: `artandsaieen@gmail.com` (`bootstrap_owner` se). Cloudflare Build variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (galat value par site 500 deti thi; ab `config.ts` galat URL ko "not configured" maanta hai).
+- Online mein abhi **Confirm email OFF** (trial). **Launch se pehle:** custom SMTP (free Supabase custom email templates SMTP ke baghair nahi deta), templates `supabase/templates/` se, Confirm email ON, Site URL/Redirect URLs domain par.
+- Naye migrations ab connector se online lagenge; local `supabase/migrations/` mein bhi file zaroor rakhein (do jagah ek jaisa).
+- CPU: 93 requests, errors 0, median 10.53 ms, ausat 13 ms. Phase 1 ke end par dobara napna. Launch se pehle faisla: Workers Paid vs apna VPS (Paid tarjeeh: server sambhalna nahi), domain lena.
+- `workers.dev` Pakistan mein Chrome par rukta hai (ERR_CONNECTION_RESET/QUIC), Edge dusri koshish par khulta hai. Custom domain par dobara check karna (pakka nahi ke theek ho). Motion HQ `pages.dev` par theek chalta hai.
