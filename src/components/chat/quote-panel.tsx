@@ -410,8 +410,7 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
           {editable ? (
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-3 rounded-xl bg-bg/70 p-3">
-                <p className="flex items-start gap-2 text-sm font-semibold">
-                  <Clock aria-hidden className="mt-0.5 size-4 flex-none" />
+                <p className="text-sm font-semibold">
                   <span>
                     {wanted && wanted >= day ? q.wants.replace("{date}", shortDate(wanted)) : q.noWanted}{" "}
                     {earliest ? (wanted && wanted >= day && !soon ? q.onTime : q.canBy.replace("{date}", shortDate(earliest))) : null}
