@@ -2,6 +2,8 @@
 
 import { Check, Clock, Minus, Plus, Send, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { QuoteApproval, type ApprovalRow } from "@/components/chat/quote-approval";
+import { useCurrentUser } from "@/components/current-user";
 import type { ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
 import {
@@ -32,7 +34,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Section = "items" | "delivery" | "message";
 type Numbers = { rush: number; validDays: number; maxPct: number };
-type Loaded = { saved: SavedQuote | null; lines: QuoteLine[]; units: Record<string, Unit>; order: string[]; numbers: Numbers };
+type Loaded = { saved: SavedQuote | null; lines: QuoteLine[]; rows: ApprovalRow[]; units: Record<string, Unit>; order: string[]; numbers: Numbers };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -52,6 +54,7 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
     if (quote.error || types.error || nums.error) return setLoaded("error");
     const saved = (quote.data as SavedQuote | null) ?? null;
     let lines: QuoteLine[] = [];
+    let rows: ApprovalRow[] = [];
     if (saved) {
       const { data, error } = await supabase.from("quote_lines").select("service_key, qty, unit_price, default_price").eq("quote_id", saved.id).order("sort");
       if (error) return setLoaded("error");
@@ -60,12 +63,14 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
         qty: Number(l.qty),
         price: Number(l.unit_price) === Number(l.default_price) ? null : Number(l.unit_price),
       }));
+      rows = (data ?? []).map((l) => ({ service: l.service_key, qty: Number(l.qty), price: Number(l.unit_price), normal: Number(l.default_price) }));
     }
     const units = Object.fromEntries((types.data ?? []).map((r) => [r.key, r.unit as Unit]));
     const value = (key: string, fallback: number) => Number((nums.data ?? []).find((r) => r.key === key)?.value ?? fallback);
     setLoaded({
       saved,
       lines,
+      rows,
       units,
       order: (types.data ?? []).map((r) => r.key),
       numbers: { rush: value("rush_fee_pct", 0), validDays: value("quote_valid_days", 3), maxPct: value("max_discount_pct", 0) },
@@ -94,6 +99,8 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
   const q = t.quote;
   const { saved, units, numbers } = data;
   const briefConfirmed = brief?.status === "confirmed";
+  const { role } = useCurrentUser();
+  const decides = (role === "sales_lead" || role === "owner") && saved?.status === "needs_approval" && leadOpen;
   const name = (key: string) => t.brief.services[key as keyof typeof t.brief.services]?.name ?? key;
 
   // A sent quote stays on show until the Salesperson starts a new version.
@@ -229,8 +236,10 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
   }
 
   // Short status for the panel header.
-  const showStatus = saved?.status === "needs_approval" || (saved?.status === "sent" && !revising) || (!leadOpen && saved);
-  const pill = showStatus
+  const showStatus = decides ? false : saved?.status === "needs_approval" || (saved?.status === "sent" && !revising) || (!leadOpen && saved);
+  const pill = decides
+    ? q.approve.pillNeeds
+    : showStatus
     ? saved?.status === "needs_approval"
       ? q.pillWaiting
       : q.pillSent
@@ -248,6 +257,9 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
       {q.errors[error]}
     </p>
   ) : null;
+
+  if (decides && saved)
+    return <QuoteApproval saved={saved} rows={data.rows} units={units} maxPct={numbers.maxPct} isOwner={role === "owner"} reload={reload} />;
 
   // Waiting for the Sale Lead, or already with the client.
   if (saved?.status === "needs_approval" || (saved?.status === "sent" && !revising) || (!leadOpen && saved)) {

@@ -36,6 +36,7 @@ const brief = (status, extra = {}) => ({
 let quotes = [];
 let lines = [];
 let state = { brief: brief("confirmed") };
+let role = "salesperson";
 
 const savedQuote = (status, extra = {}) => {
   quotes = [
@@ -51,12 +52,16 @@ const savedQuote = (status, extra = {}) => {
   ];
 };
 
+const asking = { target_total: 70, client_total: 70, default_total: 84, final_total: 70, discount_amount: 14, discount_pct: 16.67, discount_reason: "client_budget", earliest_date: "2027-01-11", needs_owner: false };
 const SCENES = {
   unconfirmed: () => ((state.brief = brief("sent")), (quotes = []), (lines = [])),
   fresh: () => ((state.brief = brief("confirmed")), (quotes = []), (lines = [])),
   draft: () => ((state.brief = brief("confirmed")), savedQuote("draft")),
   ontime: () => ((state.brief = brief("confirmed", { wanted_by: "2027-01-20", budget_usd: 100 })), savedQuote("draft", { deadline: "2027-01-20" })),
   waiting: () => ((state.brief = brief("confirmed")), savedQuote("needs_approval", { target_total: 70, client_total: 70, discount_reason: "client_budget" })),
+  approval: () => ((role = "sales_lead"), (state.brief = brief("confirmed")), savedQuote("needs_approval", asking)),
+  approval_early: () => ((role = "sales_lead"), (state.brief = brief("confirmed")), savedQuote("needs_approval", { ...asking, target_total: null, client_total: 84, default_total: 84, final_total: 84, discount_amount: 0, discount_pct: 0, discount_reason: null, deadline: "2027-01-05" })),
+  approval_owner: () => ((role = "sales_lead"), (state.brief = brief("confirmed")), savedQuote("needs_approval", { ...asking, target_total: 50, client_total: 50, final_total: 50, discount_amount: 34, discount_pct: 40.48, needs_owner: true })),
   sent: () => ((state.brief = brief("confirmed")), savedQuote("sent")),
   rejected: () => ((state.brief = brief("confirmed")), savedQuote("rejected", { decision_note: "Too much off. Try fewer emotes instead." })),
 };
@@ -107,8 +112,8 @@ function priceQuote(pLines, target, rush, deadline) {
 
 const tables = () => ({
   profiles: [{ id: USER, display_name: "Sara", status: "active" }],
-  user_roles: [{ user_id: USER, role_key: "salesperson" }],
-  session_roles: [{ user_id: USER, role_key: "salesperson" }],
+  user_roles: [{ user_id: USER, role_key: role }],
+  session_roles: [{ user_id: USER, role_key: role }],
   leads: [{ id: LEAD, client_id: CLIENT, contact_name: "Maya Khan", stage: "interested", assigned_to: USER }],
   lead_messages: [
     { id: 1, lead_id: LEAD, sender_id: CLIENT, kind: "text", body: "Hi! I need a wolf mascot for my stream, with emotes and an overlay.", created_at: "2026-12-02T10:00:00Z" },
@@ -175,6 +180,14 @@ function rpc(name, a) {
     q.valid_until = "2026-12-06T12:00:00Z";
     return "sent";
   }
+  if (name === "decide_quote") {
+    const q = quotes.find((x) => x.id === a.p_quote);
+    const changed = (a.p_total != null && a.p_total !== q.target_total) || (a.p_deadline != null && a.p_deadline !== q.deadline);
+    if ((!a.p_approve || changed) && !a.p_note) throw new Error("note_needed");
+    if (!a.p_approve) Object.assign(q, { status: "rejected", decision_note: a.p_note });
+    else Object.assign(q, { status: "sent", valid_until: "2026-12-06T12:00:00Z", decision_note: a.p_note, ...(a.p_total != null ? { client_total: a.p_total, target_total: a.p_total } : {}) });
+    return null;
+  }
   if (name === "withdraw_quote") {
     const q = quotes.find((x) => x.id === a.p_quote);
     q.status = "draft";
@@ -209,6 +222,7 @@ createServer(async (req, res) => {
   const send = (code, data) => res.writeHead(code, { ...cors, "content-type": "application/json" }).end(JSON.stringify(data));
   try {
     if (url.pathname.startsWith("/__scene/")) {
+      role = "salesperson";
       SCENES[url.pathname.slice(9)]();
       return send(200, { ok: true });
     }

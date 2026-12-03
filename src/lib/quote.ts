@@ -42,9 +42,17 @@ export type SavedQuote = {
   discount_reason: DiscountReason | null;
   decision_note: string | null;
   valid_until: string | null;
+  /** Numbers the Sale Lead decides on (set when the Salesperson sends). */
+  default_total?: number;
+  final_total?: number;
+  rush_amount?: number;
+  discount_amount?: number;
+  discount_pct?: number;
+  earliest_date?: string | null;
+  needs_owner?: boolean;
 };
 export const QUOTE_COLUMNS =
-  "id, version, status, target_total, client_total, rush, deadline, free_revisions, note_to_client, discount_reason, decision_note, valid_until";
+  "id, version, status, target_total, client_total, rush, deadline, free_revisions, note_to_client, discount_reason, decision_note, valid_until, default_total, final_total, rush_amount, discount_amount, discount_pct, earliest_date, needs_owner";
 
 /** How to deliver when the client wants it sooner than we can. */
 export type DeliveryChoice = "earliest" | "rush" | "ask";
@@ -144,6 +152,9 @@ const QUOTE_ERRORS = [
   "invalid_total",
   "quote_not_found",
   "lead_closed",
+  "note_needed",
+  "owner_must_approve",
+  "quote_not_waiting",
 ] as const;
 export type QuoteErrorKey = (typeof QUOTE_ERRORS)[number] | "not_allowed" | "offline" | "unknown";
 
