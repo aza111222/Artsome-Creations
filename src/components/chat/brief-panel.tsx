@@ -37,6 +37,7 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
   // Staff get a Quote tab; it opens first once the client has confirmed the brief.
   const [tab, setTab] = useState<"brief" | "quote">(brief?.status === "confirmed" ? "quote" : "brief");
   const quote = side === "staff" && tab === "quote";
+  const [pill, setPill] = useState<string | null>(null);
 
   async function run(kind: NonNullable<typeof busy>, call: Parameters<Act>[0], after?: () => void) {
     if (busy) return;
@@ -53,7 +54,25 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
   return (
     <aside aria-label={p.title} className={`enter w-full flex-none flex-col ${className} gap-5 overflow-y-auto border-line bg-card p-5 lg:w-[360px] lg:border-l`}>
       <div className="flex items-center gap-2">
-        <h2 className="mr-auto text-xl">{side === "client" ? p.clientTitle : quote ? t.quote.title : p.title}</h2>
+        {side === "staff" ? (
+          <div role="tablist" aria-label={p.title} className="mr-auto flex items-baseline gap-4">
+            {(["brief", "quote"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                className={`font-display text-xl font-semibold transition-colors duration-200 ${tab === key ? "" : "text-muted hover:text-text"}`}
+                onClick={() => setTab(key)}
+              >
+                {key === "brief" ? t.quote.briefTab : t.quote.tab}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <h2 className="mr-auto text-xl">{p.clientTitle}</h2>
+        )}
+        {quote && pill ? <span className="rounded-full bg-soft px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-accent">{pill}</span> : null}
         {editable && !editing && !quote ? (
           <button type="button" className="btn-ghost !min-h-10 !border-0 text-accent" onClick={() => setEditing(true)}>
             <Pencil aria-hidden className="size-4" />
@@ -67,25 +86,8 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
 
       {side === "client" ? <p className="-mt-3 text-sm text-muted">{p.clientIntro}</p> : null}
 
-      {side === "staff" ? (
-        <div role="tablist" aria-label={p.title} className="-mt-1 flex gap-1 rounded-xl bg-soft p-1">
-          {(["brief", "quote"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              className={`min-h-9 flex-1 rounded-lg text-sm font-semibold transition-colors ${tab === key ? "bg-card shadow-sm" : "text-muted hover:text-text"}`}
-              onClick={() => setTab(key)}
-            >
-              {key === "brief" ? t.quote.briefTab : t.quote.tab}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
       {quote ? (
-        <QuotePanel leadId={leadId} brief={brief} leadOpen={leadOpen} />
+        <QuotePanel leadId={leadId} brief={brief} leadOpen={leadOpen} onPill={setPill} />
       ) : (
         <>
 

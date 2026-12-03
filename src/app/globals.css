@@ -16,6 +16,7 @@
   --warn-soft: #fff5da;
   --warn-line: #efdca6;
   --warn-text: #7a5000;
+  --ok: #2f7a3d;
   /* Sidebar: light and quiet in light mode (owner approved, 2 Dec). */
   --side-bg: #faf8f6;
   --side-card: #ffffff;
@@ -39,6 +40,7 @@
     --warn-soft: #2c2412;
     --warn-line: #4b3d1b;
     --warn-text: #e8bb55;
+    --ok: #7cc68a;
     --side-bg: #181818;
     --side-card: #232323;
     --side-line: #363636;
@@ -62,6 +64,7 @@
   --warn-soft: #2c2412;
   --warn-line: #4b3d1b;
   --warn-text: #e8bb55;
+  --ok: #7cc68a;
   --side-bg: #181818;
   --side-card: #232323;
   --side-line: #363636;
@@ -87,6 +90,7 @@
   --color-warn-soft: var(--warn-soft);
   --color-warn-line: var(--warn-line);
   --color-warn-text: var(--warn-text);
+  --color-ok: var(--ok);
   --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
   --font-display: "Outfit Variable", system-ui, sans-serif;
 }

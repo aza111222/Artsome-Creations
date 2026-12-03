@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clock, Minus, Plus, Send, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { Check, Clock, Minus, Pencil, Plus, Send, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
@@ -37,7 +37,7 @@ type Loaded = { saved: SavedQuote | null; lines: QuoteLine[]; units: Record<stri
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Salesperson's quote, as a short checklist. Numbers always come from the database (preview_quote). */
-export function QuotePanel({ leadId, brief, leadOpen }: { leadId: string; brief: ChatBrief | null; leadOpen: boolean }) {
+export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string; brief: ChatBrief | null; leadOpen: boolean; onPill: (text: string | null) => void }) {
   const { t } = useLanguage();
   const q = t.quote;
   const [loaded, setLoaded] = useState<Loaded | "loading" | "error">("loading");
@@ -86,10 +86,10 @@ export function QuotePanel({ leadId, brief, leadOpen }: { leadId: string; brief:
         <button type="button" className="btn-ghost" onClick={() => void load()}>{t.chat.retry}</button>
       </div>
     );
-  return <QuoteBody key={`${loaded.saved?.id ?? "new"}-${loaded.saved?.status ?? ""}`} leadId={leadId} brief={brief} leadOpen={leadOpen} data={loaded} reload={load} />;
+  return <QuoteBody key={`${loaded.saved?.id ?? "new"}-${loaded.saved?.status ?? ""}`} leadId={leadId} brief={brief} leadOpen={leadOpen} data={loaded} reload={load} onPill={onPill} />;
 }
 
-function QuoteBody({ leadId, brief, leadOpen, data, reload }: { leadId: string; brief: ChatBrief | null; leadOpen: boolean; data: Loaded; reload: () => Promise<void> }) {
+function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: string; brief: ChatBrief | null; leadOpen: boolean; data: Loaded; reload: () => Promise<void>; onPill: (text: string | null) => void }) {
   const { t } = useLanguage();
   const q = t.quote;
   const { saved, units, numbers } = data;
@@ -228,6 +228,20 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload }: { leadId: string; 
     setBusy(null);
   }
 
+  // Short status for the panel header.
+  const showStatus = saved?.status === "needs_approval" || (saved?.status === "sent" && !revising) || (!leadOpen && saved);
+  const pill = showStatus
+    ? saved?.status === "needs_approval"
+      ? q.pillWaiting
+      : q.pillSent
+    : left === 0
+      ? q.ready
+      : left === 1
+        ? q.leftOne
+        : q.leftMany.replace("{n}", String(left));
+  useEffect(() => onPill(pill), [onPill, pill]);
+  useEffect(() => () => onPill(null), [onPill]);
+
   const alert = error ? (
     <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
       <TriangleAlert aria-hidden className="size-4 flex-none" />
@@ -240,8 +254,8 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload }: { leadId: string; 
     const waiting = saved.status === "needs_approval";
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5 rounded-xl bg-soft p-4">
-          <span className="flex items-center gap-2 font-semibold">
+        <div className="flex flex-col gap-1.5 rounded-xl bg-soft px-4 py-3">
+          <span className="flex items-center gap-2 text-sm font-semibold">
             {waiting ? <Clock aria-hidden className="size-4 text-accent" /> : <Check aria-hidden className="size-4 text-accent" />}
             {waiting ? q.waiting : q.sent}
             <span className="ml-auto text-sm font-normal text-muted">{q.version.replace("{n}", String(saved.version))}</span>
@@ -255,7 +269,12 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload }: { leadId: string; 
                   .replace("{valid}", saved.valid_until ? shortDate(saved.valid_until.slice(0, 10)) : "-")}
           </span>
         </div>
-        {waiting ? <Total label={q.total} value={money(Number(saved.client_total))} /> : null}
+        {waiting ? (
+          <p className="flex items-baseline justify-between text-sm">
+            <span className="text-muted">{q.total}</span>
+            <b className="tabular-nums">{money(Number(saved.client_total))}</b>
+          </p>
+        ) : null}
         {alert}
         {leadOpen ? (
           waiting ? (
@@ -292,36 +311,34 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload }: { leadId: string; 
       : !ticks.delivery
         ? q.nextDelivery
         : q.nextSend;
-  const firstOpen: Section | null = !ticks.brief ? null : !ticks.items ? "items" : !ticks.delivery ? "delivery" : null;
-  const open = expanded === "auto" ? firstOpen : expanded;
+  const current: Section | null = !ticks.brief ? null : !ticks.items ? "items" : !ticks.delivery ? "delivery" : null;
+  const open = expanded === "auto" ? current : expanded;
   const toggle = (section: Section) => setExpanded(open === section ? null : section);
   const rushTotal = shown ? round2(shown.final_total * (1 + numbers.rush / 100)) : 0;
+  const budget = brief?.budget_usd != null ? Number(brief.budget_usd) : null;
+  const state = (section: Section, done: boolean) => (done ? "done" : current === section ? "now" : "todo");
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {saved?.status === "rejected" && saved.decision_note ? (
-        <div className="rounded-xl bg-soft p-3 text-sm">
+        <div className="rounded-xl bg-soft px-4 py-3 text-sm">
           {q.rejected}
           <span className="mt-0.5 block font-semibold">{saved.decision_note}</span>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-1">
-        <span className="flex items-center text-sm text-muted">
-          {left === 0 ? q.ready : left === 1 ? q.leftOne : q.leftMany.replace("{n}", String(left))}
-          {draft !== "idle" ? <span className="ml-auto" role="status">{draft === "saving" ? q.saving : q.saved}</span> : null}
-        </span>
-        <p className="font-semibold">
-          <span className="text-accent">{q.next}</span> {nextText}
-        </p>
-      </div>
+      <p className="rounded-xl bg-soft px-4 py-3 text-sm">
+        <b>{q.next}</b> {nextText}
+      </p>
 
-      <ol className="flex flex-col">
-        <Item done={ticks.brief} title={q.brief} sub={briefConfirmed ? q.briefDone : q.briefWait} />
+      <ol className="flex flex-col gap-2">
+        <Item state={ticks.brief ? "done" : "now"} title={q.brief} sub={briefConfirmed ? q.briefDone : q.briefWait} />
 
         <Item
-          done={ticks.items}
+          state={state("items", ticks.items)}
           disabled={!briefConfirmed}
+          open={open === "items"}
+          onToggle={() => toggle("items")}
           title={q.items}
           sub={
             shown
@@ -330,26 +347,36 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload }: { leadId: string; 
                   .replace("{total}", money(shown.final_total))
               : undefined
           }
-          action={briefConfirmed ? { label: open === "items" ? q.close : q.open, expanded: open === "items", onClick: () => toggle("items") } : undefined}
+          extra={
+            editable && shown && budget !== null && shown.final_total > budget ? (
+              <BudgetCard
+                budget={budget}
+                preview={shown}
+                units={units}
+                name={name}
+                reason={reason}
+                maxPct={numbers.maxPct}
+                onTarget={(total, why) => {
+                  touch();
+                  setTarget(total);
+                  setReason(why);
+                }}
+                onQty={(index, qty) => changeLines(lines.map((l, j) => (j === index ? { ...l, qty } : l)))}
+              />
+            ) : null
+          }
         >
-          {open === "items" && editable ? (
+          {editable ? (
             <Items
               lines={lines}
               preview={shown}
               units={units}
               order={data.order}
               name={name}
-              budget={brief?.budget_usd != null ? Number(brief.budget_usd) : null}
-              target={target}
               reason={reason}
               maxPct={numbers.maxPct}
               below={below}
               onLines={changeLines}
-              onTarget={(total, why) => {
-                touch();
-                setTarget(total);
-                setReason(why);
-              }}
               onReason={(why) => {
                 touch();
                 setReason(why);
@@ -365,55 +392,62 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload }: { leadId: string; 
         </Item>
 
         <Item
-          done={ticks.delivery}
+          state={state("delivery", ticks.delivery)}
           disabled={!briefConfirmed}
+          open={open === "delivery"}
+          onToggle={() => toggle("delivery")}
           title={q.delivery}
-          sub={briefConfirmed && deadline ? (rush ? q.withRush : "{date}").replace("{date}", shortDate(deadline)).replace("{pct}", String(numbers.rush)) : undefined}
-          action={briefConfirmed ? { label: open === "delivery" ? q.close : q.open, expanded: open === "delivery", onClick: () => toggle("delivery") } : undefined}
+          sub={
+            !briefConfirmed
+              ? undefined
+              : deadline
+                ? (rush ? q.withRush : "{date}").replace("{date}", shortDate(deadline)).replace("{pct}", String(numbers.rush))
+                : wanted && wanted >= day
+                  ? q.wants.replace("{date}", shortDate(wanted))
+                  : undefined
+          }
         >
-          {open === "delivery" && editable ? (
+          {editable ? (
             <div className="flex flex-col gap-3">
-              {wanted && wanted >= day ? (
-                <p className="flex flex-col text-sm">
-                  <span>{q.wants.replace("{date}", shortDate(wanted))}</span>
-                  {earliest ? <span>{soon ? q.canBy.replace("{date}", shortDate(earliest)) : q.onTime}</span> : null}
+              <div className="flex flex-col gap-3 rounded-xl bg-bg/70 p-3">
+                <p className="flex items-start gap-2 text-sm font-semibold">
+                  <Clock aria-hidden className="mt-0.5 size-4 flex-none" />
+                  <span>
+                    {wanted && wanted >= day ? q.wants.replace("{date}", shortDate(wanted)) : q.noWanted}{" "}
+                    {earliest ? (wanted && wanted >= day && !soon ? q.onTime : q.canBy.replace("{date}", shortDate(earliest))) : null}
+                  </span>
                 </p>
-              ) : (
-                <p className="flex flex-col text-sm">
-                  <span>{q.noWanted}</span>
-                  {earliest ? <span>{q.canBy.replace("{date}", shortDate(earliest))}</span> : null}
-                </p>
-              )}
-              {soon && earliest && wanted ? (
-                <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-2 text-sm font-semibold">{q.offerQ}</legend>
-                  <Choice name="delivery" checked={choice === "earliest"} onChange={() => { touch(); setChoice("earliest"); }} label={q.choiceEarliest.replace("{date}", shortDate(earliest))} note={q.choiceEarliestNote} />
-                  <Choice
-                    name="delivery"
-                    checked={choice === "rush"}
-                    onChange={() => { touch(); setChoice("rush"); }}
-                    label={q.choiceRush.replace("{date}", shortDate(wanted)).replace("{pct}", String(numbers.rush))}
-                    note={q.choiceRushNote.replace("{total}", money(rushTotal))}
-                  />
-                  <Choice name="delivery" checked={choice === "ask"} onChange={() => { touch(); setChoice("ask"); }} label={q.choiceAsk.replace("{date}", shortDate(wanted))} note={q.choiceAskNote} />
-                </fieldset>
-              ) : null}
-              {!brief?.wanted_by ? (
-                <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                  {q.sooner}
-                  <input
-                    type="date"
-                    className="field font-normal"
-                    min={day}
-                    value={wanted ?? ""}
-                    aria-label={q.clientDate}
-                    onChange={(e) => {
-                      touch();
-                      setWanted(e.target.value || null);
-                    }}
-                  />
-                </label>
-              ) : null}
+                {soon && earliest && wanted ? (
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-2 text-sm text-muted">{q.offerQ}</legend>
+                    <Choice name="delivery" checked={choice === "earliest"} onChange={() => { touch(); setChoice("earliest"); }} label={q.choiceEarliest.replace("{date}", shortDate(earliest))} note={q.choiceEarliestNote} />
+                    <Choice
+                      name="delivery"
+                      checked={choice === "rush"}
+                      onChange={() => { touch(); setChoice("rush"); }}
+                      label={q.choiceRush.replace("{date}", shortDate(wanted)).replace("{pct}", String(numbers.rush))}
+                      note={q.choiceRushNote.replace("{total}", money(rushTotal))}
+                    />
+                    <Choice name="delivery" checked={choice === "ask"} onChange={() => { touch(); setChoice("ask"); }} label={q.choiceAsk.replace("{date}", shortDate(wanted))} note={q.choiceAskNote} />
+                  </fieldset>
+                ) : null}
+                {!brief?.wanted_by ? (
+                  <label className="flex flex-col gap-1.5 text-sm text-muted">
+                    {q.sooner}
+                    <input
+                      type="date"
+                      className="field bg-card text-text"
+                      min={day}
+                      value={wanted ?? ""}
+                      aria-label={q.clientDate}
+                      onChange={(e) => {
+                        touch();
+                        setWanted(e.target.value || null);
+                      }}
+                    />
+                  </label>
+                ) : null}
+              </div>
               <Stepper
                 label={q.revisions}
                 value={revisions}
@@ -431,19 +465,20 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload }: { leadId: string; 
         </Item>
 
         <Item
-          done={note.trim() !== ""}
-          optional
+          state={note.trim() ? "done" : "todo"}
           disabled={!briefConfirmed}
+          open={open === "message"}
+          onToggle={() => toggle("message")}
           title={q.message}
           sub={note.trim() ? note.trim() : q.messageHint}
-          action={briefConfirmed ? { label: open === "message" ? q.close : q.open, expanded: open === "message", onClick: () => toggle("message") } : undefined}
         >
-          {open === "message" && editable ? (
-            <label className="flex flex-col gap-1.5">
+          {editable ? (
+            <label className="flex flex-col">
               <span className="sr-only">{q.message}</span>
               <textarea
-                className="field min-h-24 py-2.5"
+                className="field min-h-24 bg-card py-2.5"
                 maxLength={1000}
+                autoFocus
                 value={note}
                 onChange={(e) => {
                   touch();
@@ -456,70 +491,85 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload }: { leadId: string; 
       </ol>
 
       <div className="flex flex-col gap-2">
-        {shown ? (
-          <Total
-            label={q.total}
-            value={money(shown.client_total)}
-            hint={q.validFor.replace("{n}", String(revisions)).replace("{days}", String(numbers.validDays))}
-          />
+        {shown && left === 0 ? (
+          <p className="flex items-baseline justify-between text-sm">
+            <span className="text-muted">{q.validFor.replace("{n}", String(revisions)).replace("{days}", String(numbers.validDays))}</span>
+            <b className="tabular-nums">{money(shown.client_total)}</b>
+          </p>
         ) : null}
         {alert}
-        <button type="button" className="btn disabled:opacity-60" disabled={!editable || left > 0 || busy !== null || !shown} onClick={() => void send()}>
+        <button type="button" className="btn disabled:opacity-50" disabled={!editable || left > 0 || busy !== null || !shown} onClick={() => void send()}>
           <Send aria-hidden className="size-4" />
           {busy === "send" ? q.sending : approval ? q.sendApproval : q.send}
         </button>
-        <span className="text-center text-sm text-muted">{left > 0 ? q.sendHint : approval ? q.approvalHint : null}</span>
+        <span className="text-center text-xs text-muted" role="status">
+          {left > 0 ? q.sendHint : approval ? q.approvalHint : draft === "saving" ? q.saving : draft === "saved" ? q.saved : null}
+        </span>
       </div>
     </div>
   );
 }
 
-/** One checklist row. Tick = done, empty ring = still to do. */
+type ItemState = "done" | "now" | "todo";
+
+/** One checklist row. Tick = done, ring with clock = do this now, empty ring = later. The open row sits in a soft box. */
 function Item({
-  done,
-  optional,
+  state,
   disabled,
+  open,
+  onToggle,
   title,
   sub,
-  action,
+  extra,
   children,
 }: {
-  done: boolean;
-  optional?: boolean;
+  state: ItemState;
   disabled?: boolean;
+  open?: boolean;
+  onToggle?: () => void;
   title: string;
   sub?: string;
-  action?: { label: string; expanded: boolean; onClick: () => void };
+  extra?: ReactNode;
   children?: ReactNode;
 }) {
-  const doneLabel = useLanguage().t.quote.done;
-  return (
-    <li className={`flex gap-3 border-t border-line py-3 first:border-t-0 ${disabled ? "opacity-55" : ""}`}>
+  const { t } = useLanguage();
+  const q = t.quote;
+  const canOpen = Boolean(onToggle && !disabled && children);
+  const head = (
+    <>
       <span
         aria-hidden
-        className={`mt-0.5 flex size-5 flex-none items-center justify-center rounded-full border-[1.5px] ${
-          done ? "border-btn bg-btn text-on" : optional ? "border-dashed border-line" : "border-line"
+        className={`flex size-6 flex-none items-center justify-center rounded-full transition-colors duration-200 ${
+          state === "done" ? "bg-btn text-on" : state === "now" ? "border-[1.5px] border-btn text-btn" : "border-[1.5px] border-line"
         }`}
       >
-        {done ? <Check className="size-3.5" strokeWidth={2.5} /> : null}
+        {state === "done" ? <Check className="size-3.5" strokeWidth={2.5} /> : state === "now" ? <Clock className="size-3.5" strokeWidth={2} /> : null}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex min-w-0 flex-col">
-          <div className="flex items-start gap-2">
-            <span className="min-w-0 flex-1 font-semibold">
-              {title}
-              {done ? <span className="sr-only">, {doneLabel}</span> : null}
-            </span>
-            {action ? (
-              <button type="button" className="-my-2 min-h-9 flex-none text-sm font-semibold text-accent" onClick={action.onClick} aria-expanded={action.expanded}>
-                {action.label}
-              </button>
-            ) : null}
-          </div>
-          {sub ? <span className="line-clamp-2 text-sm text-muted">{sub}</span> : null}
-        </div>
-        {children}
-      </div>
+      <span className="flex min-w-0 flex-1 flex-col text-left">
+        <span className="text-sm font-semibold">
+          {title}
+          {state === "done" ? <span className="sr-only">, {q.done}</span> : null}
+        </span>
+        {sub ? <span className="line-clamp-2 text-[13px] text-muted">{sub}</span> : null}
+        {canOpen && !open && state === "done" ? <span className="mt-1.5 text-[13px] font-semibold text-accent">{q.open}</span> : null}
+      </span>
+    </>
+  );
+  return (
+    <li
+      className={`flex flex-col gap-3 rounded-2xl border px-2.5 py-3 transition-colors duration-200 ${
+        open && canOpen ? "border-line bg-bg/40" : "border-transparent"
+      } ${disabled ? "opacity-50" : ""}`}
+    >
+      {canOpen ? (
+        <button type="button" className="-m-1 flex items-start gap-3 rounded-xl p-1" aria-expanded={open} onClick={onToggle}>
+          {head}
+        </button>
+      ) : (
+        <div className="flex items-start gap-3">{head}</div>
+      )}
+      {extra ? <div className="pl-9">{extra}</div> : null}
+      {open && canOpen ? <div className="enter">{children}</div> : null}
     </li>
   );
 }
@@ -530,13 +580,10 @@ function Items(props: {
   units: Record<string, Unit>;
   order: string[];
   name: (key: string) => string;
-  budget: number | null;
-  target: number | null;
   reason: DiscountReason | null;
   maxPct: number;
   below: string | null;
   onLines: (lines: QuoteLine[]) => void;
-  onTarget: (total: number, reason: DiscountReason) => void;
   onReason: (reason: DiscountReason) => void;
   onRemoveDiscount: () => void;
 }) {
@@ -545,35 +592,19 @@ function Items(props: {
   const { lines, preview, units, name } = props;
   const [editing, setEditing] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
-  const [tool, setTool] = useState<"match" | "smaller" | null>(null);
   const unitWord = (service: string, n: number) => (n === 1 ? q.unitOne : q.unit)[units[service] ?? "each"];
   const priceOf = (i: number) => lines[i].price ?? preview?.lines[i]?.default ?? 0;
   const free = props.order.filter((key) => !lines.some((l) => l.service === key));
-  const ideas = useMemo(() => smallerIdeas(preview, props.budget), [preview, props.budget]);
-  const gap = preview && props.budget !== null ? round2(preview.final_total - props.budget) : 0;
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-1.5">
-        {lines.map((line, i) => (
-          <li key={line.service} className="rounded-xl bg-soft">
-            <button
-              type="button"
-              className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left"
-              aria-expanded={editing === i}
-              onClick={() => setEditing(editing === i ? null : i)}
-            >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-semibold">{name(line.service)}</span>
-                <span className="text-sm text-muted">
-                  {line.qty} {unitWord(line.service, line.qty)}
-                </span>
-              </span>
-              <span className="text-sm font-semibold tabular-nums">{money(round2(line.qty * priceOf(i)))}</span>
-            </button>
-            {editing === i ? (
+      <ul className="flex flex-col divide-y divide-line">
+        {lines.map((line, i) =>
+          editing === i ? (
+            <li key={line.service} className="py-2">
               <LineEditor
                 line={line}
+                title={name(line.service)}
                 unit={units[line.service] ?? "each"}
                 normal={preview?.lines[i]?.default ?? null}
                 onDone={(next) => {
@@ -589,17 +620,39 @@ function Items(props: {
                     : undefined
                 }
               />
-            ) : null}
-          </li>
-        ))}
+            </li>
+          ) : (
+            <li key={line.service}>
+              <button type="button" className="group flex min-h-12 w-full items-center gap-2 py-2 text-left" onClick={() => setEditing(i)}>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm">{name(line.service)}</span>
+                  <span className="text-xs text-muted">
+                    {line.qty} {unitWord(line.service, line.qty)}
+                  </span>
+                </span>
+                <span className="text-sm font-semibold tabular-nums">{money(round2(line.qty * priceOf(i)))}</span>
+                <Pencil aria-hidden className="size-3.5 text-muted transition-colors group-hover:text-accent" />
+              </button>
+            </li>
+          ),
+        )}
       </ul>
-      <span className="text-sm text-muted">{q.tapHint}</span>
+
+      <div className="flex items-center gap-2">
+        <span className="mr-auto text-xs text-muted">{q.tapHint}</span>
+        {free.length > 0 && lines.length < 20 && !adding ? (
+          <button type="button" className="inline-flex min-h-9 flex-none items-center gap-1 text-sm font-semibold whitespace-nowrap text-accent" onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="size-4" />
+            {q.addItem}
+          </button>
+        ) : null}
+      </div>
 
       {adding ? (
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        <label className="enter flex flex-col gap-1.5 text-sm text-muted">
           {q.pickService}
           <select
-            className="field font-normal"
+            className="field bg-card text-text"
             autoFocus
             defaultValue=""
             onChange={(e) => {
@@ -612,21 +665,15 @@ function Items(props: {
             {free.map((key) => <option key={key} value={key}>{name(key)}</option>)}
           </select>
         </label>
-      ) : free.length > 0 && lines.length < 20 ? (
-        <button type="button" className="inline-flex min-h-9 items-center gap-1.5 self-start text-sm font-semibold text-accent" onClick={() => setAdding(true)}>
-          <Plus aria-hidden className="size-4" />
-          {q.addItem}
-        </button>
       ) : null}
 
       {preview && preview.discount > 0 ? (
-        <div className="flex flex-col gap-2 rounded-xl border border-line p-3 text-sm">
-          <span>
-            {(preview.over_max ? q.offOwner : q.offOk)
-              .replace("{amount}", money(preview.discount))
-              .replace("{pct}", String(preview.discount_pct))
-              .replace("{max}", String(props.maxPct))}
-          </span>
+        <div className="flex flex-col gap-2.5 rounded-xl bg-card p-3 text-sm">
+          <div className="flex justify-between">
+            <span className="text-muted">{q.discount.replace("{pct}", String(preview.discount_pct))}</span>
+            <span className="tabular-nums">−{money(preview.discount)}</span>
+          </div>
+          <OffNote off={preview.discount} pct={preview.discount_pct} maxPct={props.maxPct} />
           <ReasonSelect value={props.reason} onChange={props.onReason} />
           <button type="button" className="inline-flex min-h-9 items-center gap-1.5 self-start font-semibold text-accent" onClick={props.onRemoveDiscount}>
             <Undo2 aria-hidden className="size-4" />
@@ -641,149 +688,169 @@ function Items(props: {
           {q.belowMin.replace("{services}", props.below)}
         </p>
       ) : null}
+    </div>
+  );
+}
 
-      {preview && props.budget !== null && gap > 0 ? (
-        <div className="flex flex-col gap-2.5 rounded-xl border border-warn-line bg-warn-soft p-3 text-sm">
-          <div className="flex flex-col">
-            <b>{q.budget.replace("{amount}", money(props.budget))}</b>
-            <span className="text-warn-text">{q.budgetGap.replace("{amount}", money(gap))}</span>
-          </div>
-          <div className="flex gap-2">
-            {(["match", "smaller"] as const).map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-expanded={tool === key}
-                className={`min-h-10 flex-1 rounded-lg border px-2 font-semibold ${tool === key ? "border-warn-text bg-card" : "border-warn-line bg-card/60"}`}
-                onClick={() => setTool(tool === key ? null : key)}
-              >
-                {key === "match" ? q.matchBudget : q.makeSmaller}
-              </button>
-            ))}
-          </div>
-          {tool === "match" ? (
-            <MatchBudget
-              budget={props.budget}
-              defaultTotal={preview.default_total}
-              maxPct={props.maxPct}
-              reason={props.reason}
-              onApply={(total, why) => {
-                props.onTarget(total, why);
-                setTool(null);
-              }}
-            />
-          ) : null}
-          {tool === "smaller" ? (
-            ideas.length === 0 ? (
-              <span>{q.noIdeas}</span>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <b>{q.ideasTitle.replace("{amount}", money(props.budget))}</b>
-                {ideas.map((idea) => (
-                  <div key={idea.service} className="flex items-center gap-2 rounded-lg bg-card px-3 py-2">
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span>
-                        {q.idea
-                          .replace("{to}", String(idea.to))
-                          .replace("{unit}", unitWord(idea.service, idea.to))
-                          .replace("{service}", name(idea.service).toLowerCase())
-                          .replace("{from}", String(idea.from))}
-                      </span>
-                      <span className="text-muted">{q.ideaNote.replace("{total}", money(idea.total))}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="min-h-9 flex-none font-semibold text-accent"
-                      onClick={() => {
-                        props.onLines(lines.map((l, j) => (j === idea.index ? { ...l, qty: idea.to } : l)));
-                        setTool(null);
-                      }}
-                    >
-                      {q.useThis}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )
-          ) : null}
+/** Yellow card when the client's budget is lower. Tools open only on tap. */
+function BudgetCard(props: {
+  budget: number;
+  preview: Preview;
+  units: Record<string, Unit>;
+  name: (key: string) => string;
+  reason: DiscountReason | null;
+  maxPct: number;
+  onTarget: (total: number, reason: DiscountReason) => void;
+  onQty: (index: number, qty: number) => void;
+}) {
+  const { t } = useLanguage();
+  const q = t.quote;
+  const { budget, preview } = props;
+  const [tool, setTool] = useState<"match" | "smaller" | null>(null);
+  const [pick, setPick] = useState(0);
+  const ideas = useMemo(() => smallerIdeas(preview, budget), [preview, budget]);
+  const gap = round2(preview.final_total - budget);
+  const unitWord = (service: string, n: number) => (n === 1 ? q.unitOne : q.unit)[props.units[service] ?? "each"];
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl bg-warn-soft p-3 text-sm">
+      <div className="flex items-start gap-2">
+        <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none text-warn-text" />
+        <div className="flex flex-col">
+          <b>{q.budget.replace("{amount}", money(budget))}</b>
+          <span className="text-muted">{q.budgetGap.replace("{amount}", money(gap))}</span>
         </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {(["match", "smaller"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-expanded={tool === key}
+            className={`min-h-9 rounded-full border bg-card px-3 text-[13px] font-semibold transition-colors ${tool === key ? "border-text" : "border-line hover:border-muted"}`}
+            onClick={() => setTool(tool === key ? null : key)}
+          >
+            {key === "match" ? q.matchBudget : q.makeSmaller}
+          </button>
+        ))}
+      </div>
+
+      {tool === "match" ? (
+        <MatchBudget
+          budget={budget}
+          defaultTotal={preview.default_total}
+          maxPct={props.maxPct}
+          reason={props.reason}
+          onApply={(total, why) => {
+            props.onTarget(total, why);
+            setTool(null);
+          }}
+        />
       ) : null}
 
-      {preview ? (
-        <dl className="flex flex-col gap-1 text-sm">
-          {preview.discount > 0 ? (
-            <div className="flex justify-between text-muted">
-              <dt>{q.discount.replace("{pct}", String(preview.discount_pct))}</dt>
-              <dd className="tabular-nums">−{money(preview.discount)}</dd>
-            </div>
-          ) : null}
-          {preview.rush_amount > 0 ? (
-            <div className="flex justify-between text-muted">
-              <dt>{q.rushFee.replace("{pct}", String(preview.rush_pct))}</dt>
-              <dd className="tabular-nums">+{money(preview.rush_amount)}</dd>
-            </div>
-          ) : null}
-        </dl>
+      {tool === "smaller" ? (
+        <div className="enter flex flex-col gap-2 rounded-xl bg-card p-3">
+          {ideas.length === 0 ? (
+            <span className="text-muted">{q.noIdeas}</span>
+          ) : (
+            <>
+              <span className="text-muted">{q.ideasTitle.replace("{amount}", money(budget))}</span>
+              <fieldset className="flex flex-col gap-2">
+                <legend className="sr-only">{q.makeSmaller}</legend>
+                {ideas.map((idea, i) => (
+                  <Choice
+                    key={idea.service}
+                    name="smaller"
+                    checked={pick === i}
+                    onChange={() => setPick(i)}
+                    label={q.idea
+                      .replace("{to}", String(idea.to))
+                      .replace("{unit}", unitWord(idea.service, idea.to))
+                      .replace("{service}", props.name(idea.service).toLowerCase())
+                      .replace("{from}", String(idea.from))}
+                    note={q.ideaNote.replace("{total}", money(idea.total))}
+                  />
+                ))}
+              </fieldset>
+              <button
+                type="button"
+                className="btn-ghost !min-h-10 text-sm"
+                onClick={() => {
+                  const idea = ideas[Math.min(pick, ideas.length - 1)];
+                  props.onQty(idea.index, idea.to);
+                  setTool(null);
+                }}
+              >
+                {q.useThis}
+              </button>
+            </>
+          )}
+        </div>
       ) : null}
     </div>
   );
 }
 
-function LineEditor({ line, unit, normal, onDone, onRemove }: { line: QuoteLine; unit: Unit; normal: number | null; onDone: (line: QuoteLine) => void; onRemove?: () => void }) {
+function LineEditor({ line, title, unit, normal, onDone, onRemove }: { line: QuoteLine; title: string; unit: Unit; normal: number | null; onDone: (line: QuoteLine) => void; onRemove?: () => void }) {
   const { t } = useLanguage();
   const q = t.quote;
   const [qty, setQty] = useState(String(line.qty));
   const [price, setPrice] = useState(String(line.price ?? normal ?? ""));
   const [bad, setBad] = useState(false);
   const n = parseQty(qty);
+  const p = parsePrice(price);
 
   return (
     <form
-      className="flex flex-col gap-3 border-t border-line/70 px-3 pt-3 pb-3"
+      className="enter flex flex-col gap-3 rounded-xl border border-line bg-card p-3"
       onSubmit={(event) => {
         event.preventDefault();
-        const nq = parseQty(qty);
-        const np = parsePrice(price);
-        if (nq === null || np === null) return setBad(true);
-        onDone({ ...line, qty: nq, price: normal !== null && np === normal ? null : np });
+        if (n === null || p === null) return setBad(true);
+        onDone({ ...line, qty: n, price: normal !== null && p === normal ? null : p });
       }}
     >
-      <div className="flex flex-col gap-1.5 text-sm font-semibold">
-        <span id={`qty-${line.service}`}>{q.qtyLabel[unit]}</span>
-        <div className="flex items-center gap-2">
-          <button type="button" className="btn-ghost !min-h-11 bg-card" aria-label={q.less} disabled={n === null || n <= 1} onClick={() => n && setQty(String(n - 1))}>
-            <Minus aria-hidden className="size-4" />
-          </button>
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <b className="truncate">{title}</b>
+        <b className="tabular-nums">{n !== null && p !== null ? money(round2(n * p)) : "-"}</b>
+      </div>
+      <div className="flex items-end gap-3">
+        <div className="flex flex-col gap-1.5 text-xs text-muted">
+          <span id={`qty-${line.service}`}>{q.qtyLabel[unit]}</span>
+          <div className="flex items-center gap-1.5">
+            <button type="button" className="flex size-10 items-center justify-center rounded-lg border border-line text-text disabled:opacity-40" aria-label={q.less} disabled={n === null || n <= 1} onClick={() => n && setQty(String(n - 1))}>
+              <Minus aria-hidden className="size-4" />
+            </button>
+            <input
+              className="h-10 w-12 rounded-lg text-center text-base text-text tabular-nums focus-visible:outline-none"
+              inputMode="numeric"
+              aria-labelledby={`qty-${line.service}`}
+              aria-invalid={bad && n === null}
+              value={qty}
+              onChange={(e) => {
+                setQty(e.target.value);
+                setBad(false);
+              }}
+            />
+            <button type="button" className="flex size-10 items-center justify-center rounded-lg border border-line text-text" aria-label={q.more} onClick={() => setQty(String((n ?? 0) + 1))}>
+              <Plus aria-hidden className="size-4" />
+            </button>
+          </div>
+        </div>
+        <label className="ml-auto flex w-32 flex-col gap-1.5 text-xs text-muted">
+          {q.priceEach}
           <input
-            className="field w-20 bg-card text-center font-normal tabular-nums"
-            inputMode="numeric"
-            aria-labelledby={`qty-${line.service}`}
-            aria-invalid={bad && n === null}
-            value={qty}
+            className="field !min-h-10 bg-card text-right text-text tabular-nums"
+            inputMode="decimal"
+            aria-invalid={bad && p === null}
+            value={price}
             onChange={(e) => {
-              setQty(e.target.value);
+              setPrice(e.target.value);
               setBad(false);
             }}
           />
-          <button type="button" className="btn-ghost !min-h-11 bg-card" aria-label={q.more} onClick={() => setQty(String((n ?? 0) + 1))}>
-            <Plus aria-hidden className="size-4" />
-          </button>
-        </div>
+        </label>
       </div>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        {q.priceEach}
-        <input
-          className="field bg-card font-normal tabular-nums"
-          inputMode="decimal"
-          aria-invalid={bad && parsePrice(price) === null}
-          value={price}
-          onChange={(e) => {
-            setPrice(e.target.value);
-            setBad(false);
-          }}
-        />
-        {normal !== null ? <span className="font-normal text-muted">{q.normalPrice.replace("{price}", money(normal))}</span> : null}
-      </label>
+      {normal !== null && p !== null && p !== normal ? <span className="text-xs text-muted">{q.normalPrice.replace("{price}", money(normal))}</span> : null}
       {bad ? (
         <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
           <TriangleAlert aria-hidden className="size-4 flex-none" />
@@ -791,12 +858,13 @@ function LineEditor({ line, unit, normal, onDone, onRemove }: { line: QuoteLine;
         </p>
       ) : null}
       <div className="flex items-center gap-2">
-        <button type="submit" className="btn btn-compact">{q.done}</button>
         {onRemove ? (
-          <button type="button" className="btn-icon ml-auto text-muted" aria-label={q.remove} title={q.remove} onClick={onRemove}>
+          <button type="button" className="inline-flex min-h-9 items-center gap-1.5 text-sm text-muted hover:text-accent" onClick={onRemove}>
             <Trash2 aria-hidden className="size-4" />
+            {q.remove}
           </button>
         ) : null}
+        <button type="submit" className="btn-ghost ml-auto !min-h-10 text-sm">{q.done}</button>
       </div>
     </form>
   );
@@ -805,28 +873,36 @@ function LineEditor({ line, unit, normal, onDone, onRemove }: { line: QuoteLine;
 function MatchBudget({ budget, defaultTotal, maxPct, reason, onApply }: { budget: number; defaultTotal: number; maxPct: number; reason: DiscountReason | null; onApply: (total: number, why: DiscountReason) => void }) {
   const { t } = useLanguage();
   const q = t.quote;
-  const [total, setTotal] = useState(String(budget));
+  const [total, setTotal] = useState(budget.toFixed(2));
   const [why, setWhy] = useState<DiscountReason | null>(reason ?? "client_budget");
   const n = parsePrice(total);
   const off = n !== null && n > 0 ? round2(defaultTotal - n) : null;
   const pct = off !== null && defaultTotal > 0 ? round2((off * 100) / defaultTotal) : 0;
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-lg bg-card p-3">
-      <label className="flex flex-col gap-1.5 font-semibold">
+    <div className="enter flex flex-col gap-3 rounded-xl bg-card p-3">
+      <label className="flex flex-col gap-1.5 text-muted">
         {q.targetLabel}
-        <input className="field font-normal tabular-nums" inputMode="decimal" value={total} aria-invalid={n === null || n <= 0} onChange={(e) => setTotal(e.target.value)} />
+        <input className="field bg-card text-text tabular-nums" inputMode="decimal" value={total} aria-invalid={n === null || n <= 0} onChange={(e) => setTotal(e.target.value)} />
       </label>
       <ReasonSelect value={why} onChange={setWhy} />
-      {off !== null && off > 0 ? (
-        <span className={pct > maxPct ? "font-semibold text-accent" : "text-muted"}>
-          {(pct > maxPct ? q.offOwner : q.offOk).replace("{amount}", money(off)).replace("{pct}", String(pct)).replace("{max}", String(maxPct))}
-        </span>
-      ) : null}
-      <button type="button" className="btn btn-compact disabled:opacity-60" disabled={n === null || n <= 0 || !why} onClick={() => n && why && onApply(n, why)}>
+      {off !== null && off > 0 ? <OffNote off={off} pct={pct} maxPct={maxPct} /> : null}
+      <button type="button" className="btn btn-compact disabled:opacity-50" disabled={n === null || n <= 0 || !why} onClick={() => n && why && onApply(n, why)}>
         {q.apply}
       </button>
     </div>
+  );
+}
+
+function OffNote({ off, pct, maxPct }: { off: number; pct: number; maxPct: number }) {
+  const { t } = useLanguage();
+  const q = t.quote;
+  const over = pct > maxPct;
+  return (
+    <span className={`flex items-start gap-1.5 text-[13px] ${over ? "font-semibold text-accent" : "text-ok"}`}>
+      {over ? <TriangleAlert aria-hidden className="mt-0.5 size-3.5 flex-none" /> : <Check aria-hidden className="mt-0.5 size-3.5 flex-none" />}
+      {(over ? q.offOwner : q.offOk).replace("{amount}", money(off)).replace("{pct}", String(pct)).replace("{max}", String(maxPct))}
+    </span>
   );
 }
 
@@ -834,9 +910,9 @@ function ReasonSelect({ value, onChange }: { value: DiscountReason | null; onCha
   const { t } = useLanguage();
   const q = t.quote;
   return (
-    <label className="flex flex-col gap-1.5 font-semibold">
+    <label className="flex flex-col gap-1.5 text-sm text-muted">
       {q.why}
-      <select className="field bg-card font-normal" value={value ?? ""} aria-invalid={!value} onChange={(e) => onChange(e.target.value as DiscountReason)}>
+      <select className="field bg-card text-text" value={value ?? ""} aria-invalid={!value} onChange={(e) => onChange(e.target.value as DiscountReason)}>
         <option value="" disabled>{q.pickReason}</option>
         {DISCOUNT_REASONS.map((key) => <option key={key} value={key}>{q.reasons[key]}</option>)}
       </select>
@@ -846,39 +922,32 @@ function ReasonSelect({ value, onChange }: { value: DiscountReason | null; onCha
 
 function Choice({ name, checked, onChange, label, note }: { name: string; checked: boolean; onChange: () => void; label: string; note: string }) {
   return (
-    <label className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 transition-colors ${checked ? "border-btn bg-soft" : "border-line"}`}>
+    <label
+      className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 transition-colors duration-200 ${
+        checked ? "border-btn bg-soft" : "border-line bg-card hover:border-muted"
+      }`}
+    >
       <input type="radio" name={name} className="mt-1 size-4 flex-none accent-[var(--btn)]" checked={checked} onChange={onChange} />
       <span className="flex flex-col">
         <span className="text-sm font-semibold">{label}</span>
-        <span className="text-sm text-muted">{note}</span>
+        <span className="text-xs text-muted">{note}</span>
       </span>
     </label>
   );
 }
 
 function Stepper({ label, value, min, max, less, more, onChange }: { label: string; value: number; min: number; max: number; less: string; more: string; onChange: (n: number) => void }) {
+  const box = "flex size-9 items-center justify-center rounded-lg border border-line disabled:opacity-40";
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="mr-auto font-semibold">{label}</span>
-      <button type="button" className="btn-ghost !min-h-10 !min-w-10 !px-0" aria-label={`${less}: ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
+      <span className="mr-auto text-muted">{label}</span>
+      <button type="button" className={box} aria-label={`${less}: ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
         <Minus aria-hidden className="size-4" />
       </button>
       <span className="w-6 text-center font-semibold tabular-nums" aria-live="polite">{value}</span>
-      <button type="button" className="btn-ghost !min-h-10 !min-w-10 !px-0" aria-label={`${more}: ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
+      <button type="button" className={box} aria-label={`${more}: ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
         <Plus aria-hidden className="size-4" />
       </button>
-    </div>
-  );
-}
-
-function Total({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="flex flex-col border-t border-line pt-3">
-      <div className="flex items-baseline justify-between">
-        <span className="font-semibold">{label}</span>
-        <span className="font-display text-xl font-semibold tabular-nums">{value}</span>
-      </div>
-      {hint ? <span className="text-sm text-muted">{hint}</span> : null}
     </div>
   );
 }

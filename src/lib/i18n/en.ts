@@ -523,6 +523,8 @@ const en = {
     saving: "Saving draft",
     saved: "Draft saved",
     waiting: "Waiting for the Sale Lead",
+    pillWaiting: "With Sale Lead",
+    pillSent: "Sent",
     waitingNote: "It goes to the client when the Sale Lead approves. Take it back to change something.",
     withdraw: "Take back to edit",
     rejected: "The Sale Lead sent it back:",

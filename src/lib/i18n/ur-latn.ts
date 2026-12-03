@@ -525,6 +525,8 @@ const urLatn: Dictionary = {
     saving: "Draft save ho raha hai",
     saved: "Draft save ho gaya",
     waiting: "Sale Lead ka intezar",
+    pillWaiting: "Sale Lead ke paas",
+    pillSent: "Bhej diya",
     waitingNote: "Sale Lead approve kare to client ko chala jayega. Kuch badalna ho to wapas lein.",
     withdraw: "Edit ke liye wapas lein",
     rejected: "Sale Lead ne wapas bheja:",
