@@ -281,6 +281,7 @@ const en = {
     estimate: "est {range}",
     below: "Below estimate",
     belowLong: "Below estimate. Suggest a smaller scope.",
+    approval: "Quote approval",
     replyIn: "Reply in {n} h",
     late: "Reply is late",
     follow: "Follow up {date}",

@@ -283,6 +283,7 @@ const urLatn: Dictionary = {
     estimate: "andaza {range}",
     below: "Andaze se kam",
     belowLong: "Andaze se kam. Chhota scope suggest karein.",
+    approval: "Quote ki manzoori",
     replyIn: "{n} ghante mein jawab",
     late: "Jawab late hai",
     follow: "Follow up {date}",

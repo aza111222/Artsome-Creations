@@ -11,6 +11,16 @@ const make = (patch: Partial<LeadRow> = {}): Lead =>
     ...patch,
   });
 
+describe("quote approval", () => {
+  it("puts a waiting quote first in Needs me", () => {
+    const lead = make({ stage: "interested", quotes: [{ status: "needs_approval" }] });
+    expect(lead.approval).toBe(true);
+    expect(needsMe(lead, NOW)).toBe(true);
+    expect(nextStep(lead, NOW)).toEqual({ kind: "approval" });
+    expect(make({ quotes: [{ status: "sent" }] }).approval).toBe(false);
+  });
+});
+
 describe("needs me", () => {
   it("is true for a new lead, a late reply and a due follow up", () => {
     expect(needsMe(make({ stage: "new" }), NOW)).toBe(true);

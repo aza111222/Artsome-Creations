@@ -114,7 +114,21 @@ const tables = () => ({
   profiles: [{ id: USER, display_name: "Sara", status: "active" }],
   user_roles: [{ user_id: USER, role_key: role }],
   session_roles: [{ user_id: USER, role_key: role }],
-  leads: [{ id: LEAD, client_id: CLIENT, contact_name: "Maya Khan", stage: "interested", assigned_to: USER }],
+  leads: [
+    {
+      id: LEAD, client_id: CLIENT, contact_name: "Maya Khan", contact_email: "maya@example.com", contact_phone: null, source: "chat", stage: "interested",
+      assigned_to: USER, stage_changed_at: "2026-12-03T09:00:00Z", lost_reason: null, next_step: null, next_step_at: null, respond_by: null,
+      created_at: "2026-12-02T10:00:00Z", lead_briefs: { ...state.brief, project_name: "Wolf stream package", estimate_low: 80, estimate_high: 140 },
+      quotes: quotes.map((q) => ({ status: q.status })),
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555555", client_id: null, contact_name: "Bilal Ahmed", contact_email: "bilal@example.com", contact_phone: null,
+      source: "brief", stage: "new", assigned_to: USER, stage_changed_at: "2026-12-03T08:00:00Z", lost_reason: null, next_step: null, next_step_at: null,
+      respond_by: "2026-12-04T20:00:00Z", created_at: "2026-12-03T08:00:00Z",
+      lead_briefs: { project_name: "Fox logo GIF", services: ["gif"], length_seconds: 5, wanted_by: null, budget_usd: 60, estimate_low: 50, estimate_high: 90 },
+      quotes: [],
+    },
+  ],
   lead_messages: [
     { id: 1, lead_id: LEAD, sender_id: CLIENT, kind: "text", body: "Hi! I need a wolf mascot for my stream, with emotes and an overlay.", created_at: "2026-12-02T10:00:00Z" },
     { id: 2, lead_id: LEAD, sender_id: USER, kind: "text", body: "Lovely idea. I put a brief together for you to check.", created_at: "2026-12-02T10:05:00Z" },

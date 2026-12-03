@@ -54,7 +54,12 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
   const l = t.leads;
   // Changes made on this screen sit on top of what the server sent, so a refresh replaces both cleanly.
   const [edits, setEdits] = useState<Record<string, Partial<Lead>>>({});
-  const leads = useMemo(() => loaded && loaded.map((lead) => ({ ...lead, ...edits[lead.id] })), [loaded, edits]);
+  // Only the Sale Lead decides quotes; for a Salesperson a waiting quote is not their next step.
+  const decides = user.role === "sales_lead";
+  const leads = useMemo(
+    () => loaded && loaded.map((lead) => ({ ...lead, ...edits[lead.id], approval: decides && lead.approval })),
+    [loaded, edits, decides],
+  );
   const [tab, setTab] = useState<Tab>("needs_me");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -195,7 +200,8 @@ function NextStepText({ lead, now }: { lead: Lead; now: number }) {
   const step = nextStep(lead, now);
   if (step.kind === "none") return <span className="text-muted">-</span>;
   const text =
-    step.kind === "reply" ? l.replyIn.replace("{n}", String(step.hours))
+    step.kind === "approval" ? l.approval
+    : step.kind === "reply" ? l.replyIn.replace("{n}", String(step.hours))
     : step.kind === "late" ? l.late
     : step.note ? l.followNote.replace("{note}", step.note).replace("{date}", shortDate(step.when, LOCALE))
     : l.follow.replace("{date}", shortDate(step.when, LOCALE));
