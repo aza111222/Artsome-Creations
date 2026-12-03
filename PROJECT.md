@@ -2,7 +2,7 @@
 
 > Naya AI: pehle ye file parho, phir `ArtsomeCreations-Codex-Prompt.md` aur sirf woh files jo current task ko chahiye.
 
-Aakhri update: 2 Dec 2026
+Aakhri update: 3 Dec 2026
 
 ## Maqsad
 2D animation, illustration aur character design studio ki landing page + work management system.
@@ -94,12 +94,19 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
    - [x] 6a-5 Chat aur brief panel. Staff: `/leads/[id]` (Leads drawer > Open chat), chat + brief panel (Edit, "Add to brief" link aur right click, From the chat list, Send to client), stepper. Client: `/messages` list + `/messages/[id]`; brief panel sirf jab bheja gaya ho (sent/confirmed), Confirm ya Ask for changes. Naya client: Messages par "Talk to our team" (start_lead_chat). Auto stage: pehla staff reply = contacted, confirm = interested. DB migrations `20261203120000_lead_chat.sql`, `20261203130000_start_lead_chat.sql` (online lag gaye aur rolled back block mein test hue; pgTAP `04_lead_chat.test.sql` owner PC par). Live chat: Supabase Realtime. Abhi NAHI: files aur reference images (task 8), internal note, unread count
    - 6b (owner ne 2026-12-03 ko workflow badla): Salesperson hi quote bhejta hai (default rate par khud banta hai, zyada rakh sakta hai). Default se kam (lekin minimum se upar) = discount, pehle Sale Lead approve kare. Minimum se kam koi nahi (database rokta hai). Client accept → advance → Sale Lead approve → project PM ko. Sale Lead ke kaam: discount approval, team monitoring/scorecard, monthly targets, leads dobara baantna, chat mein shamil hona, Lost review (Theek hai / Dobara kholo / Galti thi + feedback ya warning; paise ki penalty app nahi lagati), advance approve, PM handoff. Lead source (Website, LinkedIn, Reddit, Instagram, Email, Referral, Fiverr/Upwork, Other) + reports (sources, lost reasons, pipeline).
    - [x] 6b-1 Studio settings `/settings` (sirf Owner, menu mein), tabs Rates aur Access. Rates: har service ka From, To (client ka estimate range) aur Minimum (alag table `service_rate_floors`; client aur Salesperson kabhi nahi parh sakte). Access: Owner switch se tay karta hai Sale Lead (default On) aur Admin (default Off) minimum dekh sakte ya nahi (`studio_settings`, `save_studio_setting`, migration `20261203160000_studio_settings.sql`). Aage ki studio settings isi page par naye tabs mein. Save `save_service_rates` (sirf Owner, sab ek saath ya kuch nahi; minimum ≤ From ≤ To ≤ 100,000). Migration `20261203150000_service_rates_admin.sql` online lag gaya aur rolled back block mein test hua; pgTAP `05_service_rates.test.sql`. Minimums abhi SAMPLE (From ka 80%)
-   - [ ] 6b-2 Quote (Salesperson), discount approval (Sale Lead), minimum ka rok
+   - [ ] 6b-2 Quote (Salesperson), discount approval (Sale Lead), minimum ka rok. Design board "12. Quote and approval (6b-2)" canvas par (3 Dec), owner approval baqi. Owner ke faisle (3 Dec):
+     - Default price = rate ka From. Us se kam = discount (Sale Lead approve), minimum se kam kabhi nahi (database).
+     - Deadline aur free revisions Salesperson quote mein khud rakhe.
+     - Sale Lead approve kare to quote khud client ko jaye (Salesperson ko notification); Sale Lead price/date badal kar bhi approve kar sakta hai (minimum se upar), ya note ke saath mana.
+     - Rush fee optional (Salesperson on/off), % Owner settings mein (sample 30%). Earliest date se pehle ki deadline: rush fee ya Sale Lead approval.
+     - Earliest date = "Studio busy until" + kaam ke din. Abhi "busy until" manual (kaun update kare: Sale Lead/PM, owner ne abhi tay nahi kiya). Task 7 ke baad timer data se khud.
+     - Quote 3 din valid (Owner setting). Advance % bhi Owner setting.
    - [ ] 6b-3 Client accept → advance → Sale Lead approve → project PM ko
    - [ ] 6b-4 "New lead" form, lead source, invite link
    - [ ] 6b-5 Sale Lead team page: scorecard, targets, leads baantna, chat mein shamil, Lost review
    - [ ] 6b-6 Reports: sources, lost reasons, pipeline
 7. [ ] PM -> Artist -> tasks -> reviews -> help request
+   - Owner faisle (3 Dec): har task ka timer (task aur project ka time), artist ke roz ke target hours. Overtime hours bank mein (max 10 ghante, Owner badal sake), mahine ke end par expire; expire se pehle mahine ke target ki kami poori karein. Overtime ke paise ya bank: higher authority har artist ke liye tay kare. Timer data se baad mein production time aur "busy until" khud niklenge. Khayal: timer khula na reh jaye (auto stop), din ke target se zyada overtime PM approve kare, capacity mein sirf target hours.
 8. [ ] Chat, files, notifications
 9. [ ] Final payment, delivery, refund, rating
 10. [ ] Phase 2 se 5 (plan dekho)
