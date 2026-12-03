@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clock, Minus, Pencil, Plus, Send, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { Check, Clock, Minus, Plus, Send, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
@@ -619,7 +619,11 @@ function Items(props: {
             </li>
           ) : (
             <li key={line.service}>
-              <button type="button" className="group flex min-h-12 w-full items-center gap-2 py-2 text-left" onClick={() => setEditing(i)}>
+              <button
+                type="button"
+                className="-mx-2 flex min-h-12 w-[calc(100%+1rem)] items-center gap-2 rounded-lg px-2 py-2 text-left transition-colors duration-150 hover:bg-bg/70 active:bg-soft"
+                onClick={() => setEditing(i)}
+              >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm">{name(line.service)}</span>
                   <span className="text-xs text-muted">
@@ -627,7 +631,6 @@ function Items(props: {
                   </span>
                 </span>
                 <span className="text-sm font-semibold tabular-nums">{money(round2(line.qty * priceOf(i)))}</span>
-                <Pencil aria-hidden className="size-3.5 text-muted transition-colors group-hover:text-accent" />
               </button>
             </li>
           ),
