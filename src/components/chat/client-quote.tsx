@@ -177,6 +177,7 @@ export function QuoteChatCard({ quote, onView }: { quote: ClientQuoteData; onVie
         <button type="button" className="btn-ghost w-full" onClick={onView}>
           {c.view}
         </button>
+        <p className="-mt-1 text-center text-xs text-muted">{c.viewHint}</p>
       </div>
     </li>
   );
