@@ -101,6 +101,8 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
      - Rush fee optional (Salesperson on/off), % Owner settings mein (sample 30%). Earliest date se pehle ki deadline: rush fee ya Sale Lead approval.
      - Earliest date = "Studio busy until" + kaam ke din. Abhi "busy until" manual (kaun update kare: Sale Lead/PM, owner ne abhi tay nahi kiya). Task 7 ke baad timer data se khud.
      - Quote 3 din valid (Owner setting). Advance % bhi Owner setting.
+     - Max discount % Owner set kare (sample 15%). Us se zyada ho to Owner ki approval bhi. Har discount ki wajah lazmi (dropdown).
+     - Production time: Owner shuru mein ek artist ke saath har service ke work hours rakhe (Settings, sample). Order hours = qty x hours; PM/Sale Lead workload dekh kar deadline tay karein. "Busy until" 6b-3 mein chalte orders ke hours / artists ke roz ke hours se khud nikle; task 7 ke baad timer data se hours update ke suggestion.
    - [ ] 6b-3 Client accept → advance → Sale Lead approve → project PM ko
    - [ ] 6b-4 "New lead" form, lead source, invite link
    - [ ] 6b-5 Sale Lead team page: scorecard, targets, leads baantna, chat mein shamil, Lost review
