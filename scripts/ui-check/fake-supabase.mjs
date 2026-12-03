@@ -62,6 +62,14 @@ const SCENES = {
   approval: () => ((role = "sales_lead"), (state.brief = brief("confirmed")), savedQuote("needs_approval", asking)),
   approval_early: () => ((role = "sales_lead"), (state.brief = brief("confirmed")), savedQuote("needs_approval", { ...asking, target_total: null, client_total: 84, default_total: 84, final_total: 84, discount_amount: 0, discount_pct: 0, discount_reason: null, deadline: "2027-01-05" })),
   approval_owner: () => ((role = "sales_lead"), (state.brief = brief("confirmed")), savedQuote("needs_approval", { ...asking, target_total: 50, client_total: 50, final_total: 50, discount_amount: 34, discount_pct: 40.48, needs_owner: true })),
+  client_sent: () => ((role = "client"), (state.brief = brief("confirmed")), savedQuote("sent", { client_total: 78, final_total: 78, deadline: "2027-01-10", note_to_client: "Good news, we can make 10 January. Here is your quote." })),
+  client_plain: () => ((role = "client"), (state.brief = brief("confirmed")), savedQuote("sent", { rush: true, rush_amount: 25.2, final_total: 84, client_total: 109.2, deadline: "2027-01-05" })),
+  client_v2: () => {
+    role = "client";
+    state.brief = brief("confirmed");
+    savedQuote("sent", { id: "44444444-4444-4444-8444-444444444442", version: 2, client_total: 72, final_total: 72, deadline: "2027-01-10" });
+    quotes.push({ ...quotes[0], id: "44444444-4444-4444-8444-444444444441", version: 1, status: "superseded" });
+  },
   sent: () => ((state.brief = brief("confirmed")), savedQuote("sent")),
   rejected: () => ((state.brief = brief("confirmed")), savedQuote("rejected", { decision_note: "Too much off. Try fewer emotes instead." })),
 };
@@ -134,7 +142,8 @@ const tables = () => ({
     { id: 2, lead_id: LEAD, sender_id: USER, kind: "text", body: "Lovely idea. I put a brief together for you to check.", created_at: "2026-12-02T10:05:00Z" },
     { id: 3, lead_id: LEAD, sender_id: USER, kind: "brief_sent", body: "Wolf stream package", created_at: "2026-12-02T10:06:00Z" },
     ...(state.brief.status === "confirmed" ? [{ id: 4, lead_id: LEAD, sender_id: CLIENT, kind: "brief_confirmed", body: "", created_at: "2026-12-03T09:00:00Z" }] : []),
-    ...(quotes[0]?.status === "sent" ? [{ id: 5, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 1", created_at: "2026-12-03T11:00:00Z" }] : []),
+    ...(quotes.some((q) => q.status === "sent" || q.status === "superseded") ? [{ id: 5, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 1", created_at: "2026-12-03T11:00:00Z" }] : []),
+    ...(quotes.some((q) => q.version === 2 && q.status === "sent") ? [{ id: 6, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 2", created_at: "2026-12-03T12:00:00Z" }] : []),
   ],
   lead_briefs: [state.brief],
   lead_brief_items: [],
@@ -193,6 +202,19 @@ function rpc(name, a) {
     q.status = "sent";
     q.valid_until = "2026-12-06T12:00:00Z";
     return "sent";
+  }
+  if (name === "client_quote") {
+    const q = quotes.find((x) => x.status === "sent");
+    if (!q) return null;
+    const LABELS = { rigged_character: "Rigged character animation", animated_emotes: "Animated emotes" };
+    const ls = lines.filter((l) => l.quote_id === q.id);
+    const regular = ls.reduce((s, l) => s + l.qty * Math.max(l.unit_price, l.default_price), 0);
+    return {
+      id: q.id, version: q.version,
+      lines: ls.map((l) => ({ service: LABELS[l.service_key] ?? l.service_key, unit: UNITS[l.service_key], qty: l.qty, amount: l.qty * Math.max(l.unit_price, l.default_price) })),
+      regular_total: regular, discount: Math.max(regular - (q.final_total ?? q.client_total), 0), rush_amount: q.rush_amount ?? 0,
+      total: q.client_total, deadline: q.deadline, free_revisions: q.free_revisions, note: q.note_to_client, valid_until: q.valid_until, advance_pct: 50,
+    };
   }
   if (name === "decide_quote") {
     const q = quotes.find((x) => x.id === a.p_quote);

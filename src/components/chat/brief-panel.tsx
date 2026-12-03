@@ -1,8 +1,9 @@
 "use client";
 
 import { Check, PanelRightClose, Pencil, TriangleAlert, X } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { ChatErrorKey } from "@/components/chat/lead-chat";
+import { ClientQuote, type ClientQuoteData } from "@/components/chat/client-quote";
 import { QuotePanel } from "@/components/chat/quote-panel";
 import { SERVICE_KEYS, formatEstimate, type ServiceKey } from "@/lib/brief";
 import { briefArgs, briefComplete, formFrom, type BriefForm, type BriefItem, type ChatBrief } from "@/lib/chat";
@@ -23,11 +24,14 @@ type Props = {
   error: ChatErrorKey | null;
   /** The lead is not won or lost. */
   leadOpen: boolean;
+  /** Client only: their latest sent quote, and a counter that opens the Quote tab when it changes. */
+  sent?: ClientQuoteData | null;
+  focusQuote?: number;
   className?: string;
 };
 
 /** Staff build and send the brief here. The client reads it and confirms or asks for changes. */
-export function BriefPanel({ leadId, side, brief, items, editable, onClose, act, onChanged, error, leadOpen, className = "" }: Props) {
+export function BriefPanel({ leadId, side, brief, items, editable, onClose, act, onChanged, error, leadOpen, sent = null, focusQuote = 0, className = "" }: Props) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const [editing, setEditing] = useState(false);
@@ -36,7 +40,15 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
   const [note, setNote] = useState("");
   // Staff get a Quote tab; it opens first once the client has confirmed the brief.
   const [tab, setTab] = useState<"brief" | "quote">(brief?.status === "confirmed" ? "quote" : "brief");
+  useEffect(() => {
+    // The chat's "View details" asks for the Quote tab.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (focusQuote > 0) setTab("quote");
+  }, [focusQuote]);
+  // The client gets a Quote tab once a quote has been sent to them.
+  const tabs = side === "staff" || sent !== null;
   const quote = side === "staff" && tab === "quote";
+  const clientQuote = side === "client" && sent !== null && tab === "quote" ? sent : null;
   const [pill, setPill] = useState<string | null>(null);
 
   async function run(kind: NonNullable<typeof busy>, call: Parameters<Act>[0], after?: () => void) {
@@ -54,7 +66,7 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
   return (
     <aside aria-label={p.title} className={`enter w-full flex-none flex-col ${className} gap-5 overflow-y-auto border-line bg-card p-5 lg:w-[360px] lg:border-l`}>
       <div className="flex items-center gap-2">
-        {side === "staff" ? (
+        {tabs ? (
           <div role="tablist" aria-label={p.title} className="mr-auto flex items-baseline gap-4">
             {(["brief", "quote"] as const).map((key) => (
               <button
@@ -73,7 +85,7 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
           <h2 className="mr-auto text-xl">{p.clientTitle}</h2>
         )}
         {quote && pill ? <span className="rounded-full bg-soft px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-accent">{pill}</span> : null}
-        {editable && !editing && !quote ? (
+        {editable && !editing && !quote && !clientQuote ? (
           <button type="button" className="btn-ghost !min-h-10 !border-0 text-accent" onClick={() => setEditing(true)}>
             <Pencil aria-hidden className="size-4" />
             {p.edit}
@@ -84,10 +96,12 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
         </button>
       </div>
 
-      {side === "client" ? <p className="-mt-3 text-sm text-muted">{p.clientIntro}</p> : null}
+      {side === "client" && !clientQuote ? <p className="-mt-3 text-sm text-muted">{p.clientIntro}</p> : null}
 
       {quote ? (
         <QuotePanel leadId={leadId} brief={brief} leadOpen={leadOpen} onPill={setPill} />
+      ) : clientQuote ? (
+        <ClientQuote quote={clientQuote} />
       ) : (
         <>
 

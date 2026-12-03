@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Clock, FileText, PanelRightOpen, Plus, Re
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { BriefPanel } from "@/components/chat/brief-panel";
+import { QuoteChatCard, ReplacedQuoteCard, useClientQuote } from "@/components/chat/client-quote";
 import { useCompactMenu } from "@/components/shell/shell-layout";
 import {
   BRIEF_COLUMNS,
@@ -55,6 +56,12 @@ export function LeadChat(props: LeadChatProps) {
   const openPanel = (value: boolean) => {
     setPanelOpen(value);
     setPhonePanel(value);
+  };
+  const { quote: sent } = useClientQuote(leadId, side === "client");
+  const [focusQuote, setFocusQuote] = useState(0);
+  const viewQuote = () => {
+    openPanel(true);
+    setFocusQuote((n) => n + 1);
   };
   const [menu, setMenu] = useState<{ id: number; x: number; y: number } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
@@ -188,6 +195,10 @@ export function LeadChat(props: LeadChatProps) {
           <ol className="flex flex-col gap-3">
             {messages.map((m) => {
               const mine = m.sender_id === me;
+              if (side === "client" && m.kind === "quote_sent" && sent) {
+                if (m.body === `Quote ${sent.version}`) return <QuoteChatCard key={m.id} quote={sent} onView={viewQuote} />;
+                return <ReplacedQuoteCard key={m.id} name={m.body} latest={sent.version} />;
+              }
               if (m.kind !== "text") return <SystemCard key={m.id} message={m} side={side} />;
               const who = mine ? c.you : side === "staff" && m.sender_id === props.clientId ? title : c.team;
               const canAdd = editable && !kept.has(m.id);
@@ -273,6 +284,8 @@ export function LeadChat(props: LeadChatProps) {
           }}
           error={error}
           leadOpen={open}
+          sent={sent}
+          focusQuote={focusQuote}
         />
       ) : null}
 
