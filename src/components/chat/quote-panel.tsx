@@ -331,7 +331,7 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
         <b>{q.next}</b> {nextText}
       </p>
 
-      <ol className="flex flex-col gap-2">
+      <ol className="flex flex-col gap-1.5">
         <Item state={ticks.brief ? "done" : "now"} title={q.brief} sub={briefConfirmed ? q.briefDone : q.briefWait} />
 
         <Item
@@ -556,11 +556,7 @@ function Item({
     </>
   );
   return (
-    <li
-      className={`flex flex-col gap-3 rounded-2xl border px-2.5 py-3 transition-colors duration-200 ${
-        open && canOpen ? "border-line bg-bg/40" : "border-transparent"
-      } ${disabled ? "opacity-50" : ""}`}
-    >
+    <li className={`flex flex-col gap-3 py-2.5 ${disabled ? "opacity-50" : ""}`}>
       {canOpen ? (
         <button type="button" className="-m-1 flex items-start gap-3 rounded-xl p-1" aria-expanded={open} onClick={onToggle}>
           {head}
@@ -568,7 +564,7 @@ function Item({
       ) : (
         <div className="flex items-start gap-3">{head}</div>
       )}
-      {extra ? <div className="pl-9">{extra}</div> : null}
+      {extra}
       {open && canOpen ? <div className="enter">{children}</div> : null}
     </li>
   );
@@ -668,7 +664,7 @@ function Items(props: {
       ) : null}
 
       {preview && preview.discount > 0 ? (
-        <div className="flex flex-col gap-2.5 rounded-xl bg-card p-3 text-sm">
+        <div className="flex flex-col gap-2.5 rounded-xl bg-bg/60 p-3 text-sm">
           <div className="flex justify-between">
             <span className="text-muted">{q.discount.replace("{pct}", String(preview.discount_pct))}</span>
             <span className="tabular-nums">−{money(preview.discount)}</span>
@@ -713,15 +709,16 @@ function BudgetCard(props: {
   const unitWord = (service: string, n: number) => (n === 1 ? q.unitOne : q.unit)[props.units[service] ?? "each"];
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-warn-soft p-3 text-sm">
-      <div className="flex items-start gap-2">
-        <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none text-warn-text" />
-        <div className="flex flex-col">
-          <b>{q.budget.replace("{amount}", money(budget))}</b>
-          <span className="text-muted">{q.budgetGap.replace("{amount}", money(gap))}</span>
+    <div className="flex flex-col gap-3 text-sm">
+      <div className="flex flex-col gap-3 rounded-xl border border-warn-line bg-warn-soft p-3">
+        <div className="flex items-start gap-2">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none text-warn-text" />
+          <div className="flex flex-col">
+            <b>{q.budget.replace("{amount}", money(budget))}</b>
+            <span className="text-muted">{q.budgetGap.replace("{amount}", money(gap))}</span>
+          </div>
         </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
         {(["match", "smaller"] as const).map((key) => (
           <button
             key={key}
@@ -733,6 +730,7 @@ function BudgetCard(props: {
             {key === "match" ? q.matchBudget : q.makeSmaller}
           </button>
         ))}
+        </div>
       </div>
 
       {tool === "match" ? (
@@ -749,7 +747,7 @@ function BudgetCard(props: {
       ) : null}
 
       {tool === "smaller" ? (
-        <div className="enter flex flex-col gap-2 rounded-xl bg-card p-3">
+        <div className="enter flex flex-col gap-2">
           {ideas.length === 0 ? (
             <span className="text-muted">{q.noIdeas}</span>
           ) : (
@@ -880,10 +878,10 @@ function MatchBudget({ budget, defaultTotal, maxPct, reason, onApply }: { budget
   const pct = off !== null && defaultTotal > 0 ? round2((off * 100) / defaultTotal) : 0;
 
   return (
-    <div className="enter flex flex-col gap-3 rounded-xl bg-card p-3">
+    <div className="enter flex flex-col gap-3">
       <label className="flex flex-col gap-1.5 text-muted">
         {q.targetLabel}
-        <input className="field bg-card text-text tabular-nums" inputMode="decimal" value={total} aria-invalid={n === null || n <= 0} onChange={(e) => setTotal(e.target.value)} />
+        <input className="field text-text tabular-nums" inputMode="decimal" value={total} aria-invalid={n === null || n <= 0} onChange={(e) => setTotal(e.target.value)} />
       </label>
       <ReasonSelect value={why} onChange={setWhy} />
       {off !== null && off > 0 ? <OffNote off={off} pct={pct} maxPct={maxPct} /> : null}
@@ -912,7 +910,7 @@ function ReasonSelect({ value, onChange }: { value: DiscountReason | null; onCha
   return (
     <label className="flex flex-col gap-1.5 text-sm text-muted">
       {q.why}
-      <select className="field bg-card text-text" value={value ?? ""} aria-invalid={!value} onChange={(e) => onChange(e.target.value as DiscountReason)}>
+      <select className="field text-text" value={value ?? ""} aria-invalid={!value} onChange={(e) => onChange(e.target.value as DiscountReason)}>
         <option value="" disabled>{q.pickReason}</option>
         {DISCOUNT_REASONS.map((key) => <option key={key} value={key}>{q.reasons[key]}</option>)}
       </select>
