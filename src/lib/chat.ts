@@ -1,6 +1,6 @@
 import type { Dictionary } from "@/lib/i18n/en";
 
-export type MessageKind = "text" | "brief_sent" | "brief_confirmed" | "brief_changes";
+export type MessageKind = "text" | "brief_sent" | "brief_confirmed" | "brief_changes" | "quote_sent";
 export type Message = { id: number; lead_id: string; sender_id: string | null; kind: MessageKind; body: string; created_at: string };
 export type BriefItem = { id: number; message_id: number | null; body: string };
 export type BriefStatus = "draft" | "sent" | "changes_requested" | "confirmed";

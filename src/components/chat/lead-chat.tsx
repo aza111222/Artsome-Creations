@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Clock, FileText, PanelRightOpen, Plus, Send, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, FileText, PanelRightOpen, Plus, ReceiptText, Send, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { BriefPanel } from "@/components/chat/brief-panel";
@@ -272,6 +272,7 @@ export function LeadChat(props: LeadChatProps) {
             await refreshMessages();
           }}
           error={error}
+          leadOpen={open}
         />
       ) : null}
 
@@ -290,13 +291,17 @@ export function LeadChat(props: LeadChatProps) {
 function SystemCard({ message, side }: { message: Message; side: "staff" | "client" }) {
   const { t } = useLanguage();
   const cards = side === "client" ? t.chat.clientCards : t.chat.cards;
-  const Icon = message.kind === "brief_confirmed" ? Check : FileText;
+  const Icon = message.kind === "brief_confirmed" ? Check : message.kind === "quote_sent" ? ReceiptText : FileText;
   return (
     <li className="flex justify-center">
       <div className="flex max-w-[90%] items-start gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-sm">
         <Icon aria-hidden className="mt-0.5 size-4 flex-none text-accent" />
         <span>
-          {message.kind === "brief_sent" ? cards.brief_sent.replace("{name}", message.body) : message.kind === "brief_confirmed" ? cards.brief_confirmed : cards.brief_changes}
+          {message.kind === "brief_sent" || message.kind === "quote_sent"
+            ? cards[message.kind].replace("{name}", message.body)
+            : message.kind === "brief_confirmed"
+              ? cards.brief_confirmed
+              : cards.brief_changes}
           {message.kind === "brief_changes" ? <span className="mt-0.5 block font-semibold">{message.body}</span> : null}
         </span>
       </div>

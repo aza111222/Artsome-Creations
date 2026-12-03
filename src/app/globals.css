@@ -12,6 +12,10 @@
   --on: #ffffff;
   --soft: #fbeadf;
   --accent: #b23b0a;
+  /* Gentle "look at this" yellow (budget gap). Not an error. */
+  --warn-soft: #fff5da;
+  --warn-line: #efdca6;
+  --warn-text: #7a5000;
   /* Sidebar: light and quiet in light mode (owner approved, 2 Dec). */
   --side-bg: #faf8f6;
   --side-card: #ffffff;
@@ -32,6 +36,9 @@
     --muted: #aba5a0;
     --soft: #33231c;
     --accent: #ff7a4d;
+    --warn-soft: #2c2412;
+    --warn-line: #4b3d1b;
+    --warn-text: #e8bb55;
     --side-bg: #181818;
     --side-card: #232323;
     --side-line: #363636;
@@ -52,6 +59,9 @@
   --muted: #aba5a0;
   --soft: #33231c;
   --accent: #ff7a4d;
+  --warn-soft: #2c2412;
+  --warn-line: #4b3d1b;
+  --warn-text: #e8bb55;
   --side-bg: #181818;
   --side-card: #232323;
   --side-line: #363636;
@@ -74,6 +84,9 @@
   --color-on: var(--on);
   --color-soft: var(--soft);
   --color-accent: var(--accent);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-warn-text: var(--warn-text);
   --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
   --font-display: "Outfit Variable", system-ui, sans-serif;
 }

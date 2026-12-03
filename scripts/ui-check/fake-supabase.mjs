@@ -1,0 +1,231 @@
+// Stand-in Supabase for screenshot checks in the cloud (no Docker). NOT the real rules:
+// it only answers enough of Auth, PostgREST and the quote functions for the pages to draw.
+// Start: node scripts/ui-check/fake-supabase.mjs   (port 54329)
+// Change the scene: POST /__scene/<name>  (see SCENES below)
+import { createServer } from "node:http";
+
+const PORT = Number(process.env.FAKE_PORT ?? 54329);
+const USER = "11111111-1111-4111-8111-111111111111";
+const CLIENT = "22222222-2222-4222-8222-222222222222";
+export const LEAD = "33333333-3333-4333-8333-333333333333";
+
+const RATES = { rigged_character: [4, 3], animated_emotes: [12, 10], stream_overlay: [40, 32], gif: [15, 12] };
+const UNITS = { rigged_character: "second", animated_emotes: "each", stream_overlay: "each", gif: "each" };
+const HOURS = { rigged_character: 2, animated_emotes: 6, stream_overlay: 10, gif: 4 };
+const NUMBERS = { rush_fee_pct: 30, quote_valid_days: 3, advance_pct: 50, max_discount_pct: 15, team_hours_per_day: 16 };
+const BUSY_UNTIL = "2027-01-06";
+
+const brief = (status, extra = {}) => ({
+  lead_id: LEAD,
+  project_name: "Wolf stream package",
+  overview: "A wolf mascot that waves and howls, and three emotes.",
+  services: ["rigged_character", "animated_emotes"],
+  length_seconds: 12,
+  scenes: 3,
+  characters: 1,
+  wanted_by: "2027-01-10",
+  links: [],
+  budget_usd: 70,
+  estimate_low: 84,
+  estimate_high: 135,
+  status,
+  change_note: null,
+  ...extra,
+});
+
+let quotes = [];
+let lines = [];
+let state = { brief: brief("confirmed") };
+
+const savedQuote = (status, extra = {}) => {
+  quotes = [
+    {
+      id: "44444444-4444-4444-8444-444444444444", lead_id: LEAD, version: 1, status, target_total: null, client_total: 84,
+      rush: false, deadline: "2027-01-11", free_revisions: 2, note_to_client: null, discount_reason: null,
+      decision_note: null, valid_until: "2026-12-06T12:00:00Z", ...extra,
+    },
+  ];
+  lines = [
+    { quote_id: quotes[0].id, sort: 1, service_key: "rigged_character", qty: 12, unit_price: 4, default_price: 4 },
+    { quote_id: quotes[0].id, sort: 2, service_key: "animated_emotes", qty: 3, unit_price: 12, default_price: 12 },
+  ];
+};
+
+const SCENES = {
+  unconfirmed: () => ((state.brief = brief("sent")), (quotes = []), (lines = [])),
+  fresh: () => ((state.brief = brief("confirmed")), (quotes = []), (lines = [])),
+  draft: () => ((state.brief = brief("confirmed")), savedQuote("draft")),
+  ontime: () => ((state.brief = brief("confirmed", { wanted_by: "2027-01-20", budget_usd: 100 })), savedQuote("draft", { deadline: "2027-01-20" })),
+  waiting: () => ((state.brief = brief("confirmed")), savedQuote("needs_approval", { target_total: 70, client_total: 70, discount_reason: "client_budget" })),
+  sent: () => ((state.brief = brief("confirmed")), savedQuote("sent")),
+  rejected: () => ((state.brief = brief("confirmed")), savedQuote("rejected", { decision_note: "Too much off. Try fewer emotes instead." })),
+};
+
+const r2 = (n) => Math.round(n * 100) / 100;
+function addWorkDays(from, days) {
+  const d = new Date(`${from}T00:00:00Z`);
+  let left = Math.max(days, 0);
+  while (left > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const w = d.getUTCDay();
+    if (w !== 0 && w !== 6) left--;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
+/** Same steps as app_private.price_quote. */
+function priceQuote(pLines, target, rush, deadline) {
+  if (!Array.isArray(pLines) || pLines.length < 1 || pLines.length > 20) throw new Error("invalid_lines");
+  let def = 0, tot = 0, hours = 0;
+  const out = pLines.map((l, i) => {
+    const [d, min] = RATES[l.service] ?? (() => { throw new Error("service_not_found"); })();
+    const price = l.price ?? d;
+    if (!(l.qty > 0) || price < 0) throw new Error("invalid_lines");
+    def += r2(l.qty * d);
+    tot += r2(l.qty * price);
+    hours += l.qty * HOURS[l.service];
+    return { sort: i + 1, service: l.service, qty: l.qty, price, default: d, min };
+  });
+  if (target != null && target <= 0) throw new Error("invalid_total");
+  const final = target ?? tot;
+  const factor = tot > 0 ? final / tot : 1;
+  const below = [...new Set(out.filter((l) => r2(l.price * factor) < l.min).map((l) => l.service))];
+  const discount = Math.max(r2(def - final), 0);
+  const pct = def > 0 ? r2((discount * 100) / def) : 0;
+  const rushPct = rush ? NUMBERS.rush_fee_pct : 0;
+  const rushAmount = r2((final * rushPct) / 100);
+  const today = new Date().toISOString().slice(0, 10);
+  const earliest = addWorkDays(BUSY_UNTIL > today ? BUSY_UNTIL : today, Math.ceil(hours / NUMBERS.team_hours_per_day));
+  return {
+    lines: out.map((l) => ({ sort: l.sort, service: l.service, qty: l.qty, price: l.price, default: l.default, final: r2(l.price * factor) })),
+    default_total: r2(def), lines_total: r2(tot), final_total: final, discount, discount_pct: pct,
+    max_discount_pct: NUMBERS.max_discount_pct, over_max: pct > NUMBERS.max_discount_pct, below_min: below,
+    rush_pct: rushPct, rush_amount: rushAmount, client_total: r2(final + rushAmount), work_hours: hours,
+    earliest, early: Boolean(deadline && deadline < earliest && !rush),
+  };
+}
+
+const tables = () => ({
+  profiles: [{ id: USER, display_name: "Sara", status: "active" }],
+  user_roles: [{ user_id: USER, role_key: "salesperson" }],
+  session_roles: [{ user_id: USER, role_key: "salesperson" }],
+  leads: [{ id: LEAD, client_id: CLIENT, contact_name: "Maya Khan", stage: "interested", assigned_to: USER }],
+  lead_messages: [
+    { id: 1, lead_id: LEAD, sender_id: CLIENT, kind: "text", body: "Hi! I need a wolf mascot for my stream, with emotes and an overlay.", created_at: "2026-12-02T10:00:00Z" },
+    { id: 2, lead_id: LEAD, sender_id: USER, kind: "text", body: "Lovely idea. I put a brief together for you to check.", created_at: "2026-12-02T10:05:00Z" },
+    { id: 3, lead_id: LEAD, sender_id: USER, kind: "brief_sent", body: "Wolf stream package", created_at: "2026-12-02T10:06:00Z" },
+    ...(state.brief.status === "confirmed" ? [{ id: 4, lead_id: LEAD, sender_id: CLIENT, kind: "brief_confirmed", body: "", created_at: "2026-12-03T09:00:00Z" }] : []),
+    ...(quotes[0]?.status === "sent" ? [{ id: 5, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 1", created_at: "2026-12-03T11:00:00Z" }] : []),
+  ],
+  lead_briefs: [state.brief],
+  lead_brief_items: [],
+  quotes,
+  quote_lines: lines,
+  service_types: Object.keys(UNITS).map((key, i) => ({ key, unit: UNITS[key], sort: i, is_active: true })),
+  studio_numbers: Object.entries(NUMBERS).map(([key, value]) => ({ key, value })),
+});
+
+function select(table, params) {
+  let rows = [...(tables()[table] ?? [])];
+  for (const [k, v] of params) {
+    if (["select", "order", "limit", "offset"].includes(k)) continue;
+    const [op, ...rest] = v.split(".");
+    const val = rest.join(".");
+    if (op === "eq") rows = rows.filter((r) => String(r[k]) === val);
+    if (op === "neq") rows = rows.filter((r) => String(r[k]) !== val);
+  }
+  const order = params.get("order");
+  if (order) {
+    const [col, dir] = order.split(".");
+    rows.sort((a, b) => (a[col] > b[col] ? 1 : -1) * (dir === "desc" ? -1 : 1));
+  }
+  if (params.get("limit")) rows = rows.slice(0, Number(params.get("limit")));
+  return rows;
+}
+
+function rpc(name, a) {
+  if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
+  if (name === "save_quote") {
+    const calc = priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
+    if (calc.discount > 0 && !a.p_reason) throw new Error("discount_reason_needed");
+    let q = quotes.find((x) => ["draft", "needs_approval", "rejected"].includes(x.status));
+    if (q?.status === "needs_approval") throw new Error("quote_locked");
+    if (!q) {
+      const version = quotes.reduce((m, x) => Math.max(m, x.version), 0) + 1;
+      q = { id: `44444444-4444-4444-8444-44444444444${version}`, lead_id: LEAD, version, valid_until: null, decision_note: null };
+      quotes.unshift(q);
+    }
+    Object.assign(q, {
+      status: "draft", target_total: a.p_target, client_total: calc.client_total, rush: a.p_rush, deadline: a.p_deadline,
+      free_revisions: a.p_free_revisions, note_to_client: a.p_note, discount_reason: calc.discount > 0 ? a.p_reason : null,
+    });
+    lines = lines.filter((l) => l.quote_id !== q.id).concat(
+      calc.lines.map((l) => ({ quote_id: q.id, sort: l.sort, service_key: l.service, qty: l.qty, unit_price: l.price, default_price: l.default })),
+    );
+    return q.id;
+  }
+  if (name === "submit_quote") {
+    const q = quotes.find((x) => x.id === a.p_quote);
+    const ls = lines.filter((l) => l.quote_id === q.id).map((l) => ({ service: l.service_key, qty: l.qty, price: l.unit_price }));
+    const calc = priceQuote(ls, q.target_total, q.rush, q.deadline);
+    if (calc.below_min.length) throw new Error("below_minimum");
+    if (calc.discount > 0 || calc.early) return (q.status = "needs_approval");
+    quotes.filter((x) => x.status === "sent").forEach((x) => (x.status = "superseded"));
+    q.status = "sent";
+    q.valid_until = "2026-12-06T12:00:00Z";
+    return "sent";
+  }
+  if (name === "withdraw_quote") {
+    const q = quotes.find((x) => x.id === a.p_quote);
+    q.status = "draft";
+    return null;
+  }
+  return null;
+}
+
+const jwt = (() => {
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  return `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER, role: "authenticated", exp: 4102444800, aud: "authenticated" })}.sig`;
+})();
+export const SESSION = {
+  access_token: jwt, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: 4102444800,
+  user: { id: USER, aud: "authenticated", role: "authenticated", email: "sara@example.com" },
+};
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  const cors = {
+    "access-control-allow-origin": req.headers.origin ?? "*",
+    "access-control-allow-headers": "*",
+    "access-control-allow-methods": "*",
+    "access-control-allow-credentials": "true",
+  };
+  if (req.method === "OPTIONS") return res.writeHead(204, cors).end();
+  const body = await new Promise((ok) => {
+    let s = "";
+    req.on("data", (c) => (s += c));
+    req.on("end", () => ok(s));
+  });
+  const send = (code, data) => res.writeHead(code, { ...cors, "content-type": "application/json" }).end(JSON.stringify(data));
+  try {
+    if (url.pathname.startsWith("/__scene/")) {
+      SCENES[url.pathname.slice(9)]();
+      return send(200, { ok: true });
+    }
+    if (url.pathname === "/auth/v1/user") return send(200, SESSION.user);
+    if (url.pathname.startsWith("/auth/v1/")) return send(200, {});
+    if (url.pathname.startsWith("/rest/v1/rpc/")) {
+      return send(200, rpc(url.pathname.slice(13), body ? JSON.parse(body) : {}));
+    }
+    if (url.pathname.startsWith("/rest/v1/")) {
+      const rows = select(url.pathname.slice(9), url.searchParams);
+      if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) {
+        return rows.length === 1 ? send(200, rows[0]) : send(406, { code: "PGRST116", message: "no rows", details: "", hint: null });
+      }
+      return send(200, rows);
+    }
+    send(404, {});
+  } catch (e) {
+    send(400, { code: "22023", message: e.message, details: null, hint: null });
+  }
+}).listen(PORT, () => console.log(`fake supabase on ${PORT}`));

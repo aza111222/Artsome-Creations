@@ -3,6 +3,7 @@
 import { Check, PanelRightClose, Pencil, TriangleAlert, X } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { ChatErrorKey } from "@/components/chat/lead-chat";
+import { QuotePanel } from "@/components/chat/quote-panel";
 import { SERVICE_KEYS, formatEstimate, type ServiceKey } from "@/lib/brief";
 import { briefArgs, briefComplete, formFrom, type BriefForm, type BriefItem, type ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
@@ -20,17 +21,22 @@ type Props = {
   act: Act;
   onChanged: () => Promise<void>;
   error: ChatErrorKey | null;
+  /** The lead is not won or lost. */
+  leadOpen: boolean;
   className?: string;
 };
 
 /** Staff build and send the brief here. The client reads it and confirms or asks for changes. */
-export function BriefPanel({ leadId, side, brief, items, editable, onClose, act, onChanged, error, className = "" }: Props) {
+export function BriefPanel({ leadId, side, brief, items, editable, onClose, act, onChanged, error, leadOpen, className = "" }: Props) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<"save" | "send" | "confirm" | "changes" | null>(null);
   const [askChanges, setAskChanges] = useState(false);
   const [note, setNote] = useState("");
+  // Staff get a Quote tab; it opens first once the client has confirmed the brief.
+  const [tab, setTab] = useState<"brief" | "quote">(brief?.status === "confirmed" ? "quote" : "brief");
+  const quote = side === "staff" && tab === "quote";
 
   async function run(kind: NonNullable<typeof busy>, call: Parameters<Act>[0], after?: () => void) {
     if (busy) return;
@@ -47,8 +53,8 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
   return (
     <aside aria-label={p.title} className={`enter w-full flex-none flex-col ${className} gap-5 overflow-y-auto border-line bg-card p-5 lg:w-[360px] lg:border-l`}>
       <div className="flex items-center gap-2">
-        <h2 className="mr-auto text-xl">{side === "client" ? p.clientTitle : p.title}</h2>
-        {editable && !editing ? (
+        <h2 className="mr-auto text-xl">{side === "client" ? p.clientTitle : quote ? t.quote.title : p.title}</h2>
+        {editable && !editing && !quote ? (
           <button type="button" className="btn-ghost !min-h-10 !border-0 text-accent" onClick={() => setEditing(true)}>
             <Pencil aria-hidden className="size-4" />
             {p.edit}
@@ -61,114 +67,138 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
 
       {side === "client" ? <p className="-mt-3 text-sm text-muted">{p.clientIntro}</p> : null}
 
-      {editing ? (
-        <EditForm
-          brief={brief}
-          busy={busy === "save"}
-          onCancel={() => setEditing(false)}
-          onSave={(form) => {
-            const args = briefArgs(leadId, form);
-            if (!args) return false;
-            void run("save", () => createClient().rpc("save_brief", args), () => setEditing(false));
-            return true;
-          }}
-        />
-      ) : (
-        <Summary brief={brief} side={side} />
-      )}
-
       {side === "staff" ? (
-        <Section title={p.fromChat}>
-          {items.length === 0 ? <span className="text-sm text-muted">{p.fromChatEmpty}</span> : null}
-          <ul className="flex flex-col gap-2">
-            {items.map((item) => (
-              <li key={item.id} className="flex items-start gap-2 rounded-xl bg-soft px-3 py-2">
-                <span className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap">{item.body}</span>
-                {editable ? (
-                  <button
-                    type="button"
-                    className="-my-1 -mr-2 flex size-8 flex-none items-center justify-center text-muted hover:text-accent"
-                    aria-label={p.remove}
-                    title={p.remove}
-                    onClick={() => void run("save", () => createClient().rpc("remove_brief_item", { p_item: item.id }))}
-                  >
-                    <X aria-hidden className="size-4" />
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Section>
+        <div role="tablist" aria-label={p.title} className="-mt-1 flex gap-1 rounded-xl bg-soft p-1">
+          {(["brief", "quote"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              className={`min-h-9 flex-1 rounded-lg text-sm font-semibold transition-colors ${tab === key ? "bg-card shadow-sm" : "text-muted hover:text-text"}`}
+              onClick={() => setTab(key)}
+            >
+              {key === "brief" ? t.quote.briefTab : t.quote.tab}
+            </button>
+          ))}
+        </div>
       ) : null}
 
-      <div className="mt-auto flex flex-col gap-2 pt-2">
-        {error ? (
-          <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
-            <TriangleAlert aria-hidden className="size-4 flex-none" />
-            {t.chat.errors[error]}
-          </p>
-        ) : null}
+      {quote ? (
+        <QuotePanel leadId={leadId} brief={brief} leadOpen={leadOpen} />
+      ) : (
+        <>
 
-        {side === "staff" ? (
-          status === "sent" ? (
-            <Note>{p.sentNote}</Note>
-          ) : status === "confirmed" ? (
-            <Note tick>{p.confirmedNote}</Note>
+          {editing ? (
+            <EditForm
+              brief={brief}
+              busy={busy === "save"}
+              onCancel={() => setEditing(false)}
+              onSave={(form) => {
+                const args = briefArgs(leadId, form);
+                if (!args) return false;
+                void run("save", () => createClient().rpc("save_brief", args), () => setEditing(false));
+                return true;
+              }}
+            />
           ) : (
-            <>
-              {status === "changes_requested" && brief?.change_note ? (
-                <div className="rounded-xl bg-soft p-3 text-sm">
-                  {p.changesNote}
-                  <span className="mt-0.5 block font-semibold">{brief.change_note}</span>
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className="btn disabled:opacity-60"
-                disabled={!editable || editing || busy !== null || !briefComplete(brief)}
-                onClick={() => void run("send", () => createClient().rpc("send_brief_to_client", { p_lead: leadId }))}
+            <Summary brief={brief} side={side} />
+          )}
+
+          {side === "staff" ? (
+            <Section title={p.fromChat}>
+              {items.length === 0 ? <span className="text-sm text-muted">{p.fromChatEmpty}</span> : null}
+              <ul className="flex flex-col gap-2">
+                {items.map((item) => (
+                  <li key={item.id} className="flex items-start gap-2 rounded-xl bg-soft px-3 py-2">
+                    <span className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap">{item.body}</span>
+                    {editable ? (
+                      <button
+                        type="button"
+                        className="-my-1 -mr-2 flex size-8 flex-none items-center justify-center text-muted hover:text-accent"
+                        aria-label={p.remove}
+                        title={p.remove}
+                        onClick={() => void run("save", () => createClient().rpc("remove_brief_item", { p_item: item.id }))}
+                      >
+                        <X aria-hidden className="size-4" />
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+
+          <div className="mt-auto flex flex-col gap-2 pt-2">
+            {error ? (
+              <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+                <TriangleAlert aria-hidden className="size-4 flex-none" />
+                {t.chat.errors[error]}
+              </p>
+            ) : null}
+
+            {side === "staff" ? (
+              status === "sent" ? (
+                <Note>{p.sentNote}</Note>
+              ) : status === "confirmed" ? (
+                <Note tick>{p.confirmedNote}</Note>
+              ) : (
+                <>
+                  {status === "changes_requested" && brief?.change_note ? (
+                    <div className="rounded-xl bg-soft p-3 text-sm">
+                      {p.changesNote}
+                      <span className="mt-0.5 block font-semibold">{brief.change_note}</span>
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn disabled:opacity-60"
+                    disabled={!editable || editing || busy !== null || !briefComplete(brief)}
+                    onClick={() => void run("send", () => createClient().rpc("send_brief_to_client", { p_lead: leadId }))}
+                  >
+                    {p.sendToClient}
+                  </button>
+                  <span className="text-center text-sm text-muted">{briefComplete(brief) ? p.draftNote : p.missing}</span>
+                </>
+              )
+            ) : status === "confirmed" ? (
+              <Note tick>{p.confirmedClient}</Note>
+            ) : askChanges ? (
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={(event: FormEvent) => {
+                  event.preventDefault();
+                  void run("changes", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: false, p_note: note.trim() }), () => {
+                    setAskChanges(false);
+                    setNote("");
+                  });
+                }}
               >
-                {p.sendToClient}
-              </button>
-              <span className="text-center text-sm text-muted">{briefComplete(brief) ? p.draftNote : p.missing}</span>
-            </>
-          )
-        ) : status === "confirmed" ? (
-          <Note tick>{p.confirmedClient}</Note>
-        ) : askChanges ? (
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault();
-              void run("changes", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: false, p_note: note.trim() }), () => {
-                setAskChanges(false);
-                setNote("");
-              });
-            }}
-          >
-            <label className="flex flex-col gap-1.5 font-semibold">
-              {p.changesLabel}
-              <textarea className="field min-h-24 py-2.5 font-normal" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} autoFocus />
-            </label>
-            <div className="flex gap-2">
-              <button type="submit" className="btn btn-compact disabled:opacity-60" disabled={busy !== null || !note.trim()}>{p.sendChanges}</button>
-              <button type="button" className="btn-ghost" onClick={() => setAskChanges(false)}>{p.cancel}</button>
-            </div>
-          </form>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="btn disabled:opacity-60"
-              disabled={busy !== null}
-              onClick={() => void run("confirm", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: true, p_note: null }))}
-            >
-              {p.confirm}
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => setAskChanges(true)}>{p.askChanges}</button>
-          </>
-        )}
-      </div>
+                <label className="flex flex-col gap-1.5 font-semibold">
+                  {p.changesLabel}
+                  <textarea className="field min-h-24 py-2.5 font-normal" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} autoFocus />
+                </label>
+                <div className="flex gap-2">
+                  <button type="submit" className="btn btn-compact disabled:opacity-60" disabled={busy !== null || !note.trim()}>{p.sendChanges}</button>
+                  <button type="button" className="btn-ghost" onClick={() => setAskChanges(false)}>{p.cancel}</button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn disabled:opacity-60"
+                  disabled={busy !== null}
+                  onClick={() => void run("confirm", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: true, p_note: null }))}
+                >
+                  {p.confirm}
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => setAskChanges(true)}>{p.askChanges}</button>
+              </>
+            )}
+          </div>
+        </>
+      )}
     </aside>
   );
 }
