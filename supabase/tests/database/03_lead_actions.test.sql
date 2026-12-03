@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(11);
+select plan(10);
 
 -- A real Salesperson may already exist on this computer; ignore them inside this transaction.
 delete from public.user_roles where role_key = 'salesperson';
@@ -45,7 +45,7 @@ create temp table made (id uuid);
 grant all on made to authenticated;
 insert into made select create_brief('Wolf pack', 'Overlay', array['gif'], null, 2, null, '{}', null, '{}', null, null);
 reset role;
-update leads set assigned_to = '00000000-0000-0000-0000-0000000000d1';
+update leads set assigned_to = '00000000-0000-0000-0000-0000000000d1' where id = (select id from made);
 
 -- Client cannot act
 set local role authenticated;
@@ -64,11 +64,11 @@ reset role;
 set local role authenticated;
 select pg_temp.sign_in('d1');
 select lives_ok($$ select save_follow_up((select id from made), current_date + 2, 'Ask about voice over') $$, 'Salesperson sets a follow up');
-select results_eq($$ select next_step from leads $$, $$ values ('Ask about voice over') $$, 'note saved');
+select results_eq($$ select next_step from leads where id = (select id from made) $$, $$ values ('Ask about voice over') $$, 'note saved');
 select throws_ok($$ select save_follow_up((select id from made), null, 'a note without a date') $$, '22023', 'invalid_follow_up', 'a note needs a date');
 select throws_ok($$ select save_follow_up((select id from made), current_date, repeat('x', 121)) $$, '22023', 'invalid_follow_up', 'note is limited to 120 characters');
 select lives_ok($$ select mark_lead_lost((select id from made), 'Budget too low') $$, 'Salesperson marks lost');
-select results_eq($$ select stage || ':' || coalesce(next_step, '-') from leads $$, $$ values ('lost:-') $$, 'stage is lost and follow up cleared');
+select results_eq($$ select stage || ':' || coalesce(next_step, '-') from leads where id = (select id from made) $$, $$ values ('lost:-') $$, 'stage is lost and follow up cleared');
 select throws_ok($$ select mark_lead_lost((select id from made), 'again') $$, '55000', 'lead_closed', 'a closed lead cannot be changed again');
 reset role;
 

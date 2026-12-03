@@ -140,7 +140,7 @@ select lives_ok($$ select save_profile_details('00000000-0000-0000-0000-00000000
   'admin edits details');
 select pg_temp.sign_in('b1');
 select lives_ok($$ select set_active_role('hr') $$, 'artist switches to HR');
-select is((select count(*)::int from profile_details), 1, 'HR can read phone and address');
+select is((select count(*)::int from profile_details where user_id = '00000000-0000-0000-0000-0000000000c1'), 1, 'HR can read phone and address');
 
 -- Disabled account
 select pg_temp.sign_in('a2');
