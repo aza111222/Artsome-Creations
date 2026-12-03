@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 type Message = { ok: true } | { error: keyof Dictionary["rates"]["errors"] } | null;
 type Field = keyof RateDraft;
 
-export function RatesPage({ rows }: { rows: RateRow[] | null }) {
+export function RatesTab({ rows }: { rows: RateRow[] }) {
   const { t } = useLanguage();
   const r = t.rates;
   const router = useRouter();
@@ -24,8 +24,6 @@ export function RatesPage({ rows }: { rows: RateRow[] | null }) {
   // Errors show after the first save try, or when a field is left.
   const [checked, setChecked] = useState<Set<string>>(new Set());
 
-  if (!rows) return <p role="alert" className="text-muted">{r.loadFailed}</p>;
-
   const changed = rows.filter((row) => isChanged(row, drafts[row.key]));
   const busy = saving || refreshing;
 
@@ -35,7 +33,7 @@ export function RatesPage({ rows }: { rows: RateRow[] | null }) {
   }
 
   async function save() {
-    if (busy || !rows) return;
+    if (busy) return;
     const send = changedRates(rows, drafts);
     if (!send) {
       setChecked(new Set(rows.map((row) => row.key)));
@@ -79,7 +77,7 @@ export function RatesPage({ rows }: { rows: RateRow[] | null }) {
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4 pb-24">
+    <div className="flex flex-col gap-4 pb-24">
       <p className="max-w-prose text-muted">{r.intro}</p>
 
       <div role="status" className="empty:hidden">

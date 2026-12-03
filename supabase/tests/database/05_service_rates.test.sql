@@ -2,7 +2,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(12);
+select plan(20);
+
+-- Start from the default switches, whatever this computer has saved.
+update public.studio_settings set enabled = (key = 'sales_lead_sees_min');
 
 -- Test people: owner, admin, Sale Lead, Salesperson, client.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -74,6 +77,20 @@ select results_eq($$ select price_low from service_rates where service_key = 'gi
   $$ values (10.00::numeric(10, 2)) $$, 'a refused save changes nothing');
 select throws_ok($$ select save_service_rates('{"key":"gif"}') $$,
   '22023', 'invalid_rate', 'a list is required');
+
+-- Who else sees the minimums is the Owner's choice
+select pg_temp.sign_in('a2');
+select is_empty($$ select * from service_rate_floors $$, 'admin cannot read minimums by default');
+select is_empty($$ select * from studio_settings $$, 'admin cannot read studio settings');
+select throws_ok($$ select save_studio_setting('admin_sees_min', true) $$, '42501', 'not_allowed', 'admin cannot change settings');
+select pg_temp.sign_in('a1');
+select lives_ok($$ select save_studio_setting('sales_lead_sees_min', false) $$, 'owner switches Sale Lead off');
+select lives_ok($$ select save_studio_setting('admin_sees_min', true) $$, 'owner switches admin on');
+select throws_ok($$ select save_studio_setting('nope', true) $$, 'P0002', 'setting_not_found', 'unknown setting is refused');
+select pg_temp.sign_in('e1');
+select is_empty($$ select * from service_rate_floors $$, 'Sale Lead loses access when switched off');
+select pg_temp.sign_in('a2');
+select isnt_empty($$ select * from service_rate_floors $$, 'admin gets access when switched on');
 
 reset role;
 select * from finish();

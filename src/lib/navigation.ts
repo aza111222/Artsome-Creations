@@ -1,4 +1,4 @@
-import { BadgeDollarSign, CalendarDays, Clapperboard, House, Inbox, MessageSquare, Users, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarDays, Clapperboard, House, Inbox, MessageSquare, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/en";
 import type { Role } from "@/lib/roles";
 
@@ -33,5 +33,5 @@ export const navigation: Record<Role, NavItem[]> = {
   accountant: [dashboard],
   hr: [dashboard],
   admin: userAdmin,
-  owner: [...userAdmin, { key: "rates", icon: BadgeDollarSign, href: "/rates" }],
+  owner: [...userAdmin, { key: "settings", icon: Settings, href: "/settings" }],
 };

@@ -1,21 +1,23 @@
 import { redirect } from "next/navigation";
-import { RatesPage } from "@/components/rates/rates-page";
+import { SettingsPage } from "@/components/settings/settings-page";
 import type { RateRow } from "@/lib/rates";
+import { toSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function Page() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const { data: session } = await supabase.from("session_roles").select("role_key").eq("user_id", auth?.claims?.sub ?? "").maybeSingle();
-  // Only the Owner edits rates. The database refuses anyone else too.
+  // Only the Owner opens Studio settings. The database refuses anyone else too.
   if (session?.role_key !== "owner") redirect("/dashboard");
 
-  const [types, rates, floors] = await Promise.all([
+  const [types, rates, floors, settings] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort").order("sort"),
     supabase.from("service_rates").select("service_key, price_low, price_high"),
     supabase.from("service_rate_floors").select("service_key, price_min"),
+    supabase.from("studio_settings").select("key, enabled"),
   ]);
-  if (types.error || rates.error || floors.error) return <RatesPage rows={null} />;
+  if (types.error || rates.error || floors.error || settings.error) return <SettingsPage rows={null} settings={null} />;
 
   const rate = new Map(rates.data.map((r) => [r.service_key, r]));
   const floor = new Map(floors.data.map((f) => [f.service_key, Number(f.price_min)]));
@@ -26,5 +28,5 @@ export default async function Page() {
     high: Number(rate.get(t.key)?.price_high ?? 0),
     min: floor.get(t.key) ?? 0,
   }));
-  return <RatesPage rows={rows} />;
+  return <SettingsPage rows={rows} settings={toSettings(settings.data)} />;
 }
