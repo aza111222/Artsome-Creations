@@ -5,7 +5,7 @@ export const DISCOUNT_REASONS = ["client_budget", "repeat_client", "big_order", 
 export type DiscountReason = (typeof DISCOUNT_REASONS)[number];
 
 export type Unit = "second" | "each";
-export type QuoteStatus = "draft" | "needs_approval" | "rejected" | "sent" | "superseded";
+export type QuoteStatus = "draft" | "needs_approval" | "rejected" | "sent" | "accepted" | "superseded";
 
 /** One line as the Salesperson edits it. price null = the service's normal (From) price. */
 export type QuoteLine = { service: string; qty: number; price: number | null };

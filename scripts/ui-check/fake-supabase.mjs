@@ -87,6 +87,10 @@ const SCENES = {
   client_checking: () => (SCENES.client_sent(), makeOrder("checking", proof("submitted"))),
   client_rejected: () => (SCENES.client_sent(), makeOrder("advance_rejected", proof("rejected", "Only USD 30 arrived. Please send the rest."))),
   client_started: () => (SCENES.client_sent(), makeOrder("started", proof("received"))),
+  pm_chat: () => (SCENES.client_started(), (role = "pm")),
+  lead_started: () => (SCENES.client_started(), (role = "sales_lead")),
+  lead_checking: () => (SCENES.client_checking(), (role = "sales_lead")),
+  sales_won: () => (SCENES.client_started(), (role = "salesperson")),
   accountant: () => {
     role = "accountant";
     toCheck = [
@@ -147,9 +151,9 @@ const tables = () => ({
   profiles: [{ id: USER, display_name: "Sara", status: "active" }],
   user_roles: [{ user_id: USER, role_key: role }],
   session_roles: [{ user_id: USER, role_key: role }],
-  leads: [
+  leads: (role === "pm" ? (x) => x.slice(0, 1) : (x) => x)([
     {
-      id: LEAD, client_id: CLIENT, contact_name: "Maya Khan", contact_email: "maya@example.com", contact_phone: null, source: "chat", stage: "interested",
+      id: LEAD, client_id: CLIENT, contact_name: "Maya Khan", contact_email: "maya@example.com", contact_phone: null, source: "chat", stage: order?.status === "started" ? "won" : "interested",
       assigned_to: USER, stage_changed_at: "2026-12-03T09:00:00Z", lost_reason: null, next_step: null, next_step_at: null, respond_by: null,
       created_at: "2026-12-02T10:00:00Z", lead_briefs: { ...state.brief, project_name: "Wolf stream package", estimate_low: 80, estimate_high: 140 },
       quotes: quotes.map((q) => ({ status: q.status })),
@@ -161,8 +165,8 @@ const tables = () => ({
       lead_briefs: { project_name: "Fox logo GIF", services: ["gif"], length_seconds: 5, wanted_by: null, budget_usd: 60, estimate_low: 50, estimate_high: 90 },
       quotes: [],
     },
-  ],
-  lead_messages: [
+  ]),
+  lead_messages: ((all) => (role === "pm" ? all.filter((m) => m.id >= 10) : role === "salesperson" && order?.status === "started" ? [] : all))([
     { id: 1, lead_id: LEAD, sender_id: CLIENT, kind: "text", body: "Hi! I need a wolf mascot for my stream, with emotes and an overlay.", created_at: "2026-12-02T10:00:00Z" },
     { id: 2, lead_id: LEAD, sender_id: USER, kind: "text", body: "Lovely idea. I put a brief together for you to check.", created_at: "2026-12-02T10:05:00Z" },
     { id: 3, lead_id: LEAD, sender_id: USER, kind: "brief_sent", body: "Wolf stream package", created_at: "2026-12-02T10:06:00Z" },
@@ -176,11 +180,11 @@ const tables = () => ({
           { id: 9, lead_id: LEAD, sender_id: USER, kind: "advance_received", body: "AC-1042", created_at: "2026-12-04T09:00:00Z" },
           { id: 10, lead_id: LEAD, sender_id: USER, kind: "project_started", body: "AC-1042", created_at: "2026-12-04T09:00:00Z" },
           { id: 11, lead_id: LEAD, sender_id: USER, kind: "pm_joined", body: "Usman", created_at: "2026-12-04T09:00:00Z" },
-          { id: 12, lead_id: LEAD, sender_id: "88888888-8888-4888-8888-888888888888", kind: "text", body: "Hi Maya, I am Usman, your project manager. First sketches by Monday.", created_at: "2026-12-04T09:05:00Z" },
+          { id: 12, lead_id: LEAD, sender_id: role === "pm" ? USER : "88888888-8888-4888-8888-888888888888", kind: "text", body: "Hi Maya, I am Usman, your project manager. First sketches by Monday.", created_at: "2026-12-04T09:05:00Z" },
         ]
       : []),
     ...(quotes.some((q) => q.version === 2 && q.status === "sent") ? [{ id: 6, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 2", created_at: "2026-12-03T12:00:00Z" }] : []),
-  ],
+  ]),
   lead_briefs: [state.brief],
   lead_brief_items: [],
   quotes,
@@ -248,6 +252,14 @@ function rpc(name, a) {
     return null;
   }
   if (name === "payments_to_check") return toCheck;
+  if (name === "project_scope")
+    return {
+      order_id: ORDER, code: "AC-1042", started_at: "2026-12-04T09:00:00Z", pm_name: "Usman", project_name: "Wolf stream package",
+      overview: "Work: stream package\nA wolf mascot that waves and howls, 3 emotes (hype, love, sleepy) and a purple overlay.\nNOTE: clean and HD.",
+      links: ["https://example.com/wolf-reference.png", "https://example.com/font-style"], output_formats: ["MP4", "GIF", "PNG"],
+      items: [{ service: "Rigged character animation", unit: "second", qty: 12 }, { service: "Animated emotes", unit: "each", qty: 3 }],
+      deadline: "2027-01-10", free_revisions: 2,
+    };
   if (name === "decide_advance") {
     if (!a.p_received && !a.p_note) throw new Error("note_needed");
     toCheck = toCheck.filter((x) => x.id !== a.p_payment);

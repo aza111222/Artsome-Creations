@@ -349,7 +349,7 @@ const en = {
     noAccount: "This person has no account yet. Send an invite first (coming soon).",
     closed: "This lead is closed. The chat is read only.",
     progress: "Brief progress",
-    steps: ["Draft", "Sent to client", "Client confirmed", "With Sale Lead"],
+    steps: ["Draft", "Sent to client", "Client confirmed", "Project started"],
     cards: {
       brief_sent: "Brief sent for review: {name}",
       brief_confirmed: "The client confirmed the brief.",
@@ -361,6 +361,11 @@ const en = {
       advance_rejected: "Advance not found:",
       project_started: "Project started.",
       pm_joined: "{name} (PM) joined. Sales has left this chat.",
+    },
+    handed: {
+      title: "{name}'s project is with the PM now",
+      body: "The advance was received and the project started. You no longer follow this chat. Leads › Won shows its status.",
+      back: "Back to Leads",
     },
     clientCards: {
       brief_sent: "Your brief is ready to check: {name}",
@@ -537,6 +542,7 @@ const en = {
     saved: "Draft saved",
     waiting: "Waiting for the Sale Lead",
     pillWaiting: "With Sale Lead",
+    pillAccepted: "Accepted",
     pillSent: "Sent",
     waitingNote: "It goes to the client when the Sale Lead approves. Take it back to change something.",
     withdraw: "Take back to edit",
@@ -680,6 +686,33 @@ const en = {
     notWaiting: "Someone already checked this payment.",
     doneReceived: "{code}: advance received. The project has started.",
     doneNot: "{code}: the client was told the payment was not found.",
+  },
+  scope: {
+    title: "Scope",
+    loading: "Loading the scope",
+    loadError: "Could not load the scope.",
+    items: "What to make",
+    delivery: "Delivery by",
+    revisions: "{n} free revisions. More are paid.",
+    formats: "Formats: {list}",
+    references: "References",
+    noPrices: "This is the brief the client confirmed. Prices stay with sales.",
+  },
+  staffOrder: {
+    code: "Order",
+    rejected: "Accountant could not find the payment:",
+    status: {
+      awaiting_advance: "The client accepted. Waiting for the advance.",
+      checking: "The client sent the advance screenshot. The Accountant is checking it.",
+      advance_rejected: "The payment was not found. Waiting for a new screenshot.",
+      started: "Project started. PM: {name}",
+    },
+  },
+  pmProjects: {
+    emptyTitle: "No projects yet",
+    empty: "Projects you run appear here once the client's advance is received.",
+    loadFailed: "Could not load projects. Reload the page.",
+    untitled: "Untitled project",
   },
   rates: {
     intro: "Clients see a price range made from From and To. Minimum is the lowest price anyone may quote. Clients and Salespeople never see it. Others: see the Access tab.",

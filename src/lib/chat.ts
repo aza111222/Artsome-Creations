@@ -45,7 +45,8 @@ export function mergeMessages(current: Message[], incoming: Message[]): Message[
 
 /** Stepper position: 0 draft, 1 sent, 2 confirmed, 3 with Sale Lead (lead won). */
 export function briefStep(status: BriefStatus | null, won: boolean): number {
-  if (won) return 3;
+  // Won means the advance came in and the project started: every step is done.
+  if (won) return 4;
   if (status === "confirmed") return 2;
   if (status === "sent") return 1;
   return 0;

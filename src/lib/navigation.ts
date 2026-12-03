@@ -29,7 +29,7 @@ export const navigation: Record<Role, NavItem[]> = {
   ],
   salesperson: [dashboard, leads],
   sales_lead: [dashboard, leads],
-  pm: [dashboard],
+  pm: [dashboard, { key: "projects", icon: Clapperboard, href: "/projects", nested: false }],
   artist: [dashboard],
   accountant: [dashboard, payments],
   hr: [dashboard],

@@ -351,7 +351,7 @@ const urLatn: Dictionary = {
     noAccount: "Is shakhs ka abhi account nahi. Pehle invite bhejein (jald).",
     closed: "Yeh lead band hai. Chat sirf parhne ke liye hai.",
     progress: "Brief ki progress",
-    steps: ["Draft", "Client ko bheja", "Client ne confirm kiya", "Sale Lead ke paas"],
+    steps: ["Draft", "Client ko bheja", "Client ne confirm kiya", "Project shuru"],
     cards: {
       brief_sent: "Brief review ke liye bheja: {name}",
       brief_confirmed: "Client ne brief confirm kar diya.",
@@ -363,6 +363,11 @@ const urLatn: Dictionary = {
       advance_rejected: "Advance nahi mila:",
       project_started: "Project shuru ho gaya.",
       pm_joined: "{name} (PM) shamil hue. Sales is chat se chala gaya.",
+    },
+    handed: {
+      title: "{name} ka project ab PM ke paas hai",
+      body: "Advance mil gaya aur project shuru ho gaya. Ab aap yeh chat follow nahi karte. Leads › Won mein status dikhta hai.",
+      back: "Leads par wapas",
     },
     clientCards: {
       brief_sent: "Aap ka brief dekhne ke liye tayyar: {name}",
@@ -539,6 +544,7 @@ const urLatn: Dictionary = {
     saved: "Draft save ho gaya",
     waiting: "Sale Lead ka intezar",
     pillWaiting: "Sale Lead ke paas",
+    pillAccepted: "Accepted",
     pillSent: "Bhej diya",
     waitingNote: "Sale Lead approve kare to client ko chala jayega. Kuch badalna ho to wapas lein.",
     withdraw: "Edit ke liye wapas lein",
@@ -682,6 +688,33 @@ const urLatn: Dictionary = {
     notWaiting: "Yeh payment koi pehle hi check kar chuka hai.",
     doneReceived: "{code}: advance mil gaya. Project shuru ho gaya.",
     doneNot: "{code}: client ko bata diya ke payment nahi mili.",
+  },
+  scope: {
+    title: "Scope",
+    loading: "Scope load ho raha hai",
+    loadError: "Scope load nahi hua.",
+    items: "Kya banana hai",
+    delivery: "Delivery",
+    revisions: "{n} free revisions. Us se zyada paid.",
+    formats: "Formats: {list}",
+    references: "References",
+    noPrices: "Yeh woh brief hai jo client ne confirm kiya. Price sales ke paas rehti hai.",
+  },
+  staffOrder: {
+    code: "Order",
+    rejected: "Accountant ko payment nahi mili:",
+    status: {
+      awaiting_advance: "Client ne accept kiya. Advance ka intezar.",
+      checking: "Client ne advance ka screenshot bheja. Accountant check kar raha hai.",
+      advance_rejected: "Payment nahi mili. Naye screenshot ka intezar.",
+      started: "Project shuru. PM: {name}",
+    },
+  },
+  pmProjects: {
+    emptyTitle: "Abhi koi project nahi",
+    empty: "Client ka advance milne ke baad aap ke projects yahan aayenge.",
+    loadFailed: "Projects load nahi hue. Page reload karein.",
+    untitled: "Be-naam project",
   },
   rates: {
     intro: "Client ko From aur To se bani price range dikhti hai. Minimum woh sab se kam price hai jo koi quote kar sakta hai. Client aur Salesperson ise kabhi nahi dekhte. Baqi: Access tab dekhein.",

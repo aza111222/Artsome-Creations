@@ -2,6 +2,7 @@
 
 import { Check, Clock, Minus, Plus, Send, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { OrderSteps, useOrder } from "@/components/chat/client-order";
 import { QuoteApproval, type ApprovalRow } from "@/components/chat/quote-approval";
 import { useCurrentUser } from "@/components/current-user";
 import type { ChatBrief } from "@/lib/chat";
@@ -237,7 +238,9 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
 
   // Short status for the panel header.
   const showStatus = decides ? false : saved?.status === "needs_approval" || (saved?.status === "sent" && !revising) || (!leadOpen && saved);
-  const pill = decides
+  const pill = saved?.status === "accepted"
+    ? q.pillAccepted
+    : decides
     ? q.approve.pillNeeds
     : showStatus
     ? saved?.status === "needs_approval"
@@ -257,6 +260,8 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
       {q.errors[error]}
     </p>
   ) : null;
+
+  if (saved?.status === "accepted") return <StaffOrder leadId={leadId} />;
 
   if (decides && saved)
     return <QuoteApproval saved={saved} rows={data.rows} units={units} maxPct={numbers.maxPct} isOwner={role === "owner"} reload={reload} />;
@@ -961,6 +966,39 @@ function Stepper({ label, value, min, max, less, more, onChange }: { label: stri
       <button type="button" className={box} aria-label={`${more}: ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
         <Plus aria-hidden className="size-4" />
       </button>
+    </div>
+  );
+}
+
+/** After the client accepts: where the order stands, for the Salesperson, Sale Lead and Owner. */
+function StaffOrder({ leadId }: { leadId: string }) {
+  const { t } = useLanguage();
+  const o = t.staffOrder;
+  const { order } = useOrder(leadId, true);
+  if (!order) return <p className="py-10 text-center text-muted" role="status">{t.quote.loading}</p>;
+  const step = order.status === "started" ? 4 : 2;
+  return (
+    <div className="flex flex-col gap-4">
+      <OrderSteps step={step} />
+      <p className="rounded-xl bg-soft px-4 py-3 text-sm">{o.status[order.status].replace("{name}", order.pm_name ?? "")}</p>
+      <p className="flex justify-between text-sm">
+        <span className="text-muted">{o.code}</span>
+        <b>{order.code}</b>
+      </p>
+      <p className="flex justify-between text-sm">
+        <span className="text-muted">{t.order.total}</span>
+        <b className="tabular-nums">{money(Number(order.total))}</b>
+      </p>
+      <p className="flex justify-between text-sm">
+        <span className="text-muted">{t.order.advance.replace("{pct}", String(Number(order.advance_pct)))}</span>
+        <b className="tabular-nums">{money(Number(order.advance_amount))}</b>
+      </p>
+      {order.status === "advance_rejected" && order.payment?.note ? (
+        <div className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-text">
+          <b className="block">{o.rejected}</b>
+          {order.payment.note}
+        </div>
+      ) : null}
     </div>
   );
 }

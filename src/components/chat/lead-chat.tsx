@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Clock, FileText, PanelRightOpen, Play, Pl
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { BriefPanel } from "@/components/chat/brief-panel";
+import { ScopePanel } from "@/components/chat/scope-panel";
 import { useOrder } from "@/components/chat/client-order";
 import { QuoteChatCard, ReplacedQuoteCard, useClientQuote } from "@/components/chat/client-quote";
 import { useCompactMenu } from "@/components/shell/shell-layout";
@@ -35,6 +36,8 @@ export type LeadChatProps = {
   open: boolean;
   hasClient: boolean;
   won: boolean;
+  /** The project's PM: sees the scope instead of the brief, and cannot edit sales things. */
+  pm?: boolean;
   messages: Message[];
   brief: ChatBrief | null;
   items: BriefItem[];
@@ -42,7 +45,7 @@ export type LeadChatProps = {
 
 /** One conversation about one lead. Staff build the brief beside it; the client sees the brief once it is sent. */
 export function LeadChat(props: LeadChatProps) {
-  const { leadId, side, me, title, open, hasClient, won } = props;
+  const { leadId, side, me, title, open, hasClient, won, pm = false } = props;
   const { t } = useLanguage();
   const c = t.chat;
   const [messages, setMessages] = useState(props.messages);
@@ -170,7 +173,7 @@ export function LeadChat(props: LeadChatProps) {
   }
 
   const kept = new Set(items.map((item) => item.message_id));
-  const editable = side === "staff" && canEditBrief(brief) && open;
+  const editable = side === "staff" && !pm && canEditBrief(brief) && open;
   const canWrite = open && hasClient;
   const step = briefStep(brief?.status ?? null, won);
 
@@ -180,7 +183,7 @@ export function LeadChat(props: LeadChatProps) {
         <header className="flex flex-col gap-3 border-b border-line px-4 py-3 md:px-6">
           <div className="flex items-center gap-2">
             {side === "staff" ? (
-              <Link href="/leads" className="btn-icon -ml-2" aria-label={c.back} title={c.back}>
+              <Link href={pm ? "/projects" : "/leads"} className="btn-icon -ml-2" aria-label={c.back} title={c.back}>
                 <ArrowLeft aria-hidden className="size-5" />
               </Link>
             ) : null}
@@ -188,11 +191,11 @@ export function LeadChat(props: LeadChatProps) {
             {showPanel ? (
               <button type="button" className={`btn-ghost !min-h-10 ${panelOpen ? "lg:hidden" : ""} ${phonePanel ? "max-lg:hidden" : ""}`} onClick={() => openPanel(true)} aria-expanded={false}>
                 <PanelRightOpen aria-hidden className="size-5" />
-                {c.brief.open}
+                {pm ? t.scope.title : c.brief.open}
               </button>
             ) : null}
           </div>
-          {side === "staff" ? <Stepper step={step} /> : null}
+          {side === "staff" && !pm ? <Stepper step={step} /> : null}
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6" aria-live="polite">
@@ -273,7 +276,13 @@ export function LeadChat(props: LeadChatProps) {
         </div>
       </section>
 
-      {showPanel ? (
+      {pm ? (
+        <ScopePanel
+          className={`${panelOpen ? "lg:flex" : "lg:hidden"} ${phonePanel ? "max-lg:flex" : "max-lg:hidden"}`}
+          leadId={leadId}
+          onClose={() => openPanel(false)}
+        />
+      ) : showPanel ? (
         <BriefPanel
           className={`${panelOpen ? "lg:flex" : "lg:hidden"} ${phonePanel ? "max-lg:flex" : "max-lg:hidden"}`}
           leadId={leadId}
