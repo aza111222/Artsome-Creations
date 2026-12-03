@@ -1,0 +1,296 @@
+"use client";
+
+import { Check, PanelRightClose, Pencil, TriangleAlert, X } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import type { ChatErrorKey } from "@/components/chat/lead-chat";
+import { SERVICE_KEYS, formatEstimate, type ServiceKey } from "@/lib/brief";
+import { briefArgs, briefComplete, formFrom, type BriefForm, type BriefItem, type ChatBrief } from "@/lib/chat";
+import { useLanguage } from "@/lib/i18n";
+import { createClient } from "@/lib/supabase/client";
+
+type Act = (call: () => PromiseLike<{ error: { code?: string; message?: string } | null }>) => Promise<boolean>;
+
+type Props = {
+  leadId: string;
+  side: "staff" | "client";
+  brief: ChatBrief | null;
+  items: BriefItem[];
+  editable: boolean;
+  onClose: () => void;
+  act: Act;
+  onChanged: () => Promise<void>;
+  error: ChatErrorKey | null;
+  className?: string;
+};
+
+/** Staff build and send the brief here. The client reads it and confirms or asks for changes. */
+export function BriefPanel({ leadId, side, brief, items, editable, onClose, act, onChanged, error, className = "" }: Props) {
+  const { t } = useLanguage();
+  const p = t.chat.brief;
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState<"save" | "send" | "confirm" | "changes" | null>(null);
+  const [askChanges, setAskChanges] = useState(false);
+  const [note, setNote] = useState("");
+
+  async function run(kind: NonNullable<typeof busy>, call: Parameters<Act>[0], after?: () => void) {
+    if (busy) return;
+    setBusy(kind);
+    if (await act(call)) {
+      after?.();
+      await onChanged();
+    }
+    setBusy(null);
+  }
+
+  const status = brief?.status ?? "draft";
+
+  return (
+    <aside aria-label={p.title} className={`enter w-full flex-none flex-col ${className} gap-5 overflow-y-auto border-line bg-card p-5 lg:w-[360px] lg:border-l`}>
+      <div className="flex items-center gap-2">
+        <h2 className="mr-auto text-xl">{side === "client" ? p.clientTitle : p.title}</h2>
+        {editable && !editing ? (
+          <button type="button" className="btn-ghost !min-h-10 !border-0 text-accent" onClick={() => setEditing(true)}>
+            <Pencil aria-hidden className="size-4" />
+            {p.edit}
+          </button>
+        ) : null}
+        <button type="button" className="btn-icon" onClick={onClose} aria-label={p.collapse} title={p.collapse}>
+          <PanelRightClose aria-hidden className="size-5" />
+        </button>
+      </div>
+
+      {side === "client" ? <p className="-mt-3 text-sm text-muted">{p.clientIntro}</p> : null}
+
+      {editing ? (
+        <EditForm
+          brief={brief}
+          busy={busy === "save"}
+          onCancel={() => setEditing(false)}
+          onSave={(form) => {
+            const args = briefArgs(leadId, form);
+            if (!args) return false;
+            void run("save", () => createClient().rpc("save_brief", args), () => setEditing(false));
+            return true;
+          }}
+        />
+      ) : (
+        <Summary brief={brief} side={side} />
+      )}
+
+      {side === "staff" ? (
+        <Section title={p.fromChat}>
+          {items.length === 0 ? <span className="text-sm text-muted">{p.fromChatEmpty}</span> : null}
+          <ul className="flex flex-col gap-2">
+            {items.map((item) => (
+              <li key={item.id} className="flex items-start gap-2 rounded-xl bg-soft px-3 py-2">
+                <span className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap">{item.body}</span>
+                {editable ? (
+                  <button
+                    type="button"
+                    className="-my-1 -mr-2 flex size-8 flex-none items-center justify-center text-muted hover:text-accent"
+                    aria-label={p.remove}
+                    title={p.remove}
+                    onClick={() => void run("save", () => createClient().rpc("remove_brief_item", { p_item: item.id }))}
+                  >
+                    <X aria-hidden className="size-4" />
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
+      <div className="mt-auto flex flex-col gap-2 pt-2">
+        {error ? (
+          <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+            <TriangleAlert aria-hidden className="size-4 flex-none" />
+            {t.chat.errors[error]}
+          </p>
+        ) : null}
+
+        {side === "staff" ? (
+          status === "sent" ? (
+            <Note>{p.sentNote}</Note>
+          ) : status === "confirmed" ? (
+            <Note tick>{p.confirmedNote}</Note>
+          ) : (
+            <>
+              {status === "changes_requested" && brief?.change_note ? (
+                <div className="rounded-xl bg-soft p-3 text-sm">
+                  {p.changesNote}
+                  <span className="mt-0.5 block font-semibold">{brief.change_note}</span>
+                </div>
+              ) : null}
+              <button
+                type="button"
+                className="btn disabled:opacity-60"
+                disabled={!editable || editing || busy !== null || !briefComplete(brief)}
+                onClick={() => void run("send", () => createClient().rpc("send_brief_to_client", { p_lead: leadId }))}
+              >
+                {p.sendToClient}
+              </button>
+              <span className="text-center text-sm text-muted">{briefComplete(brief) ? p.draftNote : p.missing}</span>
+            </>
+          )
+        ) : status === "confirmed" ? (
+          <Note tick>{p.confirmedClient}</Note>
+        ) : askChanges ? (
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              void run("changes", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: false, p_note: note.trim() }), () => {
+                setAskChanges(false);
+                setNote("");
+              });
+            }}
+          >
+            <label className="flex flex-col gap-1.5 font-semibold">
+              {p.changesLabel}
+              <textarea className="field min-h-24 py-2.5 font-normal" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} autoFocus />
+            </label>
+            <div className="flex gap-2">
+              <button type="submit" className="btn btn-compact disabled:opacity-60" disabled={busy !== null || !note.trim()}>{p.sendChanges}</button>
+              <button type="button" className="btn-ghost" onClick={() => setAskChanges(false)}>{p.cancel}</button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="btn disabled:opacity-60"
+              disabled={busy !== null}
+              onClick={() => void run("confirm", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: true, p_note: null }))}
+            >
+              {p.confirm}
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => setAskChanges(true)}>{p.askChanges}</button>
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function Summary({ brief, side }: { brief: ChatBrief | null; side: "staff" | "client" }) {
+  const { t } = useLanguage();
+  const p = t.chat.brief;
+  const dash = <span className="text-muted">{p.empty}</span>;
+  const services = (brief?.services ?? []).map((key) => t.brief.services[key as ServiceKey]?.name ?? key).join(", ");
+  const size = [
+    brief?.length_seconds ? `${brief.length_seconds} s` : null,
+    brief?.scenes ? `${p.scenes}: ${brief.scenes}` : null,
+    brief?.characters ? `${p.characters}: ${brief.characters}` : null,
+    brief?.wanted_by ? `${p.wantedBy}: ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(brief.wanted_by))}` : null,
+  ].filter(Boolean).join(" · ");
+  const estimate = brief?.estimate_low != null && brief.estimate_high != null ? formatEstimate(Number(brief.estimate_low), Number(brief.estimate_high)) : null;
+  const below = side === "staff" && brief?.budget_usd != null && brief.estimate_low != null && Number(brief.budget_usd) < Number(brief.estimate_low);
+
+  return (
+    <>
+      <Section title={p.project}>{brief?.project_name || dash}</Section>
+      <Section title={p.overview}>{brief?.overview ? <span className="whitespace-pre-wrap text-muted">{brief.overview}</span> : dash}</Section>
+      <Section title={p.services}>{services || dash}</Section>
+      <Section title={p.specs}>{size || dash}</Section>
+      {brief?.links?.length ? (
+        <Section title={t.brief.links}>
+          <ul className="flex flex-col gap-1">
+            {brief.links.map((link) => (
+              <li key={link} className="truncate">
+                <a className="text-accent underline" href={link} target="_blank" rel="noopener noreferrer nofollow">{link}</a>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      <Section title={p.budget}>
+        <span>{brief?.budget_usd != null ? p.clientBudget.replace("{n}", Number(brief.budget_usd).toLocaleString("en-US")) : <span className="text-muted">{p.noBudget}</span>}</span>
+        {estimate ? <span className="text-muted">{p.estimate.replace("{range}", estimate)}</span> : null}
+        {below ? (
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#8a5a00] dark:text-[#e0b04a]">
+            <span aria-hidden className="size-1.5 rounded-full bg-[#d89a00]" />
+            {p.below}
+          </span>
+        ) : null}
+      </Section>
+    </>
+  );
+}
+
+function EditForm({ brief, busy, onCancel, onSave }: { brief: ChatBrief | null; busy: boolean; onCancel: () => void; onSave: (form: BriefForm) => boolean }) {
+  const { t } = useLanguage();
+  const p = t.chat.brief;
+  const [form, setForm] = useState(() => formFrom(brief));
+  const [bad, setBad] = useState(false);
+  const set = (patch: Partial<BriefForm>) => {
+    setForm((current) => ({ ...current, ...patch }));
+    setBad(false);
+  };
+  const toggle = (key: string) => set({ services: form.services.includes(key) ? form.services.filter((s) => s !== key) : [...form.services, key] });
+  const field = (label: string, input: ReactNode) => (
+    <label className="flex flex-col gap-1.5 text-sm font-semibold">
+      {label}
+      {input}
+    </label>
+  );
+
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!onSave(form)) setBad(true);
+      }}
+    >
+      {field(p.project, <input className="field font-normal" value={form.projectName} maxLength={120} onChange={(e) => set({ projectName: e.target.value })} />)}
+      {field(p.overview, <textarea className="field min-h-24 py-2.5 font-normal" value={form.overview} maxLength={4000} onChange={(e) => set({ overview: e.target.value })} />)}
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-sm font-semibold">{p.services}</legend>
+        {SERVICE_KEYS.map((key) => (
+          <label key={key} className="flex min-h-9 items-center gap-2.5 text-sm">
+            <input type="checkbox" className="size-4 accent-[var(--btn)]" checked={form.services.includes(key)} onChange={() => toggle(key)} />
+            {t.brief.services[key].name}
+          </label>
+        ))}
+      </fieldset>
+      <div className="grid grid-cols-3 gap-2">
+        {field(p.length, <input className="field font-normal" inputMode="numeric" value={form.length} onChange={(e) => set({ length: e.target.value })} />)}
+        {field(p.scenes, <input className="field font-normal" inputMode="numeric" value={form.scenes} onChange={(e) => set({ scenes: e.target.value })} />)}
+        {field(p.characters, <input className="field font-normal" inputMode="numeric" value={form.characters} onChange={(e) => set({ characters: e.target.value })} />)}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {field(p.wantedBy, <input className="field font-normal" type="date" value={form.wantedBy} onChange={(e) => set({ wantedBy: e.target.value })} />)}
+        {field(p.budget, <input className="field font-normal" inputMode="decimal" value={form.budget} onChange={(e) => set({ budget: e.target.value })} />)}
+      </div>
+      {bad ? (
+        <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+          <TriangleAlert aria-hidden className="size-4 flex-none" />
+          {p.numbers}
+        </p>
+      ) : null}
+      <div className="flex gap-2">
+        <button type="submit" className="btn btn-compact disabled:opacity-60" disabled={busy}>{busy ? p.saving : p.save}</button>
+        <button type="button" className="btn-ghost" onClick={onCancel}>{p.cancel}</button>
+      </div>
+    </form>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1">
+      <b className="text-sm">{title}</b>
+      {children}
+    </section>
+  );
+}
+
+function Note({ children, tick }: { children: ReactNode; tick?: boolean }) {
+  return (
+    <p className="flex items-center justify-center gap-1.5 rounded-xl bg-soft p-3 text-center text-sm font-semibold">
+      {tick ? <Check aria-hidden className="size-4 text-accent" /> : null}
+      {children}
+    </p>
+  );
+}

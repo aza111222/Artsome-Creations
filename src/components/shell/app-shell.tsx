@@ -27,7 +27,10 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const listHidden = usePreference(PREFERENCE_KEYS.listHidden) === "yes";
 
   const items: NavItem[] = navigation[role];
-  const current = items.find((item) => item.href === pathname);
+  const current =
+    items.find((item) => item.href === pathname) ?? items.find((item) => item.nested && item.href && pathname.startsWith(`${item.href}/`));
+  // On a phone, a page inside a list (one chat) shows the page, not the list.
+  const detail = Boolean(current?.list) && pathname !== current?.href;
   const list = current?.list;
   const collapsed = usePreference(PREFERENCE_KEYS.sidebarCollapsed) === "yes";
   const [panelOpen, setPanelOpen] = useState(false);
@@ -102,14 +105,14 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         <div className="flex min-h-0 flex-1">
           {list ? (
             <div
-              className={`w-full overflow-hidden transition-[width,visibility] duration-[220ms] md:flex-none md:border-line ${
+              className={`w-full overflow-hidden transition-[width,visibility] duration-[220ms] md:flex-none md:border-line ${detail ? "max-md:hidden " : ""}${
                 listHidden ? "md:invisible md:w-0" : "md:w-[300px] md:border-r"
               }`}
             >
               <ListPane key={list} kind={list} />
             </div>
           ) : null}
-          <main id="content" tabIndex={-1} className={`min-w-0 flex-1 overflow-y-auto p-4 md:p-8 ${list ? "hidden md:block" : ""}`}>
+          <main id="content" tabIndex={-1} className={`min-w-0 flex-1 overflow-y-auto p-4 md:p-8 ${list && !detail ? "hidden md:block" : ""}`}>
             {/* A new key per page replays the short fade, so page changes do not snap. */}
             <ShellLayoutContext value={setPanelOpen}>
               <div key={pathname} className="enter h-full">
@@ -137,7 +140,7 @@ function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
 
   return (
     <>
-      {items.map(({ key, href, icon: Icon }) => {
+      {items.map(({ key, href, icon: Icon, nested }) => {
         const label = t.nav[key];
         if (!href) {
           return (
@@ -153,7 +156,7 @@ function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
             key={key}
             href={href}
             className="nav-item flex-none"
-            aria-current={pathname === href ? "page" : undefined}
+            aria-current={pathname === href || (nested && pathname.startsWith(`${href}/`)) ? "page" : undefined}
             onClick={onNavigate}
           >
             <Icon aria-hidden className="size-5 flex-none" />

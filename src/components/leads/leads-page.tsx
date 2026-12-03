@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, LayoutGrid, List, PanelRightClose, Search, TriangleAlert, Clock } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useCurrentUser } from "@/components/current-user";
@@ -336,7 +337,9 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
   const [reason, setReason] = useState("");
   const b = lead.brief;
 
-  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -434,6 +437,10 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
         </p>
       ) : null}
 
+      {closed ? (
+        <Link href={`/leads/${lead.id}`} className="btn-ghost mt-auto">{d.openChat}</Link>
+      ) : null}
+
       {!closed ? (
         <>
           <form onSubmit={saveFollowUp} className="flex flex-col gap-3">
@@ -455,6 +462,7 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
           </form>
 
           <div className="mt-auto flex flex-col gap-2 pt-2">
+            <Link href={`/leads/${lead.id}`} className="btn">{d.openChat}</Link>
             {asking ? (
               <form onSubmit={markLost} className="flex flex-col gap-2">
                 <label className="flex flex-col gap-1.5 text-sm font-semibold">

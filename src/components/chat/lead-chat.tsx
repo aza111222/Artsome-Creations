@@ -1,0 +1,335 @@
+"use client";
+
+import { ArrowLeft, ArrowRight, Check, Clock, FileText, PanelRightOpen, Plus, Send, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { BriefPanel } from "@/components/chat/brief-panel";
+import { useCompactMenu } from "@/components/shell/shell-layout";
+import {
+  BRIEF_COLUMNS,
+  MAX_MESSAGE,
+  MESSAGE_COLUMNS,
+  briefStep,
+  canEditBrief,
+  chatError,
+  mergeMessages,
+  type BriefItem,
+  type ChatBrief,
+  type Message,
+} from "@/lib/chat";
+import { useLanguage } from "@/lib/i18n";
+import { createClient } from "@/lib/supabase/client";
+
+export type ChatErrorKey = ReturnType<typeof chatError> | "offline";
+
+export type LeadChatProps = {
+  leadId: string;
+  side: "staff" | "client";
+  me: string;
+  /** The client's account, so staff can tell their lines apart. */
+  clientId: string | null;
+  /** Client's name for staff; project name (if any) for the client. */
+  title: string;
+  open: boolean;
+  hasClient: boolean;
+  won: boolean;
+  messages: Message[];
+  brief: ChatBrief | null;
+  items: BriefItem[];
+};
+
+/** One conversation about one lead. Staff build the brief beside it; the client sees the brief once it is sent. */
+export function LeadChat(props: LeadChatProps) {
+  const { leadId, side, me, title, open, hasClient, won } = props;
+  const { t } = useLanguage();
+  const c = t.chat;
+  const [messages, setMessages] = useState(props.messages);
+  const [brief, setBrief] = useState(props.brief);
+  const [items, setItems] = useState(props.items);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ChatErrorKey | null>(null);
+  // Wide screens show the brief beside the chat; phones open it on request.
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [phonePanel, setPhonePanel] = useState(false);
+  const openPanel = (value: boolean) => {
+    setPanelOpen(value);
+    setPhonePanel(value);
+  };
+  const [menu, setMenu] = useState<{ id: number; x: number; y: number } | null>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+  const showPanel = side === "staff" || brief !== null;
+  useCompactMenu(true);
+
+  const refreshBrief = useCallback(async () => {
+    const supabase = createClient();
+    const [b, i] = await Promise.all([
+      supabase.from("lead_briefs").select(BRIEF_COLUMNS).eq("lead_id", leadId).maybeSingle(),
+      supabase.from("lead_brief_items").select("id, message_id, body").eq("lead_id", leadId).order("id"),
+    ]);
+    if (!b.error) setBrief((b.data as ChatBrief | null) ?? null);
+    if (!i.error) setItems((i.data as BriefItem[]) ?? []);
+  }, [leadId]);
+
+  const refreshMessages = useCallback(async () => {
+    const { data, error: failed } = await createClient().from("lead_messages").select(MESSAGE_COLUMNS).eq("lead_id", leadId).order("id").limit(500);
+    if (!failed && data) setMessages((current) => mergeMessages(current, data as Message[]));
+  }, [leadId]);
+
+  // New lines arrive live; the brief is read again when a brief card shows up.
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`lead-chat-${leadId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "lead_messages", filter: `lead_id=eq.${leadId}` }, (payload) => {
+        const row = payload.new as Message;
+        setMessages((current) => mergeMessages(current, [row]));
+        if (row.kind !== "text") void refreshBrief();
+      })
+      .subscribe();
+    const onFocus = () => {
+      void refreshMessages();
+      void refreshBrief();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      void supabase.removeChannel(channel);
+    };
+  }, [leadId, refreshBrief, refreshMessages]);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [messages.length]);
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    window.addEventListener("click", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [menu]);
+
+  /** Runs one database action and turns failures into a short message. */
+  const act = useCallback(async (call: () => PromiseLike<{ error: { code?: string; message?: string } | null }>) => {
+    if (!navigator.onLine) {
+      setError("offline");
+      return false;
+    }
+    setError(null);
+    try {
+      const { error: failed } = await call();
+      if (failed) {
+        setError(chatError(failed));
+        return false;
+      }
+      return true;
+    } catch {
+      setError(navigator.onLine ? "unknown" : "offline");
+      return false;
+    }
+  }, []);
+
+  async function send(event?: FormEvent) {
+    event?.preventDefault();
+    const body = text.trim();
+    if (!body || busy) return;
+    setBusy(true);
+    const ok = await act(() => createClient().rpc("send_lead_message", { p_lead: leadId, p_body: body }));
+    if (ok) {
+      setText("");
+      await refreshMessages();
+    }
+    setBusy(false);
+  }
+
+  const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      void send();
+    }
+  };
+
+  async function addToBrief(id: number) {
+    setMenu(null);
+    if (await act(() => createClient().rpc("add_to_brief", { p_message: id }))) await refreshBrief();
+  }
+
+  const kept = new Set(items.map((item) => item.message_id));
+  const editable = side === "staff" && canEditBrief(brief) && open;
+  const canWrite = open && hasClient;
+  const step = briefStep(brief?.status ?? null, won);
+
+  return (
+    <div className="-m-4 flex h-[calc(100%+2rem)] min-h-0 md:-m-8 md:h-[calc(100%+4rem)]">
+      <section aria-label={c.title} className={`flex min-w-0 flex-1 flex-col ${showPanel && phonePanel ? "max-lg:hidden" : ""}`}>
+        <header className="flex flex-col gap-3 border-b border-line px-4 py-3 md:px-6">
+          <div className="flex items-center gap-2">
+            {side === "staff" ? (
+              <Link href="/leads" className="btn-icon -ml-2" aria-label={c.back} title={c.back}>
+                <ArrowLeft aria-hidden className="size-5" />
+              </Link>
+            ) : null}
+            <h2 className="mr-auto truncate text-lg">{title}</h2>
+            {showPanel ? (
+              <button type="button" className={`btn-ghost !min-h-10 ${panelOpen ? "lg:hidden" : ""} ${phonePanel ? "max-lg:hidden" : ""}`} onClick={() => openPanel(true)} aria-expanded={false}>
+                <PanelRightOpen aria-hidden className="size-5" />
+                {c.brief.open}
+              </button>
+            ) : null}
+          </div>
+          {side === "staff" ? <Stepper step={step} /> : null}
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6" aria-live="polite">
+          {messages.length === 0 ? <p className="py-10 text-center text-muted">{c.empty}</p> : null}
+          <ol className="flex flex-col gap-3">
+            {messages.map((m) => {
+              const mine = m.sender_id === me;
+              if (m.kind !== "text") return <SystemCard key={m.id} message={m} side={side} />;
+              const who = mine ? c.you : side === "staff" && m.sender_id === props.clientId ? title : c.team;
+              const canAdd = editable && !kept.has(m.id);
+              return (
+                <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                  <div
+                    onContextMenu={(event: MouseEvent) => {
+                      if (!canAdd) return;
+                      event.preventDefault();
+                      setMenu({ id: m.id, x: event.clientX, y: event.clientY });
+                    }}
+                    className={`max-w-[78%] rounded-[14px] px-3.5 py-2.5 ${mine ? "bg-soft" : "border border-line bg-card"}`}
+                  >
+                    <span className="text-xs font-semibold text-muted">{who}</span>
+                    <p className="break-words whitespace-pre-wrap">{m.body}</p>
+                    {side === "staff" && kept.has(m.id) ? (
+                      <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-muted">
+                        <Check aria-hidden className="size-3.5" />
+                        {c.inBrief}
+                      </span>
+                    ) : canAdd ? (
+                      <button type="button" onClick={() => void addToBrief(m.id)} className="mt-1 inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-accent">
+                        <Plus aria-hidden className="size-3.5" />
+                        {c.addToBrief}
+                      </button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <div ref={bottom} />
+        </div>
+
+        <div className="border-t border-line px-4 py-3 md:px-6">
+          {error ? (
+            <p role="alert" className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-accent">
+              <TriangleAlert aria-hidden className="size-4 flex-none" />
+              {c.errors[error]}
+            </p>
+          ) : null}
+          {!open ? (
+            <p className="text-muted">{c.closed}</p>
+          ) : !hasClient ? (
+            <p className="text-muted">{c.noAccount}</p>
+          ) : (
+            <form onSubmit={send} className="flex items-end gap-2.5">
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">{c.message}</span>
+                <textarea
+                  className="field max-h-40 min-h-11 resize-none py-2.5"
+                  rows={1}
+                  value={text}
+                  maxLength={MAX_MESSAGE}
+                  placeholder={c.placeholder}
+                  disabled={!canWrite}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={onKey}
+                />
+              </label>
+              <button type="submit" className="btn btn-compact disabled:opacity-60" disabled={busy || !text.trim()}>
+                <Send aria-hidden className="size-4" />
+                {busy ? c.sending : c.send}
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
+
+      {showPanel ? (
+        <BriefPanel
+          className={`${panelOpen ? "lg:flex" : "lg:hidden"} ${phonePanel ? "max-lg:flex" : "max-lg:hidden"}`}
+          leadId={leadId}
+          side={side}
+          brief={brief}
+          items={items}
+          editable={editable}
+          onClose={() => openPanel(false)}
+          act={act}
+          onChanged={async () => {
+            await refreshBrief();
+            await refreshMessages();
+          }}
+          error={error}
+        />
+      ) : null}
+
+      {menu ? (
+        <div role="menu" style={{ left: menu.x, top: menu.y }} className="fixed z-30 w-52 rounded-xl border border-line bg-card p-1 shadow-lg">
+          <button type="button" role="menuitem" autoFocus className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left font-semibold hover:bg-soft" onClick={() => void addToBrief(menu.id)}>
+            <Plus aria-hidden className="size-4" />
+            {c.addToBrief}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SystemCard({ message, side }: { message: Message; side: "staff" | "client" }) {
+  const { t } = useLanguage();
+  const cards = side === "client" ? t.chat.clientCards : t.chat.cards;
+  const Icon = message.kind === "brief_confirmed" ? Check : FileText;
+  return (
+    <li className="flex justify-center">
+      <div className="flex max-w-[90%] items-start gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-sm">
+        <Icon aria-hidden className="mt-0.5 size-4 flex-none text-accent" />
+        <span>
+          {message.kind === "brief_sent" ? cards.brief_sent.replace("{name}", message.body) : message.kind === "brief_confirmed" ? cards.brief_confirmed : cards.brief_changes}
+          {message.kind === "brief_changes" ? <span className="mt-0.5 block font-semibold">{message.body}</span> : null}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+/** Tick = done, icon = now, empty circle = later. No numbers. */
+function Stepper({ step }: { step: number }) {
+  const { t } = useLanguage();
+  const icons = [FileText, Clock, Clock, ArrowRight];
+  return (
+    <ol aria-label={t.chat.progress} className="flex">
+      {t.chat.steps.map((label, i) => {
+        const done = i < step;
+        const now = i === step;
+        const Icon = icons[i];
+        return (
+          <li key={label} aria-current={now ? "step" : undefined} className="relative flex flex-1 flex-col items-center gap-1.5 text-center">
+            {i > 0 ? <span aria-hidden className={`absolute top-[13px] right-1/2 h-0.5 w-full ${i <= step ? "bg-btn" : "bg-line"}`} /> : null}
+            <span
+              aria-hidden
+              className={`relative z-[1] flex size-7 items-center justify-center rounded-full border-2 ${
+                done ? "border-btn bg-btn text-on" : now ? "border-btn bg-soft text-accent" : "border-line bg-card"
+              }`}
+            >
+              {done ? <Check className="size-4" /> : now ? <Icon className="size-4" /> : null}
+            </span>
+            <span className={`text-xs ${now ? "font-bold" : done ? "" : "text-muted"}`}>{label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
