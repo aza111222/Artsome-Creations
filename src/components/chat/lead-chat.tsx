@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Clock, FileText, PanelRightOpen, Plus, ReceiptText, Send, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, FileText, PanelRightOpen, Play, Plus, ReceiptText, Send, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { BriefPanel } from "@/components/chat/brief-panel";
+import { useOrder } from "@/components/chat/client-order";
 import { QuoteChatCard, ReplacedQuoteCard, useClientQuote } from "@/components/chat/client-quote";
 import { useCompactMenu } from "@/components/shell/shell-layout";
 import {
@@ -57,7 +58,11 @@ export function LeadChat(props: LeadChatProps) {
     setPanelOpen(value);
     setPhonePanel(value);
   };
-  const { quote: sent } = useClientQuote(leadId, side === "client");
+  const { quote: sent, reload: reloadQuote } = useClientQuote(leadId, side === "client");
+  const { order, reload: reloadOrder } = useOrder(leadId, side === "client");
+  const refreshOrder = useCallback(async () => {
+    await Promise.all([reloadQuote(), reloadOrder()]);
+  }, [reloadQuote, reloadOrder]);
   const [focusQuote, setFocusQuote] = useState(0);
   const viewQuote = () => {
     openPanel(true);
@@ -285,6 +290,11 @@ export function LeadChat(props: LeadChatProps) {
           error={error}
           leadOpen={open}
           sent={sent}
+          order={order}
+          onOrderChange={async () => {
+            await refreshOrder();
+            await refreshMessages();
+          }}
           focusQuote={focusQuote}
         />
       ) : null}
@@ -304,18 +314,37 @@ export function LeadChat(props: LeadChatProps) {
 function SystemCard({ message, side }: { message: Message; side: "staff" | "client" }) {
   const { t } = useLanguage();
   const cards = side === "client" ? t.chat.clientCards : t.chat.cards;
-  const Icon = message.kind === "brief_confirmed" ? Check : message.kind === "quote_sent" ? ReceiptText : FileText;
+  const kind = message.kind as Exclude<Message["kind"], "text">;
+  const Icon =
+    kind === "brief_confirmed" || kind === "advance_received" || kind === "quote_accepted"
+      ? Check
+      : kind === "quote_sent" || kind === "advance_sent"
+        ? ReceiptText
+        : kind === "project_started" || kind === "pm_joined"
+          ? Play
+          : FileText;
+  // Cards that show what the person wrote (a change request, why a payment was not found).
+  const withNote = kind === "brief_changes" || kind === "advance_rejected";
+  const text = withNote ? cards[kind] : cards[kind].replace("{name}", message.body);
+  // The project start is a turning point in the chat, so it gets a line across.
+  if (kind === "pm_joined")
+    return (
+      <li className="flex items-center gap-2 py-1 text-xs text-muted">
+        <span aria-hidden className="h-px flex-1 bg-line" />
+        <span className="flex items-center gap-1.5 text-center">
+          <Play aria-hidden className="size-3.5 text-accent" />
+          {text}
+        </span>
+        <span aria-hidden className="h-px flex-1 bg-line" />
+      </li>
+    );
   return (
     <li className="flex justify-center">
       <div className="flex max-w-[90%] items-start gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-sm">
         <Icon aria-hidden className="mt-0.5 size-4 flex-none text-accent" />
         <span>
-          {message.kind === "brief_sent" || message.kind === "quote_sent"
-            ? cards[message.kind].replace("{name}", message.body)
-            : message.kind === "brief_confirmed"
-              ? cards.brief_confirmed
-              : cards.brief_changes}
-          {message.kind === "brief_changes" ? <span className="mt-0.5 block font-semibold">{message.body}</span> : null}
+          {text}
+          {withNote ? <span className="mt-0.5 block font-semibold">{message.body}</span> : null}
         </span>
       </div>
     </li>

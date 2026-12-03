@@ -4,12 +4,14 @@ import { CalendarDays, Check, ReceiptText, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { money, shortDate } from "@/lib/quote";
+import { orderError, type OrderErrorKey } from "@/lib/order";
 import { createClient } from "@/lib/supabase/client";
 
 /** What client_quote returns. No minimums, discount reasons or internal notes. */
 export type ClientQuoteData = {
   id: string;
   version: number;
+  status?: "sent" | "accepted";
   lines: { service: string; unit: "second" | "each"; qty: number; amount: number }[];
   regular_total: number;
   discount: number;
@@ -38,7 +40,7 @@ export function useClientQuote(leadId: string, enabled: boolean) {
   return { quote, reload: load };
 }
 
-export function ClientQuote({ quote }: { quote: ClientQuoteData }) {
+export function ClientQuote({ quote, onAccepted }: { quote: ClientQuoteData; onAccepted?: () => Promise<void> }) {
   const { t } = useLanguage();
   const c = t.quote.client;
   const units = t.quote.unit;
@@ -110,25 +112,41 @@ export function ClientQuote({ quote }: { quote: ClientQuoteData }) {
       <p className="rounded-xl bg-soft px-4 py-3 text-sm">
         <b>{t.quote.next}</b> {c.next.replace("{pct}", String(Number(quote.advance_pct))).replace("{amount}", money(advance))}
       </p>
-      <Accept quote={quote} />
+      {quote.status !== "accepted" && onAccepted ? <Accept quote={quote} onAccepted={onAccepted} /> : null}
       <p className="text-center text-xs text-muted">{c.questions}</p>
     </div>
   );
 }
 
-/** Accept lives only in the side panel, after the client has seen the whole quote. One check first, so a stray tap does not accept. The real step is built in 6b-3. */
-function Accept({ quote }: { quote: ClientQuoteData }) {
+/** Accept lives only in the side panel, after the client has seen the whole quote. One check first, so a stray tap does not accept. */
+function Accept({ quote, onAccepted }: { quote: ClientQuoteData; onAccepted: () => Promise<void> }) {
   const { t } = useLanguage();
   const c = t.quote.client;
   const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<OrderErrorKey | null>(null);
+  async function accept() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: failed } = await createClient().rpc("accept_quote", { p_quote: quote.id });
+      if (failed) setError(orderError(failed));
+      else await onAccepted();
+    } catch {
+      setError(navigator.onLine ? "unknown" : "offline");
+    }
+    setBusy(false);
+  }
   const total = Number(quote.total);
   const advance = Math.round(total * Number(quote.advance_pct)) / 100;
   if (asking)
     return (
       <div className="flex flex-col gap-2 rounded-xl bg-inset p-3 text-sm">
         <p>{c.confirm.replace("{total}", money(total)).replace("{amount}", money(advance))}</p>
+        {error ? <p role="alert" className="font-semibold text-accent">{t.order.errors[error]}</p> : null}
         <div className="flex gap-2">
-          <button type="button" className="btn btn-compact flex-1">
+          <button type="button" className="btn btn-compact flex-1" disabled={busy} onClick={() => void accept()}>
             <Check aria-hidden className="size-4" />
             {c.yes}
           </button>
@@ -174,10 +192,24 @@ export function QuoteChatCard({ quote, onView }: { quote: ClientQuoteData; onVie
             </span>
           ) : null}
         </div>
-        <button type="button" className="btn-ghost w-full" onClick={onView}>
-          {c.view}
-        </button>
-        <p className="-mt-1 text-center text-xs text-muted">{c.viewHint}</p>
+        {quote.status === "accepted" ? (
+          <>
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-ok">
+              <Check aria-hidden className="size-4" />
+              {c.acceptedLine}
+            </p>
+            <button type="button" className="btn-ghost w-full" onClick={onView}>
+              {c.viewOrder}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn-ghost w-full" onClick={onView}>
+              {c.view}
+            </button>
+            <p className="-mt-1 text-center text-xs text-muted">{c.viewHint}</p>
+          </>
+        )}
       </div>
     </li>
   );

@@ -3,7 +3,9 @@
 import { Check, PanelRightClose, Pencil, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { ChatErrorKey } from "@/components/chat/lead-chat";
+import { ClientOrder } from "@/components/chat/client-order";
 import { ClientQuote, type ClientQuoteData } from "@/components/chat/client-quote";
+import type { OrderData } from "@/lib/order";
 import { QuotePanel } from "@/components/chat/quote-panel";
 import { SERVICE_KEYS, formatEstimate, type ServiceKey } from "@/lib/brief";
 import { briefArgs, briefComplete, formFrom, type BriefForm, type BriefItem, type ChatBrief } from "@/lib/chat";
@@ -26,12 +28,14 @@ type Props = {
   leadOpen: boolean;
   /** Client only: their latest sent quote, and a counter that opens the Quote tab when it changes. */
   sent?: ClientQuoteData | null;
+  order?: OrderData | null;
+  onOrderChange?: () => Promise<void>;
   focusQuote?: number;
   className?: string;
 };
 
 /** Staff build and send the brief here. The client reads it and confirms or asks for changes. */
-export function BriefPanel({ leadId, side, brief, items, editable, onClose, act, onChanged, error, leadOpen, sent = null, focusQuote = 0, className = "" }: Props) {
+export function BriefPanel({ leadId, side, brief, items, editable, onClose, act, onChanged, error, leadOpen, sent = null, order = null, onOrderChange, focusQuote = 0, className = "" }: Props) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const [editing, setEditing] = useState(false);
@@ -49,6 +53,7 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
   const tabs = side === "staff" || sent !== null;
   const quote = side === "staff" && tab === "quote";
   const clientQuote = side === "client" && sent !== null && tab === "quote" ? sent : null;
+  const clientOrder = clientQuote && order ? order : null;
   const [pill, setPill] = useState<string | null>(null);
 
   async function run(kind: NonNullable<typeof busy>, call: Parameters<Act>[0], after?: () => void) {
@@ -77,7 +82,7 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
                 className={`font-display text-xl font-semibold transition-colors duration-200 ${tab === key ? "" : "text-muted hover:text-text"}`}
                 onClick={() => setTab(key)}
               >
-                {key === "brief" ? t.quote.briefTab : t.quote.tab}
+                {key === "brief" ? t.quote.briefTab : side === "client" && order ? t.order.tab : t.quote.tab}
               </button>
             ))}
           </div>
@@ -100,8 +105,18 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
 
       {quote ? (
         <QuotePanel leadId={leadId} brief={brief} leadOpen={leadOpen} onPill={setPill} />
+      ) : clientOrder ? (
+        <div className="flex flex-col gap-5">
+          <ClientOrder order={clientOrder} reload={onOrderChange ?? (async () => {})} />
+          <details className="group rounded-xl border border-line px-4 py-3">
+            <summary className="cursor-pointer text-sm font-semibold">{t.quote.client.title}</summary>
+            <div className="pt-4">
+              <ClientQuote quote={clientQuote!} />
+            </div>
+          </details>
+        </div>
       ) : clientQuote ? (
-        <ClientQuote quote={clientQuote} />
+        <ClientQuote quote={clientQuote} onAccepted={onOrderChange} />
       ) : (
         <>
 

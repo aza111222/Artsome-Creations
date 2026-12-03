@@ -37,6 +37,9 @@ let quotes = [];
 let lines = [];
 let state = { brief: brief("confirmed") };
 let role = "salesperson";
+let order = null;
+const PROOF_PNG = (await import("node:fs")).readFileSync(new URL("./proof.png", import.meta.url));
+const ORDER = "66666666-6666-4666-8666-666666666666";
 let bank = { account_title: "Artsome Creations", bank_name: "Meezan Bank", iban: "PK36MEZN0000001123456702" };
 
 const savedQuote = (status, extra = {}) => {
@@ -54,6 +57,12 @@ const savedQuote = (status, extra = {}) => {
 };
 
 const asking = { target_total: 70, client_total: 70, default_total: 84, final_total: 70, discount_amount: 14, discount_pct: 16.67, discount_reason: "client_budget", earliest_date: "2027-01-11", needs_owner: false };
+const makeOrder = (status, payment = null) => {
+  quotes[0].status = "accepted";
+  const total = quotes[0].client_total;
+  order = { id: ORDER, code: "AC-1042", status, total, advance_pct: 50, advance_amount: Math.round(total * 50) / 100, started_at: status === "started" ? "2026-12-04T09:00:00Z" : null, pm_name: status === "started" ? "Usman" : null, payment };
+};
+const proof = (status, note = null) => ({ id: "77777777-7777-4777-8777-777777777777", status, note, proof_path: `${ORDER}/1764800000-proof.png`, submitted_at: "2026-12-04T05:20:00Z" });
 const SCENES = {
   unconfirmed: () => ((state.brief = brief("sent")), (quotes = []), (lines = [])),
   fresh: () => ((state.brief = brief("confirmed")), (quotes = []), (lines = [])),
@@ -73,6 +82,10 @@ const SCENES = {
   },
   owner: () => (role = "owner"),
   owner_empty: () => ((role = "owner"), (bank = { account_title: "", bank_name: "", iban: "" })),
+  client_pay: () => (SCENES.client_sent(), makeOrder("awaiting_advance")),
+  client_checking: () => (SCENES.client_sent(), makeOrder("checking", proof("submitted"))),
+  client_rejected: () => (SCENES.client_sent(), makeOrder("advance_rejected", proof("rejected", "Only USD 30 arrived. Please send the rest."))),
+  client_started: () => (SCENES.client_sent(), makeOrder("started", proof("received"))),
   sent: () => ((state.brief = brief("confirmed")), savedQuote("sent")),
   rejected: () => ((state.brief = brief("confirmed")), savedQuote("rejected", { decision_note: "Too much off. Try fewer emotes instead." })),
 };
@@ -145,7 +158,18 @@ const tables = () => ({
     { id: 2, lead_id: LEAD, sender_id: USER, kind: "text", body: "Lovely idea. I put a brief together for you to check.", created_at: "2026-12-02T10:05:00Z" },
     { id: 3, lead_id: LEAD, sender_id: USER, kind: "brief_sent", body: "Wolf stream package", created_at: "2026-12-02T10:06:00Z" },
     ...(state.brief.status === "confirmed" ? [{ id: 4, lead_id: LEAD, sender_id: CLIENT, kind: "brief_confirmed", body: "", created_at: "2026-12-03T09:00:00Z" }] : []),
-    ...(quotes.some((q) => q.status === "sent" || q.status === "superseded") ? [{ id: 5, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 1", created_at: "2026-12-03T11:00:00Z" }] : []),
+    ...(quotes.some((q) => ["sent", "superseded", "accepted"].includes(q.status)) ? [{ id: 5, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 1", created_at: "2026-12-03T11:00:00Z" }] : []),
+    ...(order ? [{ id: 7, lead_id: LEAD, sender_id: CLIENT, kind: "quote_accepted", body: "Quote 1", created_at: "2026-12-04T05:00:00Z" }] : []),
+    ...(order?.payment ? [{ id: 8, lead_id: LEAD, sender_id: CLIENT, kind: "advance_sent", body: "AC-1042", created_at: "2026-12-04T05:20:00Z" }] : []),
+    ...(order?.status === "advance_rejected" ? [{ id: 9, lead_id: LEAD, sender_id: USER, kind: "advance_rejected", body: order.payment.note, created_at: "2026-12-04T06:00:00Z" }] : []),
+    ...(order?.status === "started"
+      ? [
+          { id: 9, lead_id: LEAD, sender_id: USER, kind: "advance_received", body: "AC-1042", created_at: "2026-12-04T09:00:00Z" },
+          { id: 10, lead_id: LEAD, sender_id: USER, kind: "project_started", body: "AC-1042", created_at: "2026-12-04T09:00:00Z" },
+          { id: 11, lead_id: LEAD, sender_id: USER, kind: "pm_joined", body: "Usman", created_at: "2026-12-04T09:00:00Z" },
+          { id: 12, lead_id: LEAD, sender_id: "88888888-8888-4888-8888-888888888888", kind: "text", body: "Hi Maya, I am Usman, your project manager. First sketches by Monday.", created_at: "2026-12-04T09:05:00Z" },
+        ]
+      : []),
     ...(quotes.some((q) => q.version === 2 && q.status === "sent") ? [{ id: 6, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 2", created_at: "2026-12-03T12:00:00Z" }] : []),
   ],
   lead_briefs: [state.brief],
@@ -214,8 +238,18 @@ function rpc(name, a) {
     bank = { account_title: a.p_title, bank_name: a.p_bank, iban: a.p_iban.replace(/\s/g, "").toUpperCase() };
     return null;
   }
+  if (name === "accept_quote") {
+    makeOrder("awaiting_advance");
+    return ORDER;
+  }
+  if (name === "order_status") return order && { ...order, bank: order.status === "started" ? null : { title: bank.account_title, bank: bank.bank_name, iban: bank.iban } };
+  if (name === "submit_advance") {
+    order.status = "checking";
+    order.payment = { ...proof("submitted"), proof_path: a.p_path, submitted_at: new Date().toISOString() };
+    return order.payment.id;
+  }
   if (name === "client_quote") {
-    const q = quotes.find((x) => x.status === "sent");
+    const q = quotes.find((x) => x.status === "sent" || x.status === "accepted");
     if (!q) return null;
     const LABELS = { rigged_character: "Rigged character animation", animated_emotes: "Animated emotes" };
     const ls = lines.filter((l) => l.quote_id === q.id);
@@ -224,7 +258,7 @@ function rpc(name, a) {
       id: q.id, version: q.version,
       lines: ls.map((l) => ({ service: LABELS[l.service_key] ?? l.service_key, unit: UNITS[l.service_key], qty: l.qty, amount: l.qty * Math.max(l.unit_price, l.default_price) })),
       regular_total: regular, discount: Math.max(regular - (q.final_total ?? q.client_total), 0), rush_amount: q.rush_amount ?? 0,
-      total: q.client_total, deadline: q.deadline, free_revisions: q.free_revisions, note: q.note_to_client, valid_until: q.valid_until, advance_pct: 50,
+      status: q.status, total: q.client_total, deadline: q.deadline, free_revisions: q.free_revisions, note: q.note_to_client, valid_until: q.valid_until, advance_pct: 50,
     };
   }
   if (name === "decide_quote") {
@@ -270,8 +304,18 @@ createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith("/__scene/")) {
       role = "salesperson";
+      order = null;
       SCENES[url.pathname.slice(9)]();
       return send(200, { ok: true });
+    }
+    if (url.pathname.startsWith("/storage/v1/object/sign/")) {
+      return send(200, { signedURL: `/object/public-file/proof.png?token=x` });
+    }
+    if (url.pathname.startsWith("/storage/v1/object/public-file/")) {
+      return res.writeHead(200, { ...cors, "content-type": "image/png" }).end(PROOF_PNG);
+    }
+    if (url.pathname.startsWith("/storage/v1/object/")) {
+      return send(200, { Key: url.pathname.slice(19), Id: "x" });
     }
     if (url.pathname === "/auth/v1/user") return send(200, SESSION.user);
     if (url.pathname.startsWith("/auth/v1/")) return send(200, {});
