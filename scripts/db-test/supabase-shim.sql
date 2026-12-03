@@ -15,3 +15,6 @@ as $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
 
 create schema extensions;
 grant usage on schema public, auth, extensions to anon, authenticated, service_role;
+
+-- Supabase makes this publication for Realtime.
+create publication supabase_realtime;
