@@ -409,7 +409,7 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
         >
           {editable ? (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-3 rounded-xl bg-bg/70 p-3">
+              <div className="flex flex-col gap-3 rounded-xl bg-inset p-3">
                 <p className="text-sm font-semibold">
                   <span>
                     {wanted && wanted >= day ? q.wants.replace("{date}", shortDate(wanted)) : q.noWanted}{" "}
@@ -667,7 +667,7 @@ function Items(props: {
       ) : null}
 
       {preview && preview.discount > 0 ? (
-        <div className="flex flex-col gap-2.5 rounded-xl bg-bg/60 p-3 text-sm">
+        <div className="flex flex-col gap-2.5 rounded-xl bg-inset p-3 text-sm">
           <div className="flex justify-between">
             <span className="text-muted">{q.discount.replace("{pct}", String(preview.discount_pct))}</span>
             <span className="tabular-nums">−{money(preview.discount)}</span>
