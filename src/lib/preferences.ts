@@ -8,6 +8,7 @@ export const PREFERENCE_KEYS = {
   listHidden: "artsome.list-hidden",
   sidebarCollapsed: "artsome.sidebar-collapsed",
   role: "artsome.role",
+  leadsView: "artsome.leads-view",
 } as const;
 
 type Key = (typeof PREFERENCE_KEYS)[keyof typeof PREFERENCE_KEYS];

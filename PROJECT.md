@@ -90,7 +90,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
    - [x] 6a-1 Database: `service_types`, `service_rates`, `salesperson_status`, `leads`, `lead_briefs`, `lead_events`, `estimate_brief`, `create_brief`, auto assignment (migration `20261202150000_leads_briefs.sql`; online lag gaya aur rolled-back block mein test hua; pgTAP file `02_leads_briefs.test.sql` owner PC par chalani hai)
    - [x] 6a-2 App shell quiet style: halki sidebar (sirf `--side-*` tokens `globals.css` mein; bear icon, header ka collapse button pehle se tha). Screenshot se check (cloud mein, nakli Supabase)
    - [x] 6a-3 Client New order wizard (button and title say "New order") (4 steps, live estimate bar, /projects/new; checked by screenshots in all states)
-   - [ ] 6a-4 Leads (Cards, List, drawer, tabs)
+   - [x] 6a-4 Leads page `/leads` (Salesperson, Sale Lead): Cards + List, tabs (Needs me, All, stages, Lost), drawer (follow up, Mark as lost), menu shrinks to icons when drawer opens. DB: `save_follow_up`, `mark_lead_lost` (migration `20261203090000_lead_actions.sql`, online lag gaya aur test hua; pgTAP `03_lead_actions.test.sql` owner PC par chalani hai). Screenshot se check (nakli Supabase). Abhi NAHI bana: "New lead" button (form chahiye), "Open chat"/"Send to Sale Lead" (6a-5/6b), auto stage badalna (chat aur invite ke saath)
    - [ ] 6a-5 Chat aur brief panel ("Add to brief", client confirm)
    - [ ] 6b Invite links, Sale Lead handoff, quote, advance approval
 7. [ ] PM -> Artist -> tasks -> reviews -> help request

@@ -3,7 +3,7 @@
 import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BearMark } from "@/components/logo";
 import { PreferenceControls } from "@/components/preference-controls";
 import { useLanguage } from "@/lib/i18n";
@@ -13,6 +13,7 @@ import { PREFERENCE_KEYS, usePreference, writePreference } from "@/lib/preferenc
 import { signOut } from "@/lib/sign-out";
 import { ListPane } from "./list-pane";
 import { RoleSwitcher } from "./role-switcher";
+import { ShellLayoutContext } from "./shell-layout";
 
 /**
  * Shared frame for every role.
@@ -29,7 +30,8 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const current = items.find((item) => item.href === pathname);
   const list = current?.list;
   const collapsed = usePreference(PREFERENCE_KEYS.sidebarCollapsed) === "yes";
-  const compact = Boolean(list) || collapsed;
+  const [panelOpen, setPanelOpen] = useState(false);
+  const compact = Boolean(list) || collapsed || panelOpen;
   const toggleKey = list ? PREFERENCE_KEYS.listHidden : PREFERENCE_KEYS.sidebarCollapsed;
   const toggleClosed = list ? listHidden : collapsed;
   const toggleLabel = list
@@ -109,9 +111,11 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           ) : null}
           <main id="content" tabIndex={-1} className={`min-w-0 flex-1 overflow-y-auto p-4 md:p-8 ${list ? "hidden md:block" : ""}`}>
             {/* A new key per page replays the short fade, so page changes do not snap. */}
-            <div key={pathname} className="enter h-full">
-              {children}
-            </div>
+            <ShellLayoutContext value={setPanelOpen}>
+              <div key={pathname} className="enter h-full">
+                {children}
+              </div>
+            </ShellLayoutContext>
           </main>
         </div>
       </div>
