@@ -11,13 +11,15 @@ export default async function Page() {
   // Only the Owner opens Studio settings. The database refuses anyone else too.
   if (session?.role_key !== "owner") redirect("/dashboard");
 
-  const [types, rates, floors, settings] = await Promise.all([
+  const [types, rates, floors, settings, bank] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort").order("sort"),
     supabase.from("service_rates").select("service_key, price_low, price_high"),
     supabase.from("service_rate_floors").select("service_key, price_min"),
     supabase.from("studio_settings").select("key, enabled"),
+    supabase.from("studio_bank").select("account_title, bank_name, iban").maybeSingle(),
   ]);
-  if (types.error || rates.error || floors.error || settings.error) return <SettingsPage rows={null} settings={null} />;
+  if (types.error || rates.error || floors.error || settings.error || bank.error)
+    return <SettingsPage rows={null} settings={null} bank={null} />;
 
   const rate = new Map(rates.data.map((r) => [r.service_key, r]));
   const floor = new Map(floors.data.map((f) => [f.service_key, Number(f.price_min)]));
@@ -28,5 +30,12 @@ export default async function Page() {
     high: Number(rate.get(t.key)?.price_high ?? 0),
     min: floor.get(t.key) ?? 0,
   }));
-  return <SettingsPage rows={rows} settings={toSettings(settings.data)} />;
+  const b = bank.data;
+  return (
+    <SettingsPage
+      rows={rows}
+      settings={toSettings(settings.data)}
+      bank={{ title: b?.account_title ?? "", bank: b?.bank_name ?? "", iban: b?.iban ?? "" }}
+    />
+  );
 }

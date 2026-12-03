@@ -5,18 +5,19 @@ import { useLanguage } from "@/lib/i18n";
 import type { RateRow } from "@/lib/rates";
 import type { SettingKey } from "@/lib/settings";
 import { AccessTab } from "./access-tab";
+import { PaymentsTab, type Bank } from "./payments-tab";
 import { RatesTab } from "./rates-tab";
 
-export function SettingsPage({ rows, settings }: { rows: RateRow[] | null; settings: Record<SettingKey, boolean> | null }) {
+export function SettingsPage({ rows, settings, bank }: { rows: RateRow[] | null; settings: Record<SettingKey, boolean> | null; bank: Bank | null }) {
   const { t } = useLanguage();
-  const [tab, setTab] = useState<"rates" | "access">("rates");
+  const [tab, setTab] = useState<"rates" | "payments" | "access">("rates");
 
-  if (!rows || !settings) return <p role="alert" className="text-muted">{t.rates.loadFailed}</p>;
+  if (!rows || !settings || !bank) return <p role="alert" className="text-muted">{t.rates.loadFailed}</p>;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex gap-7 border-b border-line">
-        {(["rates", "access"] as const).map((item) => (
+        {(["rates", "payments", "access"] as const).map((item) => (
           <button
             key={item}
             type="button"
@@ -24,13 +25,16 @@ export function SettingsPage({ rows, settings }: { rows: RateRow[] | null; setti
             className="-mb-px min-h-11 border-b-2 border-transparent font-bold text-muted aria-pressed:border-btn aria-pressed:text-accent"
             onClick={() => setTab(item)}
           >
-            {item === "rates" ? t.settings.tabRates : t.settings.tabAccess}
+            {item === "rates" ? t.settings.tabRates : item === "payments" ? t.settings.tabPayments : t.settings.tabAccess}
           </button>
         ))}
       </div>
       {/* Both stay mounted so unsaved rates survive a look at Access. */}
       <div hidden={tab !== "rates"}>
         <RatesTab rows={rows} />
+      </div>
+      <div hidden={tab !== "payments"}>
+        <PaymentsTab bank={bank} />
       </div>
       <div hidden={tab !== "access"}>
         <AccessTab settings={settings} />

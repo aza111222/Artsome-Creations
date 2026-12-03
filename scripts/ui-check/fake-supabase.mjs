@@ -37,6 +37,7 @@ let quotes = [];
 let lines = [];
 let state = { brief: brief("confirmed") };
 let role = "salesperson";
+let bank = { account_title: "Artsome Creations", bank_name: "Meezan Bank", iban: "PK36MEZN0000001123456702" };
 
 const savedQuote = (status, extra = {}) => {
   quotes = [
@@ -70,6 +71,8 @@ const SCENES = {
     savedQuote("sent", { id: "44444444-4444-4444-8444-444444444442", version: 2, client_total: 72, final_total: 72, deadline: "2027-01-10" });
     quotes.push({ ...quotes[0], id: "44444444-4444-4444-8444-444444444441", version: 1, status: "superseded" });
   },
+  owner: () => (role = "owner"),
+  owner_empty: () => ((role = "owner"), (bank = { account_title: "", bank_name: "", iban: "" })),
   sent: () => ((state.brief = brief("confirmed")), savedQuote("sent")),
   rejected: () => ((state.brief = brief("confirmed")), savedQuote("rejected", { decision_note: "Too much off. Try fewer emotes instead." })),
 };
@@ -151,6 +154,10 @@ const tables = () => ({
   quote_lines: lines,
   service_types: Object.keys(UNITS).map((key, i) => ({ key, unit: UNITS[key], sort: i, is_active: true })),
   studio_numbers: Object.entries(NUMBERS).map(([key, value]) => ({ key, value })),
+  service_rates: Object.keys(UNITS).map((k) => ({ service_key: k, price_low: 4, price_high: 8 })),
+  service_rate_floors: Object.keys(UNITS).map((k) => ({ service_key: k, price_min: 3 })),
+  studio_settings: [{ key: "sales_lead_sees_min", enabled: true }, { key: "admin_sees_min", enabled: false }],
+  studio_bank: [bank],
 });
 
 function select(table, params) {
@@ -202,6 +209,10 @@ function rpc(name, a) {
     q.status = "sent";
     q.valid_until = "2026-12-06T12:00:00Z";
     return "sent";
+  }
+  if (name === "save_bank_details") {
+    bank = { account_title: a.p_title, bank_name: a.p_bank, iban: a.p_iban.replace(/\s/g, "").toUpperCase() };
+    return null;
   }
   if (name === "client_quote") {
     const q = quotes.find((x) => x.status === "sent");

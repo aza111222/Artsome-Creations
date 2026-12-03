@@ -137,6 +137,9 @@
   .btn:hover { filter: brightness(0.96); }
   .btn-ghost:hover { background: var(--soft); }
   .btn:active, .btn-ghost:active, .btn-icon:active { transform: scale(0.97); }
+  /* A button that cannot be used yet looks faded everywhere. */
+  .btn:disabled, .btn-ghost:disabled, .btn-icon:disabled { opacity: 0.5; cursor: not-allowed; filter: none; transform: none; }
+  .btn-ghost:disabled:hover { background: transparent; }
 
   .field {
     width: 100%;
