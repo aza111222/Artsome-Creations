@@ -714,6 +714,16 @@ const en = {
     loadFailed: "Could not load projects. Reload the page.",
     untitled: "Untitled project",
   },
+  needsPm: {
+    title: "New projects need a PM",
+    count: "{n} waiting",
+    delivery: "delivery {date}",
+    pick: "Project manager",
+    give: "Give to {name}",
+    giveEmpty: "Pick a PM",
+    done: "{project} is with {pm} now. They joined the client chat.",
+    error: "Could not give the project. Reload and try again.",
+  },
   rates: {
     intro: "Clients see a price range made from From and To. Minimum is the lowest price anyone may quote. Clients and Salespeople never see it. Others: see the Access tab.",
     service: "Service",

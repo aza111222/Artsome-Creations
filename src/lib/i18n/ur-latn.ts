@@ -716,6 +716,16 @@ const urLatn: Dictionary = {
     loadFailed: "Projects load nahi hue. Page reload karein.",
     untitled: "Be-naam project",
   },
+  needsPm: {
+    title: "Naye projects ko PM chahiye",
+    count: "{n} intezar mein",
+    delivery: "delivery {date}",
+    pick: "Project manager",
+    give: "{name} ko dein",
+    giveEmpty: "PM chunein",
+    done: "{project} ab {pm} ke paas hai. Woh client chat mein shamil ho gaye.",
+    error: "Project nahi diya ja saka. Reload karke dobara koshish karein.",
+  },
   rates: {
     intro: "Client ko From aur To se bani price range dikhti hai. Minimum woh sab se kam price hai jo koi quote kar sakta hai. Client aur Salesperson ise kabhi nahi dekhte. Baqi: Access tab dekhein.",
     service: "Service",

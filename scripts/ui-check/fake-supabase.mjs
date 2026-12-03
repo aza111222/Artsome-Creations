@@ -39,6 +39,7 @@ let state = { brief: brief("confirmed") };
 let role = "salesperson";
 let order = null;
 let toCheck = [];
+let needPm = [];
 const PROOF_PNG = (await import("node:fs")).readFileSync(new URL("./proof.png", import.meta.url));
 const ORDER = "66666666-6666-4666-8666-666666666666";
 let bank = { account_title: "Artsome Creations", bank_name: "Meezan Bank", iban: "PK36MEZN0000001123456702" };
@@ -96,6 +97,13 @@ const SCENES = {
     toCheck = [
       { id: "77777777-7777-4777-8777-777777777777", order_id: ORDER, code: "AC-1042", amount: 39, advance_pct: 50, proof_path: `${ORDER}/1764800000-proof.png`, submitted_at: "2026-12-04T05:20:00Z", client: "Maya Khan", project: "Wolf stream package" },
       { id: "77777777-7777-4777-8777-777777777778", order_id: "66666666-6666-4666-8666-666666666667", code: "AC-1043", amount: 30, advance_pct: 50, proof_path: "66666666-6666-4666-8666-666666666667/1764810000-receipt.pdf", submitted_at: "2026-12-04T08:02:00Z", client: "Bilal Ahmed", project: "Fox logo GIF" },
+    ];
+  },
+  owner_pm: () => {
+    role = "owner";
+    needPm = [
+      { order_id: ORDER, lead_id: LEAD, code: "AC-1042", client: "Maya Khan", project: "Wolf stream package", deadline: "2027-01-10", started_at: "2026-12-04T09:00:00Z" },
+      { order_id: "66666666-6666-4666-8666-666666666667", lead_id: LEAD, code: "AC-1043", client: "Bilal Ahmed", project: "Fox logo GIF", deadline: "2026-12-20", started_at: "2026-12-04T10:00:00Z" },
     ];
   },
   accountant_empty: () => (role = "accountant"),
@@ -252,6 +260,11 @@ function rpc(name, a) {
     return null;
   }
   if (name === "payments_to_check") return toCheck;
+  if (name === "projects_needing_pm") return { projects: needPm, pms: [{ id: "88888888-8888-4888-8888-888888888881", name: "Areeba" }, { id: "88888888-8888-4888-8888-888888888882", name: "Usman" }] };
+  if (name === "assign_pm") {
+    needPm = needPm.filter((x) => x.order_id !== a.p_order);
+    return null;
+  }
   if (name === "project_scope")
     return {
       order_id: ORDER, code: "AC-1042", started_at: "2026-12-04T09:00:00Z", pm_name: "Usman", project_name: "Wolf stream package",
@@ -333,6 +346,7 @@ createServer(async (req, res) => {
       role = "salesperson";
       order = null;
       toCheck = [];
+      needPm = [];
       SCENES[url.pathname.slice(9)]();
       return send(200, { ok: true });
     }
