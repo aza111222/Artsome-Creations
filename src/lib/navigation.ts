@@ -1,4 +1,4 @@
-import { CalendarDays, Clapperboard, House, MessageSquare, Users, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarDays, Clapperboard, House, Inbox, MessageSquare, Users, Wallet, type LucideIcon } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/en";
 import type { Role } from "@/lib/roles";
 
@@ -12,6 +12,7 @@ export type NavItem = {
 };
 
 const dashboard: NavItem = { key: "dashboard", icon: House, href: "/dashboard" };
+const leads: NavItem = { key: "leads", icon: Inbox, href: "/leads" };
 const userAdmin: NavItem[] = [dashboard, { key: "users", icon: Users, href: "/users" }];
 
 /** Menu for each role. Pages are added to a role as they are built. */
@@ -23,8 +24,8 @@ export const navigation: Record<Role, NavItem[]> = {
     { key: "payments", icon: Wallet },
     { key: "calendar", icon: CalendarDays },
   ],
-  salesperson: [dashboard],
-  sales_lead: [dashboard],
+  salesperson: [dashboard, leads],
+  sales_lead: [dashboard, leads],
   pm: [dashboard],
   artist: [dashboard],
   accountant: [dashboard],
