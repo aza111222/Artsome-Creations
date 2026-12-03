@@ -9,10 +9,12 @@ export type NavItem = {
   href?: string;
   /** Which searchable second sidebar the page uses. Pages without one get the full sidebar. */
   list?: "projects" | "messages";
+  /** Pages below this one (like /leads/123) keep this item lit. */
+  nested?: boolean;
 };
 
 const dashboard: NavItem = { key: "dashboard", icon: House, href: "/dashboard" };
-const leads: NavItem = { key: "leads", icon: Inbox, href: "/leads" };
+const leads: NavItem = { key: "leads", icon: Inbox, href: "/leads", nested: true };
 const userAdmin: NavItem[] = [dashboard, { key: "users", icon: Users, href: "/users" }];
 
 /** Menu for each role. Pages are added to a role as they are built. */
@@ -20,7 +22,7 @@ export const navigation: Record<Role, NavItem[]> = {
   client: [
     dashboard,
     { key: "projects", icon: Clapperboard, href: "/projects", list: "projects" },
-    { key: "messages", icon: MessageSquare, href: "/messages", list: "messages" },
+    { key: "messages", icon: MessageSquare, href: "/messages", list: "messages", nested: true },
     { key: "payments", icon: Wallet },
     { key: "calendar", icon: CalendarDays },
   ],

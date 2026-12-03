@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { ConversationList } from "@/components/chat/conversation-list";
 import { useLanguage } from "@/lib/i18n";
 
 const FILTERS = {
-  messages: ["all", "unread", "review"],
+  messages: [],
   projects: ["all", "review", "progress", "completed"],
 } as const;
 
@@ -13,7 +14,7 @@ export function ListPane({ kind }: { kind: keyof typeof FILTERS }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<string>("all");
-  const searchLabel = kind === "messages" ? t.lists.searchMessages : t.lists.searchProjects;
+  const searchLabel = kind === "messages" ? t.chat.list.search : t.lists.searchProjects;
   const emptyText = kind === "messages" ? t.lists.messagesEmpty : t.lists.projectsEmpty;
 
   return (
@@ -28,6 +29,8 @@ export function ListPane({ kind }: { kind: keyof typeof FILTERS }) {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
+      {kind === "messages" ? <ConversationList query={query} /> : null}
+      {FILTERS[kind].length ? (
       <div role="group" aria-label={t.lists.filters} className="flex flex-wrap gap-1">
         {FILTERS[kind].map((name) => (
           <button
@@ -41,9 +44,12 @@ export function ListPane({ kind }: { kind: keyof typeof FILTERS }) {
           </button>
         ))}
       </div>
-      <p role="status" className="px-2 py-6 text-muted">
-        {query.trim() ? t.lists.noResults : emptyText}
-      </p>
+      ) : null}
+      {kind === "projects" ? (
+        <p role="status" className="px-2 py-6 text-muted">
+          {query.trim() ? t.lists.noResults : emptyText}
+        </p>
+      ) : null}
     </aside>
   );
 }
