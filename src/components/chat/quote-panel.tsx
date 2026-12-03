@@ -540,10 +540,11 @@ function Item({
       <span
         aria-hidden
         className={`flex size-6 flex-none items-center justify-center rounded-full transition-colors duration-200 ${
-          state === "done" ? "bg-btn text-on" : state === "now" ? "border-[1.5px] border-btn text-btn" : "border-[1.5px] border-line"
+          state === "done" ? "bg-btn text-on" : state === "now" ? "text-btn" : "border-[1.5px] border-line"
         }`}
       >
-        {state === "done" ? <Check className="size-3.5" strokeWidth={2.5} /> : state === "now" ? <Clock className="size-3.5" strokeWidth={2} /> : null}
+        {/* The clock's own circle is the ring, drawn a touch larger so it matches the 24px circles. */}
+        {state === "done" ? <Check className="size-3.5" strokeWidth={2.5} /> : state === "now" ? <Clock className="size-7 flex-none" style={{ strokeWidth: 1.5 }} /> : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col text-left">
         <span className="text-sm font-semibold">
