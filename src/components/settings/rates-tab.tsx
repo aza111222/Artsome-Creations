@@ -16,12 +16,10 @@ type Message = { ok: string } | { error: keyof Dictionary["rates"]["errors"] } |
 type Deleting = { row: RateRow; state: "checking" | "free" | "blocked"; leads: number; projects: number };
 type Field = keyof RateDraft;
 
-export function RatesTab({ rows, costs }: { rows: RateRow[]; costs: Costs }) {
+export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs: Costs; cur: Currency; setCur: (c: Currency) => void }) {
   const { t } = useLanguage();
   const r = t.rates;
   const router = useRouter();
-  // Pakistan first: the Owner set the USD list already; PKR is the one still to fill.
-  const [cur, setCur] = useState<Currency>("PKR");
   const [drafts, setDrafts] = useState<RateDrafts>(() => toDrafts(rows ?? []));
   const [message, setMessage] = useState<Message>(null);
   const [saving, setSaving] = useState(false);
