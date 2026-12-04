@@ -145,6 +145,12 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 9. [ ] Final payment, delivery, refund, rating
 10. [ ] Phase 2 se 5 (plan dekho)
 
+## Agli chat ke liye (4 Dec)
+- Branch `claude/6b-2-quote` → `main` merge (owner ne kaha, 4 Dec). `main` khud Cloudflare par deploy hota hai. Is session mein Cloudflare token nahi, `npm run cf:deploy` nahi chalta.
+- Owner ke kaam: Settings → Rates → Pakistan · PKR bharna; Settings → Payments mein methods daalna (online abhi khali).
+- **Finance idea (baad mein, jab data aa jaye):** kharche (salary, bills, rent, software) **Accountant** daale; Owner ko sirf khulasa: mahine ki aamdani (Received payments se khud) − kharcha = profit, margin %, aur kitna discount safe hai. PKR+USD ke liye exchange rate chahiye. Baad mein har project ka profit (artist ghante × rate). Abhi shuru nahi, owner ne kaha data aane do.
+- Roadmap baqi: asli accounts se online test (upload/Accountant/PM), notifications, brief reference images, phone QR upload, Leads Won tab status + PM "New order"/"Send to sales", task 7 PM milestones/revisions.
+
 ## Kaam ke rules
 - Owner se asaan Roman Urdu mein baat, jawab chhote (message limit).
 - Sirf zaroori files maango. Andaza nahi, repo check karo.
