@@ -101,9 +101,10 @@ describe("messages", () => {
   });
 
   it("formats the estimate", () => {
-    expect(formatEstimate(180, 320)).toBe("USD 180 to 320");
+    expect(formatEstimate(180, 320)).toBe("USD 180");
     expect(formatEstimate(40, 40)).toBe("USD 40");
-    expect(formatEstimate(1245, 1890)).toBe("USD 1,245 to 1,890");
+    expect(formatEstimate(1245, 1890)).toBe("USD 1,245");
+    expect(formatEstimate(6000, 9000, "PKR")).toBe("Rs 6,000");
     expect(formatEstimate(0, 0)).toBeNull();
   });
 });
