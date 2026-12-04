@@ -8,7 +8,8 @@ import { ClientQuote, type ClientQuoteData } from "@/components/chat/client-quot
 import type { Currency, OrderData } from "@/lib/order";
 import type { LeadRegion } from "@/components/chat/region-box";
 import { QuotePanel } from "@/components/chat/quote-panel";
-import { SERVICE_KEYS, formatEstimate, type ServiceKey } from "@/lib/brief";
+import { SERVICE_KEYS, formatEstimate } from "@/lib/brief";
+import { offered, useServiceName, useServices } from "@/lib/services";
 import { briefArgs, briefComplete, formFrom, type BriefForm, type BriefItem, type ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
@@ -244,7 +245,8 @@ function Summary({ brief, side, currency }: { brief: ChatBrief | null; side: "st
   const { t } = useLanguage();
   const p = t.chat.brief;
   const dash = <span className="text-muted">{p.empty}</span>;
-  const services = (brief?.services ?? []).map((key) => t.brief.services[key as ServiceKey]?.name ?? key).join(", ");
+  const name = useServiceName();
+  const services = (brief?.services ?? []).map(name).join(", ");
   const size = [
     brief?.length_seconds ? `${brief.length_seconds} s` : null,
     brief?.scenes ? `${p.scenes}: ${brief.scenes}` : null,
@@ -295,6 +297,10 @@ function EditForm({ brief, busy, onCancel, onSave, currency }: { currency: Curre
     setBad(false);
   };
   const toggle = (key: string) => set({ services: form.services.includes(key) ? form.services.filter((s) => s !== key) : [...form.services, key] });
+  const name = useServiceName();
+  const list = useServices();
+  // Services on offer, plus any already in this brief (even if hidden since).
+  const pickable = [...new Set([...(list ? offered(list).map((s) => s.key) : SERVICE_KEYS), ...form.services])];
   const field = (label: string, input: ReactNode) => (
     <label className="flex flex-col gap-1.5 text-sm font-semibold">
       {label}
@@ -314,10 +320,10 @@ function EditForm({ brief, busy, onCancel, onSave, currency }: { currency: Curre
       {field(p.overview, <textarea className="field min-h-24 py-2.5 font-normal" value={form.overview} maxLength={4000} onChange={(e) => set({ overview: e.target.value })} />)}
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 text-sm font-semibold">{p.services}</legend>
-        {SERVICE_KEYS.map((key) => (
+        {pickable.map((key) => (
           <label key={key} className="flex min-h-9 items-center gap-2.5 text-sm">
             <input type="checkbox" className="size-4 accent-[var(--btn)]" checked={form.services.includes(key)} onChange={() => toggle(key)} />
-            {t.brief.services[key].name}
+            {name(key)}
           </label>
         ))}
       </fieldset>

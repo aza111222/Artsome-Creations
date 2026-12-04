@@ -34,6 +34,7 @@ import {
   type Unit,
 } from "@/lib/quote";
 import { createClient } from "@/lib/supabase/client";
+import { useServiceName } from "@/lib/services";
 
 type Section = "items" | "delivery" | "message";
 type Numbers = { rush: number; validDays: number; maxPct: number };
@@ -51,7 +52,7 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
     const supabase = createClient();
     const [quote, types, nums, lead] = await Promise.all([
       supabase.from("quotes").select(QUOTE_COLUMNS).eq("lead_id", leadId).neq("status", "superseded").order("version", { ascending: false }).limit(1).maybeSingle(),
-      supabase.from("service_types").select("key, unit").eq("is_active", true).order("sort"),
+      supabase.from("service_types").select("key, unit, is_active, deleted_at").order("sort"),
       supabase.from("studio_numbers").select("key, value"),
       supabase.from("leads").select(REGION_COLUMNS).eq("id", leadId).maybeSingle(),
     ]);
@@ -79,7 +80,8 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
       lines,
       rows,
       units,
-      order: (types.data ?? []).map((r) => r.key),
+      // Only services still on offer can be added.
+      order: (types.data ?? []).filter((r) => r.is_active && !r.deleted_at).map((r) => r.key),
       numbers: { rush: value("rush_fee_pct", 0), validDays: value("quote_valid_days", 3), maxPct: value("max_discount_pct", 0) },
     });
   }, [leadId]);
@@ -118,7 +120,7 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
   const briefConfirmed = brief?.status === "confirmed";
   const { role } = useCurrentUser();
   const decides = (role === "sales_lead" || role === "owner") && saved?.status === "needs_approval" && leadOpen;
-  const name = (key: string) => t.brief.services[key as keyof typeof t.brief.services]?.name ?? key;
+  const name = useServiceName();
 
   // A sent quote stays on show until the Salesperson starts a new version.
   const [revising, setRevising] = useState(false);
@@ -375,7 +377,7 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
           title={q.items}
           sub={
             shown
-              ? (shown.discount > 0 || shown.lines_total !== shown.default_total ? q.itemsChanged : q.itemsNormal)
+              ? (shown.discount > 0 || shown.lines_total !== shown.default_total ? q.itemsChanged : Number(shown.package_saving ?? 0) > 0 ? q.itemsPackage : q.itemsNormal)
                   .replace("{n}", String(lines.length))
                   .replace("{total}", money(shown.final_total))
               : undefined
@@ -624,6 +626,7 @@ function Items(props: {
   const [adding, setAdding] = useState(false);
   const unitWord = (service: string, n: number) => (n === 1 ? q.unitOne : q.unit)[units[service] ?? "each"];
   const priceOf = (i: number) => lines[i].price ?? preview?.lines[i]?.default ?? 0;
+  const pkg = (i: number) => Number(preview?.lines[i]?.package_pct ?? 0);
   const free = props.order.filter((key) => !lines.some((l) => l.service === key));
 
   return (
@@ -663,8 +666,18 @@ function Items(props: {
                   <span className="text-xs text-muted">
                     {line.qty} {unitWord(line.service, line.qty)}
                   </span>
+                  {pkg(i) > 0 ? (
+                    <span className="mt-1 inline-flex self-start rounded-full bg-ok-soft px-2 py-0.5 text-xs font-semibold text-ok">
+                      {q.packagePill.replace("{pct}", String(pkg(i)))}
+                    </span>
+                  ) : null}
                 </span>
-                <span className="text-sm font-semibold tabular-nums">{money(round2(line.qty * priceOf(i)))}</span>
+                <span className="flex flex-col items-end text-sm font-semibold tabular-nums">
+                  {pkg(i) > 0 && lines[i].price === null ? (
+                    <s className="text-xs font-normal text-muted">{money(round2(line.qty * (preview?.lines[i]?.list ?? 0)))}</s>
+                  ) : null}
+                  {money(round2(line.qty * priceOf(i)))}
+                </span>
               </button>
             </li>
           ),

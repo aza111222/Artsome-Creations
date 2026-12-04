@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import type { RateRow } from "@/lib/rates";
+import type { Costs } from "@/lib/service-form";
 import type { SettingKey } from "@/lib/settings";
 import { AccessTab } from "./access-tab";
 import { PaymentsTab, type Hours, type MethodRow } from "./payments-tab";
@@ -13,16 +14,18 @@ export function SettingsPage({
   settings,
   methods,
   hours,
+  costs,
 }: {
   rows: RateRow[] | null;
   settings: Record<SettingKey, boolean> | null;
   methods: MethodRow[] | null;
   hours: Hours | null;
+  costs: Costs | null;
 }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<"rates" | "payments" | "access">("rates");
 
-  if (!rows || !settings || !methods || !hours) return <p role="alert" className="text-muted">{t.rates.loadFailed}</p>;
+  if (!rows || !settings || !methods || !hours || !costs) return <p role="alert" className="text-muted">{t.rates.loadFailed}</p>;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -41,7 +44,8 @@ export function SettingsPage({
       </div>
       {/* Both stay mounted so unsaved rates survive a look at Access. */}
       <div hidden={tab !== "rates"}>
-        <RatesTab rows={rows} />
+        {/* Fresh table whenever the saved rates or services change. */}
+        <RatesTab key={JSON.stringify(rows)} rows={rows} costs={costs} />
       </div>
       <div hidden={tab !== "payments"}>
         <PaymentsTab methods={methods} hours={hours} />

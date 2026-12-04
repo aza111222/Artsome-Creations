@@ -13,6 +13,7 @@ import {
   type Unit,
 } from "@/lib/quote";
 import { createClient } from "@/lib/supabase/client";
+import { useServiceName } from "@/lib/services";
 
 export type ApprovalRow = {
   service: string;
@@ -43,8 +44,7 @@ export function QuoteApproval({
   const { t } = useLanguage();
   const q = t.quote;
   const a = q.approve;
-  const name = (key: string) =>
-    t.brief.services[key as keyof typeof t.brief.services]?.name ?? key;
+  const name = useServiceName();
 
   const [mode, setMode] = useState<Mode>("view");
   const [total, setTotal] = useState(

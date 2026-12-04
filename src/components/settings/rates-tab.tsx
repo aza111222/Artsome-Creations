@@ -1,18 +1,22 @@
 "use client";
 
-import { EyeOff, TriangleAlert } from "lucide-react";
+import { EyeOff, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useLanguage } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/en";
 import type { Currency } from "@/lib/order";
-import { badFields, changedRates, checkDraft, isBlank, isChanged, rateError, toDrafts, type RateDraft, type RateDrafts, type RateRow } from "@/lib/rates";
+import { badFields, parseMoney, changedRates, checkDraft, isBlank, isChanged, rateError, toDrafts, type RateDraft, type RateDrafts, type RateRow } from "@/lib/rates";
+import { emptyForm, formFrom, type Costs, type ServiceForm } from "@/lib/service-form";
+import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
+import { ServicePanel } from "./service-panel";
 
-type Message = { ok: true } | { error: keyof Dictionary["rates"]["errors"] } | null;
+type Message = { ok: string } | { error: keyof Dictionary["rates"]["errors"] } | null;
+type Deleting = { row: RateRow; state: "checking" | "free" | "blocked"; leads: number; projects: number };
 type Field = keyof RateDraft;
 
-export function RatesTab({ rows }: { rows: RateRow[] }) {
+export function RatesTab({ rows, costs }: { rows: RateRow[]; costs: Costs }) {
   const { t } = useLanguage();
   const r = t.rates;
   const router = useRouter();
@@ -26,7 +30,50 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
   const [checked, setChecked] = useState<Set<string>>(new Set());
 
   const changed = rows.filter((row) => isChanged(row, drafts.USD[row.key], "USD") || isChanged(row, drafts.PKR[row.key], "PKR"));
-  const missing = rows.filter((row) => row.key !== "other" && isBlank(drafts.PKR[row.key]));
+  const missing = rows.filter((row) => row.key !== "other" && row.active !== false && isBlank(drafts.PKR[row.key]));
+  const [panel, setPanel] = useState<ServiceForm | null>(null);
+  const [deleting, setDeleting] = useState<Deleting | null>(null);
+  const confirm = useRef<HTMLDialogElement>(null);
+  const nameOf = (row: RateRow) => row.label ?? t.brief.services[row.key as keyof Dictionary["brief"]["services"]]?.name ?? row.key;
+  const unitOf = (row: RateRow) => (row.unit === "second" ? r.perSecond : row.unit === "minute" ? r.perMinute : r.perItem);
+
+  // Saved elsewhere (panel, hide, delete): reload the page data and every service list.
+  function reloadAll(text: string) {
+    setMessage({ ok: text });
+    refreshServices();
+    startRefresh(() => router.refresh());
+  }
+
+  async function setActive(row: RateRow, active: boolean) {
+    const { error } = await createClient().rpc("set_service_active", { p_key: row.key, p_active: active });
+    if (error) setMessage({ error: rateError(error) });
+    else reloadAll(active ? r.del.shown : r.del.hidden);
+  }
+
+  async function askDelete(row: RateRow) {
+    setPanel(null);
+    setDeleting({ row, state: "checking", leads: 0, projects: 0 });
+    confirm.current?.showModal();
+    const { data, error } = await createClient().rpc("service_usage", { p_key: row.key });
+    if (error) {
+      confirm.current?.close();
+      return setMessage({ error: rateError(error) });
+    }
+    const used = data as { leads: number; projects: number };
+    const n = Number(used.leads) + Number(used.projects);
+    setDeleting({ row, state: n > 0 ? "blocked" : "free", leads: Number(used.leads), projects: Number(used.projects) });
+  }
+
+  async function doDelete(row: RateRow) {
+    const { error } = await createClient().rpc("delete_service", { p_key: row.key });
+    confirm.current?.close();
+    if (error) {
+      // Someone started an order in between: show the blocked box again.
+      if (error.message?.includes("service_in_use")) return void askDelete(row);
+      return setMessage({ error: rateError(error) });
+    }
+    reloadAll(r.del.deleted);
+  }
   const busy = saving || refreshing;
 
   function edit(key: string, field: Field, value: string) {
@@ -47,7 +94,7 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
     setMessage(null);
     try {
       const { error } = await createClient().rpc("save_service_rates", { p_rates: send });
-      setMessage(error ? { error: rateError(error) } : { ok: true });
+      setMessage(error ? { error: rateError(error) } : { ok: r.saved });
       if (!error) startRefresh(() => router.refresh());
     } catch {
       setMessage({ error: "unknown" });
@@ -95,18 +142,22 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
             </button>
           ))}
         </div>
-        <p className="min-w-0 flex-1 basis-72 text-sm text-muted">{r.listsIntro}</p>
+        <p className="min-w-0 flex-1 basis-56 text-sm text-muted">{r.listsIntro}</p>
+        <button type="button" className="btn btn-compact" onClick={() => setPanel(emptyForm())}>
+          <Plus aria-hidden className="size-4" />
+          {r.addService}
+        </button>
       </div>
       <p className="max-w-prose text-muted">{r.intro}</p>
 
       <div role="status" className="empty:hidden">
-        {message ? (
-          <p className="enter rounded-[10px] bg-soft p-3.5">{"ok" in message ? r.saved : r.errors[message.error]}</p>
-        ) : null}
+        {message ? <p className="enter rounded-[10px] bg-soft p-3.5">{"ok" in message ? message.ok : r.errors[message.error]}</p> : null}
       </div>
 
+      <CostStrip costs={costs} onSaved={() => reloadAll(r.cost.saved)} />
+
       <div className="rounded-[14px] border border-line bg-card">
-        <div className="hidden grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))] gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid">
+        <div className="hidden grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid">
           <span>{r.service}</span>
           <span>{r.from}</span>
           <span className="flex items-center gap-1.5" title={r.hidden}>
@@ -114,26 +165,57 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
             <EyeOff aria-hidden className="size-4" />
             <span className="sr-only">({r.hidden})</span>
           </span>
+          <span>{r.package}</span>
+          <span />
         </div>
         <ul>
           {rows.map((row) => {
             const draft = drafts[cur][row.key];
             const problem = checked.has(row.key) ? checkDraft(draft, cur) : null;
             const bad = problem ? badFields(draft, cur) : [];
-            const name = t.brief.services[row.key as keyof Dictionary["brief"]["services"]]?.name ?? row.key;
+            const name = nameOf(row);
+            const off = row.active === false;
             return (
               <li
                 key={row.key}
-                className={`grid grid-cols-2 gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))] md:items-center ${isChanged(row, draft, cur) ? "bg-soft/40" : ""}`}
+                className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center ${isChanged(row, draft, cur) ? "bg-soft/40" : ""}`}
               >
-                <div className="col-span-2 md:col-span-1">
-                  <p className="font-bold">{name}</p>
-                  <p className="text-sm text-muted">{row.unit === "second" ? r.perSecond : r.each}</p>
+                <div className={`col-span-2 min-w-0 md:col-span-1 ${off ? "opacity-60" : ""}`}>
+                  <button type="button" className="text-left font-bold hover:text-accent hover:underline" onClick={() => setPanel(formFrom(row))}>
+                    {name}
+                  </button>
+                  {off ? <span className="ml-2 rounded-full bg-line/60 px-2 py-0.5 text-xs font-semibold text-muted">{r.hiddenChip}</span> : null}
+                  <p className="text-sm text-muted">
+                    {unitOf(row)}
+                    {off ? ` · ${r.hiddenLine}` : ""}
+                  </p>
                 </div>
-                {input(row, "low", r.from, bad.includes("low"))}
-                {input(row, "min", r.min, bad.includes("min"))}
+                <div className="row-start-1 col-start-3 md:row-start-auto md:col-start-auto md:order-last">
+                  <RowMenu
+                    label={r.more.replace("{name}", name)}
+                    items={[
+                      { text: r.editService, onClick: () => setPanel(formFrom(row)) },
+                      { text: off ? r.show : r.hide, onClick: () => void setActive(row, off) },
+                      { text: r.deleteService, onClick: () => void askDelete(row), danger: true },
+                    ]}
+                  />
+                </div>
+                <div className={off ? "opacity-60" : ""}>{input(row, "low", r.from, bad.includes("low"))}</div>
+                <div className={`col-span-2 md:col-span-1 ${off ? "opacity-60" : ""}`}>{input(row, "min", r.min, bad.includes("min"))}</div>
+                <div className="col-span-3 flex flex-wrap items-center gap-1.5 md:col-span-1">
+                  <span className="text-sm text-muted md:sr-only">{r.package}:</span>
+                  {row.steps && row.steps.length > 0 ? (
+                    row.steps.map((step) => (
+                      <span key={step.qty} className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-ok tabular-nums">
+                        {step.qty}+ −{step.pct}%
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-sm text-muted">{r.none}</span>
+                  )}
+                </div>
                 {problem ? (
-                  <p id={`${row.key}-error`} className="col-span-2 text-sm font-bold text-accent md:col-span-3">{r.fieldErrors[problem]}</p>
+                  <p id={`${row.key}-error`} className="col-span-3 text-sm font-bold text-accent md:col-span-5">{r.fieldErrors[problem]}</p>
                 ) : null}
               </li>
             );
@@ -144,10 +226,7 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
       {cur === "PKR" && missing.length > 0 ? (
         <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-text">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-          {r.missingPkr.replace(
-            "{list}",
-            missing.map((row) => t.brief.services[row.key as keyof Dictionary["brief"]["services"]]?.name ?? row.key).join(", "),
-          )}
+          {r.missingPkr.replace("{list}", missing.map(nameOf).join(", "))}
         </p>
       ) : null}
 
@@ -172,6 +251,181 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
           </button>
         </div>
       ) : null}
+
+      {panel ? (
+        <ServicePanel
+          key={panel.key ?? "new"}
+          form={panel}
+          costs={costs}
+          onClose={() => setPanel(null)}
+          onSaved={() => {
+            setPanel(null);
+            reloadAll(r.panel.saved);
+          }}
+          onDelete={panel.key ? () => void askDelete(rows.find((row) => row.key === panel.key)!) : undefined}
+        />
+      ) : null}
+
+      <dialog ref={confirm} className="confirm" aria-labelledby="delete-title" onClose={() => setDeleting(null)}>
+        {deleting?.state === "blocked" ? (
+          <>
+            <h3 id="delete-title" className="text-xl">{r.del.blockedTitle.replace("{name}", nameOf(deleting.row))}</h3>
+            <p className="rounded-[10px] border border-warn-line bg-warn-soft p-3 text-sm text-warn-text">
+              {r.del.blocked
+                .replace("{n}", String(deleting.leads + deleting.projects))
+                .replace("{leads}", String(deleting.leads))
+                .replace("{projects}", String(deleting.projects))}
+            </p>
+            {deleting.row.active !== false ? <p className="text-sm text-muted">{r.del.blockedHint}</p> : null}
+            <div className="flex flex-wrap justify-end gap-2.5">
+              <button type="button" className="btn-ghost btn-compact" autoFocus onClick={() => confirm.current?.close()}>{r.del.close}</button>
+              {deleting.row.active !== false ? (
+                <button
+                  type="button"
+                  className="btn btn-compact"
+                  onClick={() => {
+                    confirm.current?.close();
+                    void setActive(deleting.row, false);
+                  }}
+                >
+                  {r.del.hide}
+                </button>
+              ) : null}
+            </div>
+          </>
+        ) : deleting ? (
+          <>
+            <h3 id="delete-title" className="text-xl">{r.del.title.replace("{name}", nameOf(deleting.row))}</h3>
+            <p className="text-muted">{deleting.state === "checking" ? r.del.checking : r.del.body}</p>
+            <div className="flex flex-wrap justify-end gap-2.5">
+              <button type="button" className="btn-ghost btn-compact" autoFocus onClick={() => confirm.current?.close()}>{r.del.keep}</button>
+              <button type="button" className="btn btn-compact btn-danger" disabled={deleting.state !== "free"} onClick={() => void doDelete(deleting.row)}>
+                {r.del.confirm}
+              </button>
+            </div>
+          </>
+        ) : null}
+      </dialog>
     </div>
+  );
+}
+
+/** Small "⋯" menu for one row. Closes on a pick, a click outside or Escape. */
+function RowMenu({ label, items }: { label: string; items: { text: string; onClick: () => void; danger?: boolean }[] }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: MouseEvent) => !box.current?.contains(event.target as Node) && setOpen(false);
+    const key = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="relative flex justify-end">
+      <button type="button" className="btn-icon min-h-11 rounded-[10px] text-muted aria-expanded:bg-soft" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <MoreHorizontal aria-hidden className="size-5" />
+      </button>
+      {open ? (
+        <div role="menu" className="enter absolute top-full right-0 z-20 mt-1 w-56 rounded-xl border border-line bg-card p-1.5 shadow-lg">
+          {items.map((item) => (
+            <button
+              key={item.text}
+              type="button"
+              role="menuitem"
+              className={`flex min-h-10 w-full items-center rounded-lg px-3 text-left text-sm hover:bg-soft ${item.danger ? "text-danger" : ""}`}
+              onClick={() => {
+                setOpen(false);
+                item.onClick();
+              }}
+            >
+              {item.text}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Studio cost per hour and the dollar rate (Owner only). Used to show profit at a minimum. */
+function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
+  const { t } = useLanguage();
+  const c = t.rates.cost;
+  const [editing, setEditing] = useState(false);
+  const [perHour, setPerHour] = useState(costs.perHour == null ? "" : String(costs.perHour));
+  const [rate, setRate] = useState(costs.usdRate == null ? "" : String(costs.usdRate));
+  const [bad, setBad] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const show = (n: number | null) => (n == null ? <span className="font-normal text-muted">{c.notSet}</span> : `Rs ${n.toLocaleString("en-US")}`);
+
+  async function save() {
+    const read = (s: string) => (s.trim() === "" ? null : parseMoney(s));
+    const a = read(perHour);
+    const b = read(rate);
+    if ((perHour.trim() && (a === null || a <= 0)) || (rate.trim() && (b === null || b <= 0))) return setBad(true);
+    setBusy(true);
+    const { error } = await createClient().rpc("save_studio_costs", { p_cost: a, p_rate: b });
+    setBusy(false);
+    if (error) return setBad(true);
+    setEditing(false);
+    onSaved();
+  }
+
+  if (!editing)
+    return (
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
+        <span>
+          <span className="text-muted">{c.perHour}</span> <b className="tabular-nums">{show(costs.perHour)}</b>
+        </span>
+        <span>
+          <span className="text-muted">{c.usdRate}</span> <b className="tabular-nums">{show(costs.usdRate)}</b>
+        </span>
+        <span className="min-w-0 flex-1 basis-60 text-xs text-muted">{c.note}</span>
+        <button type="button" className="min-h-9 text-sm font-semibold text-accent underline underline-offset-2" onClick={() => setEditing(true)}>
+          {c.edit}
+        </button>
+      </div>
+    );
+
+  return (
+    <form
+      className="flex flex-wrap items-end gap-3 rounded-[12px] border border-line bg-card px-4 py-3 text-sm"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      {[
+        { label: c.perHour, value: perHour, set: setPerHour },
+        { label: c.usdRate, value: rate, set: setRate },
+      ].map((f) => (
+        <label key={f.label} className="flex flex-col gap-1">
+          <span className="text-muted">{f.label}</span>
+          <span className="relative">
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">Rs</span>
+            <input
+              className="field w-40 !bg-card !pl-9 tabular-nums"
+              inputMode="decimal"
+              value={f.value}
+              aria-invalid={bad}
+              onChange={(e) => {
+                f.set(e.target.value);
+                setBad(false);
+              }}
+            />
+          </span>
+        </label>
+      ))}
+      <div className="ml-auto flex gap-2.5">
+        <button type="button" className="btn-ghost btn-compact" onClick={() => setEditing(false)}>{c.cancel}</button>
+        <button type="submit" className="btn btn-compact" disabled={busy}>{c.save}</button>
+      </div>
+      {bad ? <p className="basis-full font-bold text-accent">{c.bad}</p> : null}
+    </form>
   );
 }

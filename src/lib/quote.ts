@@ -4,7 +4,7 @@ import type { ChatBrief } from "@/lib/chat";
 export const DISCOUNT_REASONS = ["client_budget", "repeat_client", "big_order", "competitor", "other"] as const;
 export type DiscountReason = (typeof DISCOUNT_REASONS)[number];
 
-export type Unit = "second" | "each";
+export type Unit = "second" | "each" | "minute";
 export type QuoteStatus = "draft" | "needs_approval" | "rejected" | "sent" | "accepted" | "superseded";
 
 /** One line as the Salesperson edits it. price null = the service's normal (From) price. */
@@ -12,8 +12,11 @@ export type QuoteLine = { service: string; qty: number; price: number | null };
 
 /** What preview_quote returns. Minimum prices never come back, only which services are below. */
 export type Preview = {
-  lines: { sort: number; service: string; qty: number; price: number; default: number; final: number }[];
+  /** default = the price after any package step; list = the price before it. */
+  lines: { sort: number; service: string; qty: number; price: number; default: number; final: number; list?: number; package_pct?: number }[];
   default_total: number;
+  list_total?: number;
+  package_saving?: number;
   lines_total: number;
   final_total: number;
   discount: number;
@@ -70,7 +73,9 @@ export function linesFromBrief(brief: ChatBrief | null, units: Record<string, Un
       qty:
         units[service] === "second"
           ? Math.max(brief?.length_seconds ?? 5, 1) * Math.max(brief?.characters ?? 1, 1)
-          : Math.max(brief?.scenes ?? 1, 1),
+          : units[service] === "minute"
+            ? Math.max(Math.ceil((brief?.length_seconds ?? 60) / 60), 1)
+            : Math.max(brief?.scenes ?? 1, 1),
       price: null,
     }));
 }

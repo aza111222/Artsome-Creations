@@ -40,6 +40,7 @@ import {
   type RegionSignals,
 } from "@/lib/region";
 import { createClient } from "@/lib/supabase/client";
+import { hintOf, nameOf, offered, useServices } from "@/lib/services";
 
 /** One question group at a time. The price guide updates while the client chooses. */
 export function BriefWizard({ net }: { net: NetSignals }) {
@@ -252,7 +253,9 @@ function ServiceStep({
   /** Services with no price in the client's currency yet. */
   hidden: string[];
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const list = useServices();
+  const keys = list ? offered(list).map((s) => s.key) : [...SERVICE_KEYS];
   const toggle = (key: ServiceKey) =>
     onChange(
       {
@@ -266,9 +269,10 @@ function ServiceStep({
     <fieldset className="flex flex-col gap-3">
       <legend className="sr-only">{t.brief.s1Title}</legend>
       <div className="grid gap-3 sm:grid-cols-2">
-        {SERVICE_KEYS.filter((key) => !hidden.includes(key)).map((key) => {
+        {keys.filter((key) => !hidden.includes(key)).map((key) => {
           const on = draft.services.includes(key);
-          const text = t.brief.services[key];
+          const row = list?.find((s) => s.key === key);
+          const text = { name: nameOf(key, list, language, t), hint: row ? hintOf(row, language, t) : (t.brief.services[key as keyof typeof t.brief.services]?.hint ?? "") };
           return (
             <button
               key={key}
@@ -397,7 +401,7 @@ function IdeaStep({ draft, errors, onChange }: StepProps) {
 function SizeStep({ draft, errors, onChange }: StepProps) {
   const { t } = useLanguage();
   const b = t.brief;
-  const choices = outputsFor(draft.services);
+  const choices = outputsFor(draft.services, useServices());
   const number = (
     key: "length" | "scenes" | "characters",
     label: string,
