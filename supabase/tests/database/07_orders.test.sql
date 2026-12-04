@@ -17,6 +17,9 @@ from (values ('rush_fee_pct', 30), ('quote_valid_days', 3), ('advance_pct', 50),
              ('team_hours_per_day', 16)) as v(k, val)
 where key = v.k;
 update public.studio_capacity set busy_until = null;
+delete from public.payment_methods;
+insert into public.payment_methods (id, kind, provider, account_title, account_number, currency)
+values ('20000000-0000-0000-0000-000000000001', 'payoneer', 'Payoneer', 'Artsome Creations', 'pay@artsome.test', 'USD');
 
 -- Owner, Salesperson, Accountant, two PMs (the second gets the role later), client.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -79,22 +82,22 @@ select is(client_quote((select v::uuid from t where k = 'lead')) ->> 'status', '
 select throws_ok($$ select accept_quote((select v::uuid from t where k = 'q')) $$, '55000', 'quote_not_open', 'a quote is accepted once');
 
 -- Advance proof
-select throws_ok($$ select submit_advance((select v::uuid from t where k = 'order'), 'someone-else/proof.png') $$,
+select throws_ok($$ select submit_advance((select v::uuid from t where k = 'order'), '20000000-0000-0000-0000-000000000001', 'TID-1001', 'someone-else/proof.png') $$,
   '22023', 'invalid_file', 'the file must sit in the order''s folder');
-insert into t values ('pay1', submit_advance((select v::uuid from t where k = 'order'), (select v from t where k = 'order') || '/proof.png')::text);
+insert into t values ('pay1', submit_advance((select v::uuid from t where k = 'order'), '20000000-0000-0000-0000-000000000001', 'TID-1001', (select v from t where k = 'order') || '/proof.png')::text);
 select is(order_status((select v::uuid from t where k = 'lead')) ->> 'status', 'checking', 'order is being checked');
 select throws_ok($$ select decide_advance((select v::uuid from t where k = 'pay1'), true, null) $$, '42501', 'not_allowed', 'client cannot confirm their own payment');
 
 -- Accountant: not received, then received
 select pg_temp.sign_in('f1');
-select is(jsonb_array_length(payments_to_check()), 1, 'Accountant sees one payment to check');
+select is(jsonb_array_length(payments_list('submitted')), 1, 'Accountant sees one payment to check');
 select throws_ok($$ select decide_advance((select v::uuid from t where k = 'pay1'), false, null) $$, '22023', 'note_needed', 'not received needs a note');
 select lives_ok($$ select decide_advance((select v::uuid from t where k = 'pay1'), false, 'Only USD 30 arrived') $$, 'Accountant says not received');
 select is_empty($$ select * from leads $$, 'Accountant does not read leads');
 
 select pg_temp.sign_in('c1');
 select is(order_status((select v::uuid from t where k = 'lead')) #>> '{payment,note}', 'Only USD 30 arrived', 'client sees the Accountant''s note');
-insert into t values ('pay2', submit_advance((select v::uuid from t where k = 'order'), (select v from t where k = 'order') || '/proof-2.png')::text);
+insert into t values ('pay2', submit_advance((select v::uuid from t where k = 'order'), '20000000-0000-0000-0000-000000000001', 'TID-1002', null)::text);
 
 select pg_temp.sign_in('d1');
 select throws_ok($$ select decide_advance((select v::uuid from t where k = 'pay2'), true, null) $$, '42501', 'not_allowed', 'Salesperson cannot confirm a payment');
