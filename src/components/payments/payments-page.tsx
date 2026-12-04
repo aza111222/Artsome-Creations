@@ -125,6 +125,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       {/* Same toolbar as the Leads page: view toggle and search on top, tabs under it. */}
       <div className="flex flex-wrap items-center gap-3">
+        <h2 className="mr-1 hidden text-xl md:block">{p.title}</h2>
         {tab === "submitted" ? (
           <div role="group" aria-label={p.viewLabel} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
             {(["list", "check"] as const).map((m) => {
@@ -145,7 +146,6 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
             })}
           </div>
         ) : null}
-        <p className="order-first basis-full text-muted lg:order-none lg:basis-auto lg:flex-1 lg:truncate">{p.intro}</p>
         <label className="relative ml-auto min-w-0 basis-full sm:basis-64">
           <span className="sr-only">{p.search}</span>
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
@@ -199,6 +199,8 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
           )}
         </div>
       ) : null}
+
+      <p className="text-sm text-muted">{p.intro}</p>
 
       <div role="status" className="empty:hidden">
         {done ? <p className="enter rounded-[10px] bg-soft p-3.5">{done}</p> : null}
