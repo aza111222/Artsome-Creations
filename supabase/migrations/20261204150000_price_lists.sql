@@ -1,10 +1,10 @@
 -- Two price lists (owner, 4 Dec): Pakistan pays in PKR at Pakistan prices, everyone else in USD.
 -- * The Owner sets both lists. A service without a PKR price is not offered to PKR clients.
 -- * The currency of a lead is guessed from signals the client never sees: network country and
---   company (Cloudflare), time zone, browser language, phone code. Unsure or VPN-like means USD and a
---   "check region" mark for the Salesperson.
--- * The first quote a client gets locks their region. After that only the Sale Lead or Owner changes it,
---   with a reason. The Accountant can mark a PKR payment as "paid from abroad": the client moves to USD.
+--   company (Cloudflare), time zone, browser language, phone code. Unsure or VPN-like means USD.
+-- * Nobody picks the region. The first quote a client gets locks it. A Salesperson can ask for the other
+--   list with a reason (a client who insists); the Sale Lead or Owner approves or declines. The Accountant can mark a PKR payment as "paid from abroad": the client moves to USD.
+-- * The signals are kept for the Owner's numbers (where clients come from); staff screens don't show them.
 -- * Money columns of the PKR list allow bigger numbers (rupees).
 
 ---------------------------------------------------------------------------------------------
@@ -87,7 +87,15 @@ alter table public.leads
   -- What the region guess saw: {"country": "PK", "network": "PTCL", "datacenter": false, "tz": "Asia/Karachi", "lang": "en-PK"}
   add column region_signals jsonb,
   -- The signals did not agree (or looked like a VPN): the Salesperson sees "check region".
-  add column region_check boolean not null default false;
+  add column region_check boolean not null default false,
+  -- Salesperson asks for the other list (e.g. a Pakistani abroad who insists on Pakistan rates).
+  -- The Sale Lead or Owner approves or declines; the answer note goes back to the Salesperson.
+  add column region_request text check (region_request in ('PKR', 'USD')),
+  add column region_request_note text check (char_length(region_request_note) <= 300),
+  add column region_requested_by uuid references public.profiles (id) on delete set null,
+  add column region_requested_at timestamptz,
+  add column region_decision_note text check (char_length(region_decision_note) <= 300);
+create index leads_region_requested_by_idx on public.leads (region_requested_by);
 
 -- Set by the first quote; later only by the Sale Lead, Owner or the "paid from abroad" mark.
 create table public.client_regions (
@@ -167,6 +175,9 @@ create trigger orders_currency before insert on public.orders
 for each row execute function app_private.order_currency();
 
 alter table public.order_payments add column from_abroad boolean not null default false;
+-- The client's network when they sent the payment (country, company). A PKR payment from a foreign
+-- network is marked for the Accountant.
+alter table public.order_payments add column signals jsonb;
 
 
 -- The guide price in a currency. A service without a price in that currency is left out.
@@ -736,6 +747,7 @@ begin
       select jsonb_build_object(
         'id', p.id, 'order_id', o.id, 'code', o.code, 'amount', p.amount, 'currency', o.currency, 'advance_pct', o.advance_pct,
         'tid', p.tid, 'proof_path', p.proof_path, 'submitted_at', p.submitted_at, 'checked_at', p.checked_at, 'note', p.note, 'from_abroad', p.from_abroad,
+        'net_country', p.signals ->> 'country', 'net_hidden', coalesce((p.signals ->> 'datacenter')::boolean, false),
         'method', m.provider, 'method_kind', m.kind, 'method_number', m.account_number,
         'client', l.contact_name, 'project', coalesce(nullif(b.project_name, ''), o.code)) as item
       from public.order_payments p
@@ -748,6 +760,46 @@ begin
       limit 200
     ) list
   ), '[]'::jsonb);
+end
+$$;
+
+
+drop function app_private.submit_advance(uuid, uuid, text, text);
+create function app_private.submit_advance(p_order uuid, p_method uuid, p_tid text, p_path text, p_signals jsonb) returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+  o record;
+  m record;
+  v_tid text := upper(regexp_replace(btrim(coalesce(p_tid, '')), '\s', '', 'g'));
+  new_id uuid;
+begin
+  select * into o from public.orders where id = p_order for update;
+  if not found or app_private.lead_side(o.lead_id) is distinct from 'client' then
+    raise exception 'order_not_found' using errcode = 'P0002';
+  end if;
+  if o.status = 'started' then raise exception 'order_started' using errcode = '55000'; end if;
+  select * into m from public.payment_methods where id = p_method and enabled;
+  -- Only methods in the order's currency: a PKR price is paid with Pakistani methods.
+  if not found or m.currency <> o.currency then raise exception 'invalid_method' using errcode = '22023'; end if;
+  if v_tid !~ '^[A-Z0-9-]{3,60}$' then raise exception 'invalid_tid' using errcode = '22023'; end if;
+  if p_path is not null and p_path !~ ('^' || p_order::text || '/[A-Za-z0-9._-]{1,200}$') then
+    raise exception 'invalid_file' using errcode = '22023';
+  end if;
+  -- The same TID cannot pay two orders.
+  if exists (select 1 from public.order_payments p where p.tid = v_tid and p.order_id <> p_order and p.status <> 'rejected') then
+    raise exception 'tid_used' using errcode = '23505';
+  end if;
+
+  delete from public.order_payments where order_id = p_order and status = 'submitted';
+  insert into public.order_payments (order_id, amount, method_id, tid, proof_path, submitted_by, signals)
+  values (p_order, o.advance_amount, p_method, v_tid, p_path, me, app_private.clean_signals(p_signals)) returning id into new_id;
+  update public.orders set status = 'checking' where id = p_order;
+  if o.status <> 'checking' then
+    insert into public.lead_messages (lead_id, sender_id, kind, body) values (o.lead_id, me, 'advance_sent', o.code);
+  end if;
+  return new_id;
 end
 $$;
 
@@ -772,31 +824,20 @@ begin
 end
 $$;
 
--- Sale Lead or Owner changes the region of a lead (and of its client), with a reason.
--- Not after the advance order exists. A sent quote in the old currency stops being valid;
--- quotes still being made are removed, so the next one starts at the new prices.
-create function app_private.set_lead_currency(p_lead uuid, p_currency text, p_reason text) returns void
+-- Moves a lead (and its client) to the other price list. Not after the advance order exists.
+-- A sent quote in the old currency stops being valid; quotes still being made are removed.
+create function app_private.apply_lead_currency(p_lead uuid, p_currency text, p_reason text, p_actor uuid) returns void
 language plpgsql security definer set search_path = ''
 as $$
-declare
-  me uuid := (select auth.uid());
-  l record;
-  why text := btrim(coalesce(p_reason, ''));
-  b record;
-  est record;
+declare l record; b record; est record;
 begin
-  if app_private.active_role() not in ('sales_lead', 'owner') then raise exception 'not_allowed' using errcode = '42501'; end if;
-  if p_currency not in ('PKR', 'USD') then raise exception 'invalid_currency' using errcode = '22023'; end if;
-  if char_length(why) not between 3 and 300 then raise exception 'reason_needed' using errcode = '22023'; end if;
   select * into l from public.leads where id = p_lead for update;
   if not found then raise exception 'lead_not_found' using errcode = 'P0002'; end if;
   if exists (select 1 from public.orders where lead_id = p_lead) then raise exception 'order_exists' using errcode = '55000'; end if;
-  if l.currency = p_currency then
-    update public.leads set region_check = false where id = p_lead;
-  else
+  if l.currency <> p_currency then
     update public.quotes set status = 'superseded' where lead_id = p_lead and status = 'sent';
     delete from public.quotes where lead_id = p_lead and status in ('draft', 'needs_approval', 'rejected');
-    update public.leads set currency = p_currency, region_check = false where id = p_lead;
+    update public.leads set currency = p_currency where id = p_lead;
     select * into b from public.lead_briefs where lead_id = p_lead;
     if found then
       select * into est from app_private.estimate_brief(b.services, b.length_seconds, b.scenes, b.characters, p_currency);
@@ -804,12 +845,68 @@ begin
       update public.lead_briefs set estimate_low = est.low, estimate_high = est.high, budget_usd = null where lead_id = p_lead;
     end if;
   end if;
+  update public.leads set region_check = false, region_request = null, region_request_note = null,
+    region_requested_by = null, region_requested_at = null where id = p_lead;
   if l.client_id is not null then
-    insert into public.client_regions (client_id, currency, reason, set_by) values (l.client_id, p_currency, why, me)
+    insert into public.client_regions (client_id, currency, reason, set_by) values (l.client_id, p_currency, p_reason, p_actor)
     on conflict (client_id) do update set currency = excluded.currency, reason = excluded.reason, set_by = excluded.set_by, set_at = now();
   end if;
   insert into public.lead_events (lead_id, kind, actor_id, details)
-  values (p_lead, 'region_changed', me, jsonb_build_object('from', l.currency, 'to', p_currency, 'reason', why));
+  values (p_lead, 'region_changed', p_actor, jsonb_build_object('from', l.currency, 'to', p_currency, 'reason', p_reason));
+end
+$$;
+
+-- Sale Lead or Owner moves a lead to the other list straight away.
+create function app_private.set_lead_currency(p_lead uuid, p_currency text, p_reason text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare why text := coalesce(nullif(btrim(coalesce(p_reason, '')), ''), 'set_by_' || app_private.active_role());
+begin
+  if app_private.active_role() not in ('sales_lead', 'owner') then raise exception 'not_allowed' using errcode = '42501'; end if;
+  if p_currency not in ('PKR', 'USD') then raise exception 'invalid_currency' using errcode = '22023'; end if;
+  if char_length(why) > 300 then raise exception 'invalid_reason' using errcode = '22023'; end if;
+  perform app_private.apply_lead_currency(p_lead, p_currency, why, (select auth.uid()));
+end
+$$;
+
+-- Salesperson (of this lead) asks for the other list, with a reason.
+create function app_private.request_lead_currency(p_lead uuid, p_currency text, p_note text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare me uuid := (select auth.uid()); l record; why text := btrim(coalesce(p_note, ''));
+begin
+  if app_private.lead_side(p_lead) is distinct from 'staff' then raise exception 'not_allowed' using errcode = '42501'; end if;
+  if p_currency not in ('PKR', 'USD') then raise exception 'invalid_currency' using errcode = '22023'; end if;
+  if char_length(why) not between 3 and 300 then raise exception 'reason_needed' using errcode = '22023'; end if;
+  select * into l from public.leads where id = p_lead for update;
+  if l.currency = p_currency then raise exception 'same_currency' using errcode = '22023'; end if;
+  if exists (select 1 from public.orders where lead_id = p_lead) then raise exception 'order_exists' using errcode = '55000'; end if;
+  update public.leads set region_request = p_currency, region_request_note = why, region_requested_by = me,
+    region_requested_at = now(), region_decision_note = null where id = p_lead;
+  insert into public.lead_events (lead_id, kind, actor_id, details)
+  values (p_lead, 'region_requested', me, jsonb_build_object('to', p_currency, 'note', why));
+end
+$$;
+
+-- Sale Lead or Owner answers. Declining needs a note; the Salesperson sees it.
+create function app_private.decide_region_request(p_lead uuid, p_approve boolean, p_note text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare me uuid := (select auth.uid()); l record; note text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  if app_private.active_role() not in ('sales_lead', 'owner') then raise exception 'not_allowed' using errcode = '42501'; end if;
+  select * into l from public.leads where id = p_lead for update;
+  if not found or l.region_request is null then raise exception 'no_request' using errcode = '55000'; end if;
+  if char_length(coalesce(note, '')) > 300 then raise exception 'invalid_reason' using errcode = '22023'; end if;
+  if p_approve then
+    perform app_private.apply_lead_currency(p_lead, l.region_request, coalesce(note, l.region_request_note), me);
+  else
+    if note is null then raise exception 'note_needed' using errcode = '22023'; end if;
+    update public.leads set region_request = null, region_request_note = null, region_requested_by = null,
+      region_requested_at = null, region_decision_note = note where id = p_lead;
+    insert into public.lead_events (lead_id, kind, actor_id, details)
+    values (p_lead, 'region_declined', me, jsonb_build_object('note', note));
+  end if;
 end
 $$;
 
@@ -865,6 +962,13 @@ create function public.brief_setup(p_signals jsonb, p_phone text) returns jsonb
 language sql stable set search_path = '' as $$ select app_private.brief_setup(p_signals, p_phone) $$;
 create function public.set_lead_currency(p_lead uuid, p_currency text, p_reason text) returns void
 language sql set search_path = '' as $$ select app_private.set_lead_currency(p_lead, p_currency, p_reason) $$;
+drop function public.submit_advance(uuid, uuid, text, text);
+create function public.submit_advance(p_order uuid, p_method uuid, p_tid text, p_path text, p_signals jsonb default null) returns uuid
+language sql set search_path = '' as $$ select app_private.submit_advance(p_order, p_method, p_tid, p_path, p_signals) $$;
+create function public.request_lead_currency(p_lead uuid, p_currency text, p_note text) returns void
+language sql set search_path = '' as $$ select app_private.request_lead_currency(p_lead, p_currency, p_note) $$;
+create function public.decide_region_request(p_lead uuid, p_approve boolean, p_note text) returns void
+language sql set search_path = '' as $$ select app_private.decide_region_request(p_lead, p_approve, p_note) $$;
 create function public.mark_paid_abroad(p_payment uuid) returns void
 language sql set search_path = '' as $$ select app_private.mark_paid_abroad(p_payment) $$;
 
@@ -872,21 +976,29 @@ revoke all on function
   app_private.estimate_brief(text[], integer, integer, integer, text),
   app_private.create_brief(text, text, text[], integer, integer, integer, text[], date, text[], numeric, text, jsonb),
   app_private.brief_setup(jsonb, text), app_private.set_lead_currency(uuid, text, text), app_private.mark_paid_abroad(uuid),
+  app_private.request_lead_currency(uuid, text, text), app_private.decide_region_request(uuid, boolean, text),
+  app_private.submit_advance(uuid, uuid, text, text, jsonb), app_private.apply_lead_currency(uuid, text, text, uuid),
   app_private.client_currency(uuid), app_private.clean_signals(jsonb), app_private.region_guess(jsonb, text),
   app_private.order_currency()
 from public, anon, authenticated;
 grant execute on function
   app_private.estimate_brief(text[], integer, integer, integer, text),
   app_private.create_brief(text, text, text[], integer, integer, integer, text[], date, text[], numeric, text, jsonb),
-  app_private.brief_setup(jsonb, text), app_private.set_lead_currency(uuid, text, text), app_private.mark_paid_abroad(uuid)
+  app_private.brief_setup(jsonb, text), app_private.set_lead_currency(uuid, text, text), app_private.mark_paid_abroad(uuid),
+  app_private.request_lead_currency(uuid, text, text), app_private.decide_region_request(uuid, boolean, text),
+  app_private.submit_advance(uuid, uuid, text, text, jsonb)
 to authenticated;
 revoke all on function
   public.estimate_brief(text[], integer, integer, integer, text),
   public.create_brief(text, text, text[], integer, integer, integer, text[], date, text[], numeric, text, jsonb),
-  public.brief_setup(jsonb, text), public.set_lead_currency(uuid, text, text), public.mark_paid_abroad(uuid)
+  public.brief_setup(jsonb, text), public.set_lead_currency(uuid, text, text), public.mark_paid_abroad(uuid),
+  public.request_lead_currency(uuid, text, text), public.decide_region_request(uuid, boolean, text),
+  public.submit_advance(uuid, uuid, text, text, jsonb)
 from public, anon;
 grant execute on function
   public.estimate_brief(text[], integer, integer, integer, text),
   public.create_brief(text, text, text[], integer, integer, integer, text[], date, text[], numeric, text, jsonb),
-  public.brief_setup(jsonb, text), public.set_lead_currency(uuid, text, text), public.mark_paid_abroad(uuid)
+  public.brief_setup(jsonb, text), public.set_lead_currency(uuid, text, text), public.mark_paid_abroad(uuid),
+  public.request_lead_currency(uuid, text, text), public.decide_region_request(uuid, boolean, text),
+  public.submit_advance(uuid, uuid, text, text, jsonb)
 to authenticated;

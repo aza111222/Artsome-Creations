@@ -5,7 +5,7 @@ export type Stage = (typeof STAGES)[number];
 
 /** What the page asks the database for. Row level security decides which leads come back. */
 export const LEAD_COLUMNS =
-  "id, contact_name, contact_email, contact_phone, source, currency, region_signals, region_check, stage, stage_changed_at, lost_reason, next_step, next_step_at, respond_by, created_at, lead_briefs(project_name, services, length_seconds, wanted_by, budget_usd, estimate_low, estimate_high), quotes(status)";
+  "id, contact_name, contact_email, contact_phone, source, currency, region_request, region_request_note, region_decision_note, stage, stage_changed_at, lost_reason, next_step, next_step_at, respond_by, created_at, lead_briefs(project_name, services, length_seconds, wanted_by, budget_usd, estimate_low, estimate_high), quotes(status)";
 
 type BriefRow = {
   project_name: string;
@@ -25,9 +25,10 @@ export type LeadRow = {
   source: "brief" | "quote_request" | "chat" | "invite";
   /** Price list: PKR for Pakistan, USD for the rest. */
   currency?: "PKR" | "USD";
-  region_signals?: Record<string, string | boolean> | null;
-  /** The region guess was unsure: the Salesperson should check. */
-  region_check?: boolean;
+  /** A Salesperson asked for the other price list; the Sale Lead or Owner answers. */
+  region_request?: "PKR" | "USD" | null;
+  region_request_note?: string | null;
+  region_decision_note?: string | null;
   stage: Stage;
   stage_changed_at: string;
   lost_reason: string | null;
@@ -39,7 +40,7 @@ export type LeadRow = {
   quotes?: { status: string }[] | null;
 };
 
-/** approval: a quote waits for the Sale Lead. The page keeps it only for people who decide (Sale Lead, Owner). */
+/** approval: a quote, or a request for the other price list, waits for the Sale Lead. The page keeps it only for people who decide (Sale Lead, Owner). */
 export type Lead = Omit<LeadRow, "lead_briefs" | "quotes"> & { brief: BriefRow | null; approval: boolean };
 
 export const normalize = (row: LeadRow): Lead => {
@@ -47,7 +48,7 @@ export const normalize = (row: LeadRow): Lead => {
   return {
     ...rest,
     brief: Array.isArray(lead_briefs) ? (lead_briefs[0] ?? null) : lead_briefs,
-    approval: (quotes ?? []).some((q) => q.status === "needs_approval"),
+    approval: (quotes ?? []).some((q) => q.status === "needs_approval") || Boolean(rest.region_request),
   };
 };
 

@@ -20,6 +20,9 @@ export type PaymentRow = {
   note: string | null;
   /** The Accountant saw that this PKR money came from outside Pakistan. */
   from_abroad?: boolean;
+  /** Network the client sent it from (country code), and whether it looked like a VPN. */
+  net_country?: string | null;
+  net_hidden?: boolean;
   method: string | null;
   method_kind: string | null;
   method_number: string | null;
@@ -254,17 +257,32 @@ function ProofLink({ path }: { path: string | null }) {
   );
 }
 
+const countryName = (code: string) => {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
+
 /** PKR payment that came from outside Pakistan (Wise, remittance): two taps, then the client moves to USD. */
 function AbroadMark({ row }: { row: PaymentRow }) {
   const { t } = useLanguage();
   const r = t.region;
-  const [asking, setAsking] = useState(false);
+  // A PKR payment sent from a foreign network (or a VPN) opens the question by itself.
+  const foreign = row.currency === "PKR" && (Boolean(row.net_country && row.net_country !== "PK") || Boolean(row.net_hidden));
+  const [asking, setAsking] = useState(foreign);
   const [busy, setBusy] = useState(false);
   const [marked, setMarked] = useState(Boolean(row.from_abroad));
   if (row.currency !== "PKR") return null;
   if (marked) return <span className="mt-0.5 inline-flex rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn-text">{r.abroadTag}</span>;
   return asking ? (
     <span className="mt-1 flex max-w-60 flex-col gap-1 text-xs">
+      {foreign ? (
+        <span className="inline-flex w-fit rounded-md bg-warn-soft px-2 py-0.5 font-semibold text-warn-text">
+          {r.foreignNet.replace("{country}", row.net_hidden ? "VPN" : countryName(row.net_country!))}
+        </span>
+      ) : null}
       <span className="text-muted">{r.fromAbroadHint}</span>
       <span className="flex gap-2">
         <button

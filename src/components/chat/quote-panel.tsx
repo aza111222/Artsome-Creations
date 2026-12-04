@@ -4,6 +4,7 @@ import { Check, Clock, Minus, Plus, Send, Trash2, TriangleAlert, Undo2 } from "l
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { OrderSteps, useOrder } from "@/components/chat/client-order";
 import { QuoteApproval, type ApprovalRow } from "@/components/chat/quote-approval";
+import { REGION_COLUMNS, RegionBox, type LeadRegion } from "@/components/chat/region-box";
 import { useCurrentUser } from "@/components/current-user";
 import type { ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
@@ -36,7 +37,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Section = "items" | "delivery" | "message";
 type Numbers = { rush: number; validDays: number; maxPct: number };
-type Loaded = { currency: Currency; saved: SavedQuote | null; lines: QuoteLine[]; rows: ApprovalRow[]; units: Record<string, Unit>; order: string[]; numbers: Numbers };
+type Loaded = { currency: Currency; region: LeadRegion; saved: SavedQuote | null; lines: QuoteLine[]; rows: ApprovalRow[]; units: Record<string, Unit>; order: string[]; numbers: Numbers };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -52,7 +53,7 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
       supabase.from("quotes").select(QUOTE_COLUMNS).eq("lead_id", leadId).neq("status", "superseded").order("version", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("service_types").select("key, unit").eq("is_active", true).order("sort"),
       supabase.from("studio_numbers").select("key, value"),
-      supabase.from("leads").select("currency").eq("id", leadId).maybeSingle(),
+      supabase.from("leads").select(REGION_COLUMNS).eq("id", leadId).maybeSingle(),
     ]);
     if (quote.error || types.error || nums.error || lead.error) return setLoaded("error");
     const saved = (quote.data as SavedQuote | null) ?? null;
@@ -73,6 +74,7 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
     setLoaded({
       // A quote keeps the currency it was made in; a new one uses the lead's.
       currency: saved?.currency ?? (lead.data?.currency as Currency | undefined) ?? "USD",
+      region: (lead.data as LeadRegion | null) ?? { currency: "USD" },
       saved,
       lines,
       rows,
@@ -98,6 +100,11 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
     );
   return (
     <CurrencyContext.Provider value={loaded.currency}>
+      {leadOpen ? (
+        <div className="mb-4 border-b border-line pb-4">
+          <RegionBox leadId={leadId} region={loaded.region} onChanged={load} />
+        </div>
+      ) : null}
       <QuoteBody key={`${loaded.saved?.id ?? "new"}-${loaded.saved?.status ?? ""}`} leadId={leadId} brief={brief} leadOpen={leadOpen} data={loaded} reload={load} onPill={onPill} />
     </CurrencyContext.Provider>
   );

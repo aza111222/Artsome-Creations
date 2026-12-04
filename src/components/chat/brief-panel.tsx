@@ -6,7 +6,7 @@ import type { ChatErrorKey } from "@/components/chat/lead-chat";
 import { ClientOrder } from "@/components/chat/client-order";
 import { ClientQuote, type ClientQuoteData } from "@/components/chat/client-quote";
 import type { Currency, OrderData } from "@/lib/order";
-import { RegionBox, type LeadRegion } from "@/components/chat/region-box";
+import type { LeadRegion } from "@/components/chat/region-box";
 import { QuotePanel } from "@/components/chat/quote-panel";
 import { SERVICE_KEYS, formatEstimate, type ServiceKey } from "@/lib/brief";
 import { briefArgs, briefComplete, formFrom, type BriefForm, type BriefItem, type ChatBrief } from "@/lib/chat";
@@ -138,7 +138,6 @@ export function BriefPanel({ leadId, side, region = null, brief, items, editable
             />
           ) : (
             <>
-              {side === "staff" && region ? <RegionBox leadId={leadId} region={region} onChanged={onChanged} /> : null}
               <Summary brief={brief} side={side} currency={region?.currency ?? "USD"} />
             </>
           )}

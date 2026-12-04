@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(30);
+select plan(36);
 
 delete from public.user_roles where role_key in ('salesperson', 'pm');
 update public.service_rates set price_low = v.lo
@@ -114,10 +114,19 @@ select is(client_quote((select v::uuid from t where k = 'lead')) ->> 'currency',
 -- The first quote locked the region: a VPN later does not change it.
 select is(brief_setup('{"country":"US","tz":"America/New_York"}', null) ->> 'currency', 'PKR', 'locked region wins over new signals');
 
--- Sale Lead moves the lead to USD
+-- The Salesperson asks for USD (client lives abroad); the Sale Lead first declines, then approves a new ask
+select pg_temp.sign_in('d1');
+select throws_ok($$ select request_lead_currency((select v::uuid from t where k = 'lead'), 'USD', '') $$, '22023', 'reason_needed', 'asking needs a reason');
+select lives_ok($$ select request_lead_currency((select v::uuid from t where k = 'lead'), 'USD', 'Client lives in Dubai') $$, 'Salesperson asks');
 select pg_temp.sign_in('e1');
-select throws_ok($$ select set_lead_currency((select v::uuid from t where k = 'lead'), 'USD', '') $$, '22023', 'reason_needed', 'a reason is needed');
-select lives_ok($$ select set_lead_currency((select v::uuid from t where k = 'lead'), 'USD', 'Client lives in Dubai') $$, 'Sale Lead changes the region');
+select throws_ok($$ select decide_region_request((select v::uuid from t where k = 'lead'), false, null) $$, '22023', 'note_needed', 'declining needs a note');
+select lives_ok($$ select decide_region_request((select v::uuid from t where k = 'lead'), false, 'Check again with the client') $$, 'Sale Lead declines');
+select pg_temp.sign_in('d1');
+select is((select region_decision_note from leads where id = (select v::uuid from t where k = 'lead')), 'Check again with the client', 'Salesperson sees why');
+select request_lead_currency((select v::uuid from t where k = 'lead'), 'USD', 'Client confirmed: lives in Dubai');
+select pg_temp.sign_in('e1');
+select lives_ok($$ select decide_region_request((select v::uuid from t where k = 'lead'), true, null) $$, 'Sale Lead approves');
+select is((select currency || coalesce(region_request, '-') from leads where id = (select v::uuid from t where k = 'lead')), 'USD-', 'lead moved to USD, request cleared');
 select is((select status from quotes where id = (select v::uuid from t where k = 'q')), 'superseded', 'the PKR quote is no longer open');
 select is((select estimate_low from lead_briefs where lead_id = (select v::uuid from t where k = 'lead')), 40::numeric, 'estimate now in USD');
 
@@ -135,12 +144,13 @@ reset role;
 insert into public.payment_methods (id, kind, provider, account_title, account_number, currency)
 values ('20000000-0000-0000-0000-000000000002', 'wallet', 'JazzCash', 'Artsome', '03001234567', 'PKR');
 set local role authenticated;
-insert into t values ('p2', submit_advance((select v::uuid from t where k = 'o2'), '20000000-0000-0000-0000-000000000002', 'JC-1', null)::text);
+insert into t values ('p2', submit_advance((select v::uuid from t where k = 'o2'), '20000000-0000-0000-0000-000000000002', 'JC-1', null, '{"country":"AE","network":"du"}')::text);
 select pg_temp.sign_in('d1');
 select throws_ok($$ select mark_paid_abroad((select v::uuid from t where k = 'p2')) $$, '42501', 'not_allowed', 'Salesperson cannot mark a payment');
 select pg_temp.sign_in('f1');
 select lives_ok($$ select mark_paid_abroad((select v::uuid from t where k = 'p2')) $$, 'Accountant marks it as paid from abroad');
 select ok((payments_list('submitted') -> 0 ->> 'from_abroad')::boolean, 'list shows the mark');
+select is(payments_list('submitted') -> 0 ->> 'net_country', 'AE', 'list shows the network the payment came from');
 reset role;
 select is((select currency from client_regions where client_id = '00000000-0000-0000-0000-0000000000c2'), 'USD', 'the client moves to USD');
 

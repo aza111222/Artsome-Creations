@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from "re
 import { useLanguage } from "@/lib/i18n";
 import { atWork, cash, cleanTid, groupIban, minutesText, orderError, proofPath, proofProblem, PROOF_TYPES, tidOk, type OrderData, type OrderErrorKey, type PayMethod } from "@/lib/order";
 import { shortDate } from "@/lib/quote";
+import { currentSignals } from "@/lib/region";
 import { createClient } from "@/lib/supabase/client";
 
 /** The client's order, or null before they accept. */
@@ -131,7 +132,14 @@ function PayForm({ order, reload, onCancel }: { order: OrderData; reload: () => 
           return;
         }
       }
-      const { error: failed } = await supabase.rpc("submit_advance", { p_order: order.id, p_method: method.id, p_tid: cleanTid(tid), p_path: path });
+      const { error: failed } = await supabase.rpc("submit_advance", {
+        p_order: order.id,
+        p_method: method.id,
+        p_tid: cleanTid(tid),
+        p_path: path,
+        // Where the payment was sent from; a PKR payment from a foreign network is marked for the Accountant.
+        p_signals: await currentSignals(),
+      });
       if (failed) setError(orderError(failed));
       else await reload();
     } catch {

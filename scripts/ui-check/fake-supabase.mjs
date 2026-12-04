@@ -138,8 +138,9 @@ const SCENES = {
   pkr_sales: () => ((role = "salesperson"), (region = { currency: "PKR", region_signals: PK_SIGNALS, region_check: false }), (state.brief = brief("confirmed", { budget_usd: 18000, estimate_low: 16800, estimate_high: 32400 }))),
   pkr_check: () => ((role = "salesperson"), (region = { currency: "USD", region_signals: { country: "PK", network: "PTCL", tz: "Europe/London", lang: "en-GB" }, region_check: true }), (state.brief = brief("confirmed"))),
   pkr_lead: () => (SCENES.pkr_check(), (role = "sales_lead")),
+  pkr_asked: () => (SCENES.pkr_check(), (role = "sales_lead"), Object.assign(region, { region_request: "PKR", region_request_note: "Pakistani client in Dubai, insists on local rates. Repeat client." })),
   client_brief_pk: () => ((role = "client"), (region = { currency: "PKR", region_signals: PK_SIGNALS, region_check: false })),
-  accountant_pkr: () => (SCENES.accountant(), (toCheck = toCheck.map((x) => ({ ...x, from_abroad: x.code === "AC-1043" })))),
+  accountant_pkr: () => (SCENES.accountant(), (toCheck = toCheck.map((x) => ({ ...x, from_abroad: x.code === "AC-1043", net_country: x.code === "AC-1042" ? "AE" : "PK" })))),
   sent: () => ((state.brief = brief("confirmed")), savedQuote("sent")),
   rejected: () => ((state.brief = brief("confirmed")), savedQuote("rejected", { decision_note: "Too much off. Try fewer emotes instead." })),
 };
@@ -271,7 +272,9 @@ function rpc(name, a) {
     }
     return [{ low: lo, high: hi }];
   }
-  if (name === "set_lead_currency") return (region = { ...region, currency: a.p_currency, region_check: false }), null;
+  if (name === "set_lead_currency") return (region = { ...region, currency: a.p_currency, region_request: null }), null;
+  if (name === "request_lead_currency") return Object.assign(region, { region_request: a.p_currency, region_request_note: a.p_note }), null;
+  if (name === "decide_region_request") return Object.assign(region, a.p_approve ? { currency: region.region_request, region_request: null } : { region_request: null, region_decision_note: a.p_note }), null;
   if (name === "mark_paid_abroad") return null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
   if (name === "save_quote") {

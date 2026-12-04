@@ -40,3 +40,13 @@ export function browserSignals(net: NetSignals): RegionSignals {
 
 /** Rs for PKR, $ for USD: the little sign inside money boxes. */
 export const sign = (cur: Currency) => (cur === "PKR" ? "Rs" : "$");
+
+/** Network (asked from our server) plus browser signals, for a payment. Empty when offline or blocked. */
+export async function currentSignals(): Promise<RegionSignals> {
+  try {
+    const res = await fetch("/api/net", { cache: "no-store" });
+    return browserSignals(res.ok ? ((await res.json()) as NetSignals) : {});
+  } catch {
+    return browserSignals({});
+  }
+}

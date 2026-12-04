@@ -24,7 +24,7 @@ import {
   type Stage,
   type Tab,
 } from "@/lib/leads";
-import { RegionBox, type LeadRegion } from "@/components/chat/region-box";
+import { RegionBox } from "@/components/chat/region-box";
 import { useLanguage } from "@/lib/i18n";
 import { PREFERENCE_KEYS, usePreference, writePreference } from "@/lib/preferences";
 import { createClient } from "@/lib/supabase/client";
@@ -201,7 +201,7 @@ function NextStepText({ lead, now }: { lead: Lead; now: number }) {
   const step = nextStep(lead, now);
   if (step.kind === "none") return <span className="text-muted">-</span>;
   const text =
-    step.kind === "approval" ? l.approval
+    step.kind === "approval" ? (lead.region_request ? l.rateRequest : l.approval)
     : step.kind === "reply" ? l.replyIn.replace("{n}", String(step.hours))
     : step.kind === "late" ? l.late
     : step.note ? l.followNote.replace("{note}", step.note).replace("{date}", shortDate(step.when, LOCALE))
@@ -414,8 +414,8 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
 
       <RegionBox
         leadId={lead.id}
-        region={{ currency: lead.currency ?? "USD", region_signals: (lead.region_signals ?? null) as LeadRegion["region_signals"], region_check: Boolean(lead.region_check) }}
-        onChanged={async () => window.location.reload()}
+        region={{ currency: lead.currency ?? "USD", region_request: lead.region_request ?? null, region_request_note: lead.region_request_note ?? null, region_decision_note: lead.region_decision_note ?? null }}
+        onChanged={() => window.location.reload()}
       />
 
       <Section title={d.brief}>
