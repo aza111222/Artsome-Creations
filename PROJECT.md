@@ -146,6 +146,8 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 10. [ ] Phase 2 se 5 (plan dekho)
 
 ## Agli chat ke liye (4 Dec)
+- **Services + package discount (design 4 Dec, mock `ui-shots/services-mock2.png`, approval ka intezar):** Owner Settings → Rates mein service add/edit (side panel), Hide, Delete (sirf tab jab koi khula lead/quote/project na ho; warna warning + Hide). Package steps (qty+ → %), har step alag pill, quote mein khud lagta hai bina approval, Minimum se neeche nahi. Panel mein kaam ke ghante × studio cost per hour se kharcha aur Minimum par profit; 1 USD = Rs X Owner likhe (baad mein Accountant ke kharchon se).
+- **Yaad rakhna (owner, 4 Dec):** client chat mein feedback ke chhote popups (jaise Claude chat mein aate hain), taake Sale Lead ko pata ho kaunsa client acha ya bura experience le raha hai.
 - **Rates: ek Price + Minimum (4 Dec, owner ka faisla).** "To" hata diya. Settings mein sirf Price aur Minimum; client ko "Starting price Rs X", Leads par "from X". Database nahi badla: `price_high` column rehta hai, app usay Price ke barabar bhejti hai aur dikhati nahi (purani value bhi koi asar nahi).
 - Branch `claude/6b-2-quote` → `main` merge (owner ne kaha, 4 Dec). `main` khud Cloudflare par deploy hota hai. Is session mein Cloudflare token nahi, `npm run cf:deploy` nahi chalta.
 - Owner ke kaam: Settings → Rates → Pakistan · PKR bharna; Settings → Payments mein methods daalna (online abhi khali).
