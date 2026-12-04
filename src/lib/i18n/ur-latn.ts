@@ -699,9 +699,9 @@ const urLatn: Dictionary = {
   },
   payments: {
     tabs: { submitted: "Check karne hain", received: "Mil gaye", rejected: "Nahi mile" },
-    modes: { list: "List view", check: "Check mode: ek waqt mein ek" },
+    modes: { list: "List", check: "Ek ek karke" },
     viewLabel: "View",
-    search: "Client, TID ya AC code dhoondein",
+    search: "Client ya TID dhoondein",
     loading: "Payments load ho rahi hain",
     allDone: "Sab check ho gaye",
     noMatch: "Koi payment nahi mili.",

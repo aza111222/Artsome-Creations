@@ -88,45 +88,51 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
   const toCheck = lists.submitted?.length ?? 0;
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      {/* Same tabs as Studio settings: text with an orange line under the open one. */}
-      <div className="flex flex-wrap items-end gap-x-7 gap-y-3 border-b border-line">
-        <div role="tablist" aria-label={p.title} className="flex gap-7">
-          {tabs.map((x) => (
-            <button
-              key={x}
-              type="button"
-              role="tab"
-              aria-selected={tab === x}
-              onClick={() => {
-                setTab(x);
-                setSelected(new Set());
-              }}
-              className="-mb-px min-h-11 border-b-2 border-transparent font-bold whitespace-nowrap text-muted aria-selected:border-btn aria-selected:text-accent"
-            >
-              {p.tabs[x]}
-              {x === "submitted" && toCheck ? <span className="ml-1.5 rounded-full bg-soft px-2 py-0.5 text-xs text-accent">{toCheck}</span> : null}
-            </button>
-          ))}
-        </div>
-        <div className="mb-1.5 ml-auto flex items-center gap-1">
-          {tab === "submitted" ? (
-            <div role="group" aria-label={p.viewLabel} className="mr-2 flex">
-              {(["list", "check"] as const).map((m) => {
-                const Icon = m === "list" ? List : SquareStack;
-                return (
-                  <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`btn-icon ${mode === m ? "text-accent" : "text-muted"}`} aria-label={p.modes[m]} title={p.modes[m]}>
-                    <Icon aria-hidden className="size-5" />
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-          <label className="relative w-56">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-            <span className="sr-only">{p.search}</span>
-            <input className="field !min-h-10 pl-9" placeholder={p.search} value={query} onChange={(e) => setQuery(e.target.value)} />
-          </label>
-        </div>
+      {/* Same toolbar as the Leads page: view toggle and search on top, tabs under it. */}
+      <div className="flex flex-wrap items-center gap-3">
+        {tab === "submitted" ? (
+          <div role="group" aria-label={p.viewLabel} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
+            {(["list", "check"] as const).map((m) => {
+              const Icon = m === "list" ? List : SquareStack;
+              const on = mode === m;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setMode(m)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap ${on ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+                >
+                  <Icon aria-hidden className="size-4" />
+                  {p.modes[m]}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        <label className="relative ml-auto min-w-0 flex-1 sm:max-w-64">
+          <span className="sr-only">{p.search}</span>
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+          <input className="field !min-h-10 !pl-9" type="search" value={query} placeholder={p.search} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+      </div>
+      <div role="tablist" aria-label={p.title} className="flex gap-7 overflow-x-auto border-b border-line">
+        {tabs.map((x) => (
+          <button
+            key={x}
+            type="button"
+            role="tab"
+            aria-selected={tab === x}
+            onClick={() => {
+              setTab(x);
+              setSelected(new Set());
+            }}
+            className="-mb-px min-h-11 border-b-2 border-transparent font-bold whitespace-nowrap text-muted aria-selected:border-btn aria-selected:text-accent"
+          >
+            {p.tabs[x]}
+            {x === "submitted" && toCheck ? <span className="ml-1.5 font-normal">{toCheck}</span> : null}
+          </button>
+        ))}
       </div>
 
       <div role="status" className="empty:hidden">
