@@ -1,0 +1,449 @@
+// Stand-in Supabase for screenshot checks in the cloud (no Docker). NOT the real rules:
+// it only answers enough of Auth, PostgREST and the quote functions for the pages to draw.
+// Start: node scripts/ui-check/fake-supabase.mjs   (port 54329)
+// Change the scene: POST /__scene/<name>  (see SCENES below)
+import { createServer } from "node:http";
+
+const PORT = Number(process.env.FAKE_PORT ?? 54329);
+const USER = "11111111-1111-4111-8111-111111111111";
+const CLIENT = "22222222-2222-4222-8222-222222222222";
+export const LEAD = "33333333-3333-4333-8333-333333333333";
+
+const RATES = { rigged_character: [4, 3], animated_emotes: [12, 10], stream_overlay: [40, 32], gif: [15, 12] };
+const UNITS = { rigged_character: "second", animated_emotes: "each", stream_overlay: "each", gif: "each" };
+const HOURS = { rigged_character: 2, animated_emotes: 6, stream_overlay: 10, gif: 4 };
+const NUMBERS = { rush_fee_pct: 30, quote_valid_days: 3, advance_pct: 50, max_discount_pct: 15, team_hours_per_day: 16 };
+const BUSY_UNTIL = "2027-01-06";
+
+const brief = (status, extra = {}) => ({
+  lead_id: LEAD,
+  project_name: "Wolf stream package",
+  overview: "A wolf mascot that waves and howls, and three emotes.",
+  services: ["rigged_character", "animated_emotes"],
+  length_seconds: 12,
+  scenes: 3,
+  characters: 1,
+  wanted_by: "2027-01-10",
+  links: [],
+  budget_usd: 70,
+  estimate_low: 84,
+  estimate_high: 135,
+  status,
+  change_note: null,
+  ...extra,
+});
+
+let quotes = [];
+let lines = [];
+let state = { brief: brief("confirmed") };
+let role = "salesperson";
+let order = null;
+let toCheck = [];
+let received = [];
+let needPm = [];
+const PROOF_PNG = (await import("node:fs")).readFileSync(new URL("./proof.png", import.meta.url));
+const ORDER = "66666666-6666-4666-8666-666666666666";
+const METHODS0 = () => [
+  { id: "m1", kind: "bank", provider: "Meezan Bank", account_title: "Artsome Creations", account_number: "PK36MEZN0000001123456702", currency: "PKR", auto_confirm: true, qr_path: null, enabled: true },
+  { id: "m2", kind: "bank", provider: "Allied Bank", account_title: "Artsome Creations", account_number: "PK12ABPA0010000123450091", currency: "PKR", auto_confirm: true, qr_path: null, enabled: true },
+  { id: "m3", kind: "wallet", provider: "JazzCash", account_title: "Azadar Hussain", account_number: "03001234567", currency: "PKR", auto_confirm: false, qr_path: "qr/jazz.png", enabled: true },
+  { id: "m4", kind: "wallet", provider: "Easypaisa", account_title: "Azadar Hussain", account_number: "03451234210", currency: "PKR", auto_confirm: false, qr_path: null, enabled: false },
+  { id: "m5", kind: "payoneer", provider: "Payoneer", account_title: "Artsome Creations", account_number: "pay@artsome.studio", currency: "USD", auto_confirm: false, qr_path: null, enabled: true },
+];
+let methods = METHODS0();
+let hours = { work_start_hour: 10, work_end_hour: 19, work_days: 63 };
+// Price list of the lead on screen. PKR rates: [default, minimum].
+let region = { currency: "USD", region_signals: { country: "US", network: "Comcast", tz: "America/New_York", lang: "en-US" }, region_check: false };
+const PKR_RATES = { rigged_character: [900, 700], animated_emotes: [1500, 1200], stream_overlay: [6000, 5000] };
+const PK_SIGNALS = { country: "PK", network: "PTCL", tz: "Asia/Karachi", lang: "en-PK" };
+
+const savedQuote = (status, extra = {}) => {
+  quotes = [
+    {
+      id: "44444444-4444-4444-8444-444444444444", lead_id: LEAD, version: 1, status, target_total: null, client_total: 84,
+      rush: false, deadline: "2027-01-11", free_revisions: 2, note_to_client: null, discount_reason: null,
+      decision_note: null, valid_until: "2026-12-06T12:00:00Z", ...extra,
+    },
+  ];
+  lines = [
+    { quote_id: quotes[0].id, sort: 1, service_key: "rigged_character", qty: 12, unit_price: 4, default_price: 4 },
+    { quote_id: quotes[0].id, sort: 2, service_key: "animated_emotes", qty: 3, unit_price: 12, default_price: 12 },
+  ];
+};
+
+const asking = { target_total: 70, client_total: 70, default_total: 84, final_total: 70, discount_amount: 14, discount_pct: 16.67, discount_reason: "client_budget", earliest_date: "2027-01-11", needs_owner: false };
+const makeOrder = (status, payment = null, currency = "USD") => {
+  quotes[0].status = "accepted";
+  const total = currency === "PKR" ? 21800 : quotes[0].client_total;
+  order = { id: ORDER, code: "AC-1042", currency, invoice_no: status === "started" ? "INV-2026-0042" : null, status, total, advance_pct: 50, advance_amount: Math.round(total * 50) / 100, started_at: status === "started" ? "2026-12-04T09:00:00Z" : null, pm_name: status === "started" ? "Usman" : null, payment };
+};
+const proof = (status, note = null, extra = {}) => ({ id: "77777777-7777-4777-8777-777777777777", status, note, proof_path: `${ORDER}/1764800000-proof.png`, tid: "48213977561", method: "JazzCash", auto: false, submitted_at: "2026-12-04T05:20:00Z", checked_at: null, ...extra });
+const SCENES = {
+  unconfirmed: () => ((state.brief = brief("sent")), (quotes = []), (lines = [])),
+  fresh: () => ((state.brief = brief("confirmed")), (quotes = []), (lines = [])),
+  draft: () => ((state.brief = brief("confirmed")), savedQuote("draft")),
+  ontime: () => ((state.brief = brief("confirmed", { wanted_by: "2027-01-20", budget_usd: 100 })), savedQuote("draft", { deadline: "2027-01-20" })),
+  waiting: () => ((state.brief = brief("confirmed")), savedQuote("needs_approval", { target_total: 70, client_total: 70, discount_reason: "client_budget" })),
+  approval: () => ((role = "sales_lead"), (state.brief = brief("confirmed")), savedQuote("needs_approval", asking)),
+  approval_early: () => ((role = "sales_lead"), (state.brief = brief("confirmed")), savedQuote("needs_approval", { ...asking, target_total: null, client_total: 84, default_total: 84, final_total: 84, discount_amount: 0, discount_pct: 0, discount_reason: null, deadline: "2027-01-05" })),
+  approval_owner: () => ((role = "sales_lead"), (state.brief = brief("confirmed")), savedQuote("needs_approval", { ...asking, target_total: 50, client_total: 50, final_total: 50, discount_amount: 34, discount_pct: 40.48, needs_owner: true })),
+  client_sent: () => ((role = "client"), (state.brief = brief("confirmed")), savedQuote("sent", { client_total: 78, final_total: 78, deadline: "2027-01-10", note_to_client: "Good news, we can make 10 January. Here is your quote." })),
+  client_plain: () => ((role = "client"), (state.brief = brief("confirmed")), savedQuote("sent", { rush: true, rush_amount: 25.2, final_total: 84, client_total: 109.2, deadline: "2027-01-05" })),
+  client_v2: () => {
+    role = "client";
+    state.brief = brief("confirmed");
+    savedQuote("sent", { id: "44444444-4444-4444-8444-444444444442", version: 2, client_total: 72, final_total: 72, deadline: "2027-01-10" });
+    quotes.push({ ...quotes[0], id: "44444444-4444-4444-8444-444444444441", version: 1, status: "superseded" });
+  },
+  owner: () => (role = "owner"),
+  owner_empty: () => ((role = "owner"), (bank = { account_title: "", bank_name: "", iban: "" })),
+  client_pay_pkr: () => (SCENES.client_sent(), makeOrder("awaiting_advance", null, "PKR")),
+  client_checking_auto: () => (SCENES.client_sent(), makeOrder("checking", proof("submitted", null, { method: "Meezan Bank", auto: true, proof_path: null }), "PKR")),
+  client_started_pkr: () => (SCENES.client_sent(), makeOrder("started", proof("received", null, { method: "Meezan Bank" }), "PKR")),
+  client_pay: () => (SCENES.client_sent(), makeOrder("awaiting_advance")),
+  client_checking: () => (SCENES.client_sent(), makeOrder("checking", proof("submitted"))),
+  client_rejected: () => (SCENES.client_sent(), makeOrder("advance_rejected", proof("rejected", "Only USD 30 arrived. Please send the rest."))),
+  client_started: () => (SCENES.client_sent(), makeOrder("started", proof("received"))),
+  pm_chat: () => (SCENES.client_started(), (role = "pm")),
+  lead_started: () => (SCENES.client_started(), (role = "sales_lead")),
+  lead_checking: () => (SCENES.client_checking(), (role = "sales_lead")),
+  sales_won: () => (SCENES.client_started(), (role = "salesperson")),
+  accountant: () => {
+    role = "accountant";
+    toCheck = [
+      { id: "77777777-7777-4777-8777-777777777777", order_id: ORDER, code: "AC-1042", amount: 10900, currency: "PKR", advance_pct: 50, tid: "48213977561", proof_path: `${ORDER}/1764800000-proof.png`, submitted_at: new Date(Date.now() - 40 * 60000).toISOString(), method: "JazzCash", method_number: "03001234567", client: "Maya Khan", project: "Wolf stream package" },
+      { id: "77777777-7777-4777-8777-777777777778", order_id: "66666666-6666-4666-8666-666666666667", code: "AC-1043", amount: 8400, currency: "PKR", advance_pct: 50, tid: "77201844", proof_path: null, submitted_at: new Date(Date.now() - 5 * 3600000).toISOString(), method: "Easypaisa", method_number: "03451234210", client: "Bilal Ahmed", project: "Fox logo GIF" },
+      { id: "77777777-7777-4777-8777-777777777779", order_id: "66666666-6666-4666-8666-666666666668", code: "AC-1044", amount: 60, currency: "USD", advance_pct: 50, tid: "PY-55120", proof_path: "66666666-6666-4666-8666-666666666668/1764810000-receipt.pdf", submitted_at: new Date(Date.now() - 2 * 3600000).toISOString(), method: "Payoneer", method_number: "pay@artsome.studio", client: "Kyle R.", project: "Dragon starting soon" },
+    ];
+  },
+  accountant_history: () => {
+    SCENES.accountant();
+    const day = 86400000;
+    const done = (n, id, code, client, amount, method, tid, ago, note) => ({ id, order_id: ORDER, code, amount, currency: "PKR", advance_pct: 50, tid, proof_path: null, submitted_at: new Date(Date.now() - ago * day - 3600000).toISOString(), checked_at: new Date(Date.now() - ago * day).toISOString(), note: note ?? null, method, method_number: "", client, project: "Project " + n });
+    received = [
+      done(1, "88888888-8888-4888-8888-888888888881", "AC-1038", "Sana Iqbal", 12500, "Meezan Bank", "RAAST-9921", 0.2),
+      done(2, "88888888-8888-4888-8888-888888888882", "AC-1035", "Omar Farooq", 6000, "JazzCash", "48100022", 3),
+      done(3, "88888888-8888-4888-8888-888888888883", "AC-1021", "Hina Raza", 20000, "Allied Bank", "RAAST-7710", 20),
+    ];
+  },
+  owner_pm: () => {
+    role = "owner";
+    needPm = [
+      { order_id: ORDER, lead_id: LEAD, code: "AC-1042", client: "Maya Khan", project: "Wolf stream package", deadline: "2027-01-10", started_at: "2026-12-04T09:00:00Z" },
+      { order_id: "66666666-6666-4666-8666-666666666667", lead_id: LEAD, code: "AC-1043", client: "Bilal Ahmed", project: "Fox logo GIF", deadline: "2026-12-20", started_at: "2026-12-04T10:00:00Z" },
+    ];
+  },
+  accountant_empty: () => (role = "accountant"),
+  // Two price lists
+  pkr_sales: () => ((role = "salesperson"), (region = { currency: "PKR", region_signals: PK_SIGNALS, region_check: false }), (state.brief = brief("confirmed", { budget_usd: 18000, estimate_low: 16800, estimate_high: 32400 }))),
+  pkr_check: () => ((role = "salesperson"), (region = { currency: "USD", region_signals: { country: "PK", network: "PTCL", tz: "Europe/London", lang: "en-GB" }, region_check: true }), (state.brief = brief("confirmed"))),
+  pkr_lead: () => (SCENES.pkr_check(), (role = "sales_lead")),
+  pkr_asked: () => (SCENES.pkr_check(), (role = "sales_lead"), Object.assign(region, { region_request: "PKR", region_request_note: "Pakistani client in Dubai, insists on local rates. Repeat client." })),
+  client_brief_pk: () => ((role = "client"), (region = { currency: "PKR", region_signals: PK_SIGNALS, region_check: false })),
+  accountant_pkr: () => (SCENES.accountant(), (toCheck = toCheck.map((x) => ({ ...x, from_abroad: x.code === "AC-1043", net_country: x.code === "AC-1042" ? "AE" : "PK" })))),
+  sent: () => ((state.brief = brief("confirmed")), savedQuote("sent")),
+  rejected: () => ((state.brief = brief("confirmed")), savedQuote("rejected", { decision_note: "Too much off. Try fewer emotes instead." })),
+};
+
+const r2 = (n) => Math.round(n * 100) / 100;
+function addWorkDays(from, days) {
+  const d = new Date(`${from}T00:00:00Z`);
+  let left = Math.max(days, 0);
+  while (left > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const w = d.getUTCDay();
+    if (w !== 0 && w !== 6) left--;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
+/** Same steps as app_private.price_quote. */
+function priceQuote(pLines, target, rush, deadline) {
+  if (!Array.isArray(pLines) || pLines.length < 1 || pLines.length > 20) throw new Error("invalid_lines");
+  let def = 0, tot = 0, hours = 0;
+  const out = pLines.map((l, i) => {
+    const [d, min] = (region.currency === "PKR" ? PKR_RATES : RATES)[l.service] ?? (() => { throw new Error("service_not_found"); })();
+    const price = l.price ?? d;
+    if (!(l.qty > 0) || price < 0) throw new Error("invalid_lines");
+    def += r2(l.qty * d);
+    tot += r2(l.qty * price);
+    hours += l.qty * HOURS[l.service];
+    return { sort: i + 1, service: l.service, qty: l.qty, price, default: d, min };
+  });
+  if (target != null && target <= 0) throw new Error("invalid_total");
+  const final = target ?? tot;
+  const factor = tot > 0 ? final / tot : 1;
+  const below = [...new Set(out.filter((l) => r2(l.price * factor) < l.min).map((l) => l.service))];
+  const discount = Math.max(r2(def - final), 0);
+  const pct = def > 0 ? r2((discount * 100) / def) : 0;
+  const rushPct = rush ? NUMBERS.rush_fee_pct : 0;
+  const rushAmount = r2((final * rushPct) / 100);
+  const today = new Date().toISOString().slice(0, 10);
+  const earliest = addWorkDays(BUSY_UNTIL > today ? BUSY_UNTIL : today, Math.ceil(hours / NUMBERS.team_hours_per_day));
+  return {
+    lines: out.map((l) => ({ sort: l.sort, service: l.service, qty: l.qty, price: l.price, default: l.default, final: r2(l.price * factor) })),
+    default_total: r2(def), lines_total: r2(tot), final_total: final, discount, discount_pct: pct,
+    max_discount_pct: NUMBERS.max_discount_pct, over_max: pct > NUMBERS.max_discount_pct, below_min: below,
+    rush_pct: rushPct, rush_amount: rushAmount, client_total: r2(final + rushAmount), work_hours: hours,
+    earliest, early: Boolean(deadline && deadline < earliest && !rush),
+  };
+}
+
+const tables = () => ({
+  profiles: [{ id: USER, display_name: "Sara", status: "active" }],
+  user_roles: [{ user_id: USER, role_key: role }],
+  session_roles: [{ user_id: USER, role_key: role }],
+  leads: (role === "pm" ? (x) => x.slice(0, 1) : (x) => x)([
+    {
+      id: LEAD, client_id: CLIENT, contact_name: "Maya Khan", contact_email: "maya@example.com", contact_phone: null, source: "chat", stage: order?.status === "started" ? "won" : "interested",
+      assigned_to: USER, stage_changed_at: "2026-12-03T09:00:00Z", lost_reason: null, next_step: null, next_step_at: null, respond_by: null,
+      created_at: "2026-12-02T10:00:00Z", ...region, lead_briefs: { ...state.brief, project_name: "Wolf stream package" },
+      quotes: quotes.map((q) => ({ status: q.status })),
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555555", client_id: null, contact_name: "Bilal Ahmed", contact_email: "bilal@example.com", contact_phone: null,
+      source: "brief", stage: "new", assigned_to: USER, stage_changed_at: "2026-12-03T08:00:00Z", lost_reason: null, next_step: null, next_step_at: null,
+      respond_by: "2026-12-04T20:00:00Z", created_at: "2026-12-03T08:00:00Z",
+      lead_briefs: { project_name: "Fox logo GIF", services: ["gif"], length_seconds: 5, wanted_by: null, budget_usd: 60, estimate_low: 50, estimate_high: 90 },
+      quotes: [],
+    },
+  ]),
+  lead_messages: ((all) => (role === "pm" ? all.filter((m) => m.id >= 10) : role === "salesperson" && order?.status === "started" ? [] : all))([
+    { id: 1, lead_id: LEAD, sender_id: CLIENT, kind: "text", body: "Hi! I need a wolf mascot for my stream, with emotes and an overlay.", created_at: "2026-12-02T10:00:00Z" },
+    { id: 2, lead_id: LEAD, sender_id: USER, kind: "text", body: "Lovely idea. I put a brief together for you to check.", created_at: "2026-12-02T10:05:00Z" },
+    { id: 3, lead_id: LEAD, sender_id: USER, kind: "brief_sent", body: "Wolf stream package", created_at: "2026-12-02T10:06:00Z" },
+    ...(state.brief.status === "confirmed" ? [{ id: 4, lead_id: LEAD, sender_id: CLIENT, kind: "brief_confirmed", body: "", created_at: "2026-12-03T09:00:00Z" }] : []),
+    ...(quotes.some((q) => ["sent", "superseded", "accepted"].includes(q.status)) ? [{ id: 5, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 1", created_at: "2026-12-03T11:00:00Z" }] : []),
+    ...(order ? [{ id: 7, lead_id: LEAD, sender_id: CLIENT, kind: "quote_accepted", body: "Quote 1", created_at: "2026-12-04T05:00:00Z" }] : []),
+    ...(order?.payment ? [{ id: 8, lead_id: LEAD, sender_id: CLIENT, kind: "advance_sent", body: "AC-1042", created_at: "2026-12-04T05:20:00Z" }] : []),
+    ...(order?.status === "advance_rejected" ? [{ id: 9, lead_id: LEAD, sender_id: USER, kind: "advance_rejected", body: order.payment.note, created_at: "2026-12-04T06:00:00Z" }] : []),
+    ...(order?.status === "started"
+      ? [
+          { id: 9, lead_id: LEAD, sender_id: USER, kind: "advance_received", body: "AC-1042", created_at: "2026-12-04T09:00:00Z" },
+          { id: 10, lead_id: LEAD, sender_id: USER, kind: "project_started", body: "AC-1042", created_at: "2026-12-04T09:00:00Z" },
+          { id: 11, lead_id: LEAD, sender_id: USER, kind: "pm_joined", body: "Usman", created_at: "2026-12-04T09:00:00Z" },
+          { id: 12, lead_id: LEAD, sender_id: role === "pm" ? USER : "88888888-8888-4888-8888-888888888888", kind: "text", body: "Hi Maya, I am Usman, your project manager. First sketches by Monday.", created_at: "2026-12-04T09:05:00Z" },
+        ]
+      : []),
+    ...(quotes.some((q) => q.version === 2 && q.status === "sent") ? [{ id: 6, lead_id: LEAD, sender_id: USER, kind: "quote_sent", body: "Quote 2", created_at: "2026-12-03T12:00:00Z" }] : []),
+  ]),
+  lead_briefs: [state.brief],
+  lead_brief_items: [],
+  quotes,
+  quote_lines: lines,
+  service_types: Object.keys(UNITS).map((key, i) => ({ key, unit: UNITS[key], sort: i, is_active: true })),
+  studio_numbers: [...Object.entries(NUMBERS), ...Object.entries(hours)].map(([key, value]) => ({ key, value })),
+  service_rates: Object.keys(UNITS).map((k, i) => ({ service_key: k, price_low: 4, price_high: 8, price_low_pkr: k === "gif" ? null : 900 + i * 300, price_high_pkr: k === "gif" ? null : 1800 + i * 600 })),
+  service_rate_floors: Object.keys(UNITS).map((k, i) => ({ service_key: k, price_min: 3, price_min_pkr: k === "gif" ? null : 700 + i * 200 })),
+  studio_settings: [{ key: "sales_lead_sees_min", enabled: true }, { key: "admin_sees_min", enabled: false }],
+  payment_methods: methods,
+  orders: order ? [{ id: order.id, lead_id: LEAD }] : [],
+  studio_numbers_hours: [],
+});
+
+function select(table, params) {
+  let rows = [...(tables()[table] ?? [])];
+  for (const [k, v] of params) {
+    if (["select", "order", "limit", "offset"].includes(k)) continue;
+    const [op, ...rest] = v.split(".");
+    const val = rest.join(".");
+    if (op === "eq") rows = rows.filter((r) => String(r[k]) === val);
+    if (op === "neq") rows = rows.filter((r) => String(r[k]) !== val);
+    if (op === "in") rows = rows.filter((r) => val.replace(/^\(|\)$/g, "").split(",").map((x) => x.replace(/"/g, "")).includes(String(r[k])));
+  }
+  const order = params.get("order");
+  if (order) {
+    const [col, dir] = order.split(".");
+    rows.sort((a, b) => (a[col] > b[col] ? 1 : -1) * (dir === "desc" ? -1 : 1));
+  }
+  if (params.get("limit")) rows = rows.slice(0, Number(params.get("limit")));
+  return rows;
+}
+
+function rpc(name, a) {
+  if (name === "brief_setup") return { currency: region.currency, missing: region.currency === "PKR" ? ["gif"] : [] };
+  if (name === "estimate_brief") {
+    const table = a.p_currency === "PKR" ? { rigged_character: [900, 1800], animated_emotes: [1500, 3000], stream_overlay: [6000, 12000] } : { rigged_character: [4, 7], animated_emotes: [12, 25], stream_overlay: [40, 90], gif: [15, 30] };
+    let lo = 0, hi = 0;
+    for (const sv of a.p_services ?? []) {
+      const [l, h] = table[sv] ?? [0, 0];
+      const n = UNITS[sv] === "second" ? Math.max(a.p_length ?? 5, 1) * Math.max(a.p_characters ?? 1, 1) : Math.max(a.p_scenes ?? 1, 1);
+      lo += l * n; hi += h * n;
+    }
+    return [{ low: lo, high: hi }];
+  }
+  if (name === "set_lead_currency") return (region = { ...region, currency: a.p_currency, region_request: null }), null;
+  if (name === "request_lead_currency") return Object.assign(region, { region_request: a.p_currency, region_request_note: a.p_note }), null;
+  if (name === "decide_region_request") return Object.assign(region, a.p_approve ? { currency: region.region_request, region_request: null } : { region_request: null, region_decision_note: a.p_note }), null;
+  if (name === "mark_paid_abroad") return null;
+  if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
+  if (name === "save_quote") {
+    const calc = priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
+    if (calc.discount > 0 && !a.p_reason) throw new Error("discount_reason_needed");
+    let q = quotes.find((x) => ["draft", "needs_approval", "rejected"].includes(x.status));
+    if (q?.status === "needs_approval") throw new Error("quote_locked");
+    if (!q) {
+      const version = quotes.reduce((m, x) => Math.max(m, x.version), 0) + 1;
+      q = { id: `44444444-4444-4444-8444-44444444444${version}`, lead_id: LEAD, version, valid_until: null, decision_note: null };
+      quotes.unshift(q);
+    }
+    Object.assign(q, {
+      status: "draft", currency: region.currency, target_total: a.p_target, client_total: calc.client_total, rush: a.p_rush, deadline: a.p_deadline,
+      free_revisions: a.p_free_revisions, note_to_client: a.p_note, discount_reason: calc.discount > 0 ? a.p_reason : null,
+    });
+    lines = lines.filter((l) => l.quote_id !== q.id).concat(
+      calc.lines.map((l) => ({ quote_id: q.id, sort: l.sort, service_key: l.service, qty: l.qty, unit_price: l.price, default_price: l.default })),
+    );
+    return q.id;
+  }
+  if (name === "submit_quote") {
+    const q = quotes.find((x) => x.id === a.p_quote);
+    const ls = lines.filter((l) => l.quote_id === q.id).map((l) => ({ service: l.service_key, qty: l.qty, price: l.unit_price }));
+    const calc = priceQuote(ls, q.target_total, q.rush, q.deadline);
+    if (calc.below_min.length) throw new Error("below_minimum");
+    if (calc.discount > 0 || calc.early) return (q.status = "needs_approval");
+    quotes.filter((x) => x.status === "sent").forEach((x) => (x.status = "superseded"));
+    q.status = "sent";
+    q.valid_until = "2026-12-06T12:00:00Z";
+    return "sent";
+  }
+  if (name === "save_payment_method") {
+    const row = { id: a.p_id ?? `m${Date.now()}`, kind: a.p_kind, provider: a.p_provider, account_title: a.p_title, account_number: a.p_kind === "bank" ? a.p_number.replace(/\s/g, "").toUpperCase() : a.p_number, currency: a.p_currency, auto_confirm: a.p_auto, qr_path: a.p_qr, enabled: a.p_enabled };
+    methods = a.p_id ? methods.map((m) => (m.id === a.p_id ? row : m)) : [...methods, row];
+    return row.id;
+  }
+  if (name === "delete_payment_method") return (methods = methods.filter((m) => m.id !== a.p_id)), null;
+  if (name === "save_work_hours") return (hours = { work_start_hour: a.p_start, work_end_hour: a.p_end, work_days: a.p_days }), null;
+  if (name === "attach_proof") return (order.payment.proof_path = a.p_path), null;
+  if (name === "payments_list") return a.p_status === "submitted" ? toCheck : a.p_status === "received" ? received : [];
+  if (name === "projects_needing_pm") return { projects: needPm, pms: [{ id: "88888888-8888-4888-8888-888888888881", name: "Areeba" }, { id: "88888888-8888-4888-8888-888888888882", name: "Usman" }] };
+  if (name === "assign_pm") {
+    needPm = needPm.filter((x) => x.order_id !== a.p_order);
+    return null;
+  }
+  if (name === "project_scope")
+    return {
+      order_id: ORDER, code: "AC-1042", started_at: "2026-12-04T09:00:00Z", pm_name: "Usman", project_name: "Wolf stream package",
+      overview: "Work: stream package\nA wolf mascot that waves and howls, 3 emotes (hype, love, sleepy) and a purple overlay.\nNOTE: clean and HD.",
+      links: ["https://example.com/wolf-reference.png", "https://example.com/font-style"], output_formats: ["MP4", "GIF", "PNG"],
+      items: [{ service: "Rigged character animation", unit: "second", qty: 12 }, { service: "Animated emotes", unit: "each", qty: 3 }],
+      deadline: "2027-01-10", free_revisions: 2,
+    };
+  if (name === "decide_advance") {
+    if (!a.p_received && !a.p_note) throw new Error("note_needed");
+    const hit = toCheck.find((x) => x.id === a.p_payment);
+    toCheck = toCheck.filter((x) => x.id !== a.p_payment);
+    if (hit && a.p_received) received = [{ ...hit, checked_at: new Date().toISOString() }, ...received];
+    return null;
+  }
+  if (name === "accept_quote") {
+    makeOrder("awaiting_advance");
+    return ORDER;
+  }
+  if (name === "order_status") {
+    if (!order) return null;
+    const cur = order.currency;
+    const lines = [{ service: "Rigged character animation", unit: "second", qty: 12, amount: cur === "PKR" ? 13200 : 48 }, { service: "Animated emotes", unit: "each", qty: 3, amount: cur === "PKR" ? 9900 : 36 }];
+    return {
+      ...order,
+      methods: order.status === "started" ? null : methods.filter((m) => m.enabled && m.currency === cur).sort((x, y) => y.auto_confirm - x.auto_confirm).map((m) => ({ id: m.id, kind: m.kind, provider: m.provider, title: m.account_title, number: m.account_number, auto: m.auto_confirm, qr_path: m.qr_path })),
+      hours: { start: hours.work_start_hour, end: hours.work_end_hour, days: hours.work_days, avg_minutes: 110 },
+      invoice: order.status === "started" ? { no: "INV-2026-0042", date: "2026-12-04T09:00:00Z", lines, discount: cur === "PKR" ? 1300 : 6, rush: 0, paid: [{ amount: order.advance_amount, date: "2026-12-04T09:00:00Z", method: order.payment?.method ?? "Meezan Bank", tid: order.payment?.tid ?? "48213977561" }], balance: order.total - order.advance_amount } : null,
+    };
+  }
+  if (name === "submit_advance") {
+    const m = methods.find((x) => x.id === a.p_method);
+    order.status = "checking";
+    order.payment = { ...proof("submitted"), proof_path: a.p_path, tid: a.p_tid, method: m.provider, auto: m.auto_confirm, submitted_at: new Date().toISOString() };
+    return order.payment.id;
+  }
+  if (name === "client_quote") {
+    const q = quotes.find((x) => x.status === "sent" || x.status === "accepted");
+    if (!q) return null;
+    const LABELS = { rigged_character: "Rigged character animation", animated_emotes: "Animated emotes" };
+    const ls = lines.filter((l) => l.quote_id === q.id);
+    const regular = ls.reduce((s, l) => s + l.qty * Math.max(l.unit_price, l.default_price), 0);
+    return {
+      id: q.id, version: q.version,
+      lines: ls.map((l) => ({ service: LABELS[l.service_key] ?? l.service_key, unit: UNITS[l.service_key], qty: l.qty, amount: l.qty * Math.max(l.unit_price, l.default_price) })),
+      regular_total: regular, discount: Math.max(regular - (q.final_total ?? q.client_total), 0), rush_amount: q.rush_amount ?? 0,
+      status: q.status, total: q.client_total, deadline: q.deadline, free_revisions: q.free_revisions, note: q.note_to_client, valid_until: q.valid_until, advance_pct: 50,
+    };
+  }
+  if (name === "decide_quote") {
+    const q = quotes.find((x) => x.id === a.p_quote);
+    const changed = (a.p_total != null && a.p_total !== q.target_total) || (a.p_deadline != null && a.p_deadline !== q.deadline);
+    if ((!a.p_approve || changed) && !a.p_note) throw new Error("note_needed");
+    if (!a.p_approve) Object.assign(q, { status: "rejected", decision_note: a.p_note });
+    else Object.assign(q, { status: "sent", valid_until: "2026-12-06T12:00:00Z", decision_note: a.p_note, ...(a.p_total != null ? { client_total: a.p_total, target_total: a.p_total } : {}) });
+    return null;
+  }
+  if (name === "withdraw_quote") {
+    const q = quotes.find((x) => x.id === a.p_quote);
+    q.status = "draft";
+    return null;
+  }
+  return null;
+}
+
+const jwt = (() => {
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  return `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER, role: "authenticated", exp: 4102444800, aud: "authenticated" })}.sig`;
+})();
+export const SESSION = {
+  access_token: jwt, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: 4102444800,
+  user: { id: USER, aud: "authenticated", role: "authenticated", email: "sara@example.com" },
+};
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  const cors = {
+    "access-control-allow-origin": req.headers.origin ?? "*",
+    "access-control-allow-headers": "*",
+    "access-control-allow-methods": "*",
+    "access-control-allow-credentials": "true",
+  };
+  if (req.method === "OPTIONS") return res.writeHead(204, cors).end();
+  const body = await new Promise((ok) => {
+    let s = "";
+    req.on("data", (c) => (s += c));
+    req.on("end", () => ok(s));
+  });
+  const send = (code, data) => res.writeHead(code, { ...cors, "content-type": "application/json" }).end(JSON.stringify(data));
+  try {
+    if (url.pathname.startsWith("/__scene/")) {
+      role = "salesperson";
+      order = null;
+      toCheck = [];
+      received = [];
+      methods = METHODS0();
+      needPm = [];
+      SCENES[url.pathname.slice(9)]();
+      return send(200, { ok: true });
+    }
+    if (url.pathname.startsWith("/storage/v1/object/sign/")) {
+      return send(200, { signedURL: `/object/public-file/proof.png?token=x` });
+    }
+    if (url.pathname.startsWith("/storage/v1/object/public-file/")) {
+      return res.writeHead(200, { ...cors, "content-type": "image/png" }).end(PROOF_PNG);
+    }
+    if (url.pathname.startsWith("/storage/v1/object/")) {
+      return send(200, { Key: url.pathname.slice(19), Id: "x" });
+    }
+    if (url.pathname === "/auth/v1/user") return send(200, SESSION.user);
+    if (url.pathname.startsWith("/auth/v1/")) return send(200, {});
+    if (url.pathname.startsWith("/rest/v1/rpc/")) {
+      return send(200, rpc(url.pathname.slice(13), body ? JSON.parse(body) : {}));
+    }
+    if (url.pathname.startsWith("/rest/v1/")) {
+      const rows = select(url.pathname.slice(9), url.searchParams);
+      if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) {
+        return rows.length === 1 ? send(200, rows[0]) : send(406, { code: "PGRST116", message: "no rows", details: "", hint: null });
+      }
+      return send(200, rows);
+    }
+    send(404, {});
+  } catch (e) {
+    send(400, { code: "22023", message: e.message, details: null, hint: null });
+  }
+}).listen(PORT, () => console.log(`fake supabase on ${PORT}`));

@@ -82,6 +82,7 @@ describe("database arguments", () => {
       p_links: ["https://a.example"],
       p_budget_usd: 150,
       p_phone: null,
+      p_signals: null,
     });
   });
 

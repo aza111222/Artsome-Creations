@@ -1,8 +1,13 @@
 "use client";
 
 import { Check, PanelRightClose, Pencil, TriangleAlert, X } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { ChatErrorKey } from "@/components/chat/lead-chat";
+import { ClientOrder } from "@/components/chat/client-order";
+import { ClientQuote, type ClientQuoteData } from "@/components/chat/client-quote";
+import type { Currency, OrderData } from "@/lib/order";
+import type { LeadRegion } from "@/components/chat/region-box";
+import { QuotePanel } from "@/components/chat/quote-panel";
 import { SERVICE_KEYS, formatEstimate, type ServiceKey } from "@/lib/brief";
 import { briefArgs, briefComplete, formFrom, type BriefForm, type BriefItem, type ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
@@ -13,6 +18,8 @@ type Act = (call: () => PromiseLike<{ error: { code?: string; message?: string }
 type Props = {
   leadId: string;
   side: "staff" | "client";
+  /** Which price list the lead is on (null while loading). */
+  region?: LeadRegion | null;
   brief: ChatBrief | null;
   items: BriefItem[];
   editable: boolean;
@@ -20,17 +27,37 @@ type Props = {
   act: Act;
   onChanged: () => Promise<void>;
   error: ChatErrorKey | null;
+  /** The lead is not won or lost. */
+  leadOpen: boolean;
+  /** Client only: their latest sent quote, and a counter that opens the Quote tab when it changes. */
+  sent?: ClientQuoteData | null;
+  order?: OrderData | null;
+  onOrderChange?: () => Promise<void>;
+  focusQuote?: number;
   className?: string;
 };
 
 /** Staff build and send the brief here. The client reads it and confirms or asks for changes. */
-export function BriefPanel({ leadId, side, brief, items, editable, onClose, act, onChanged, error, className = "" }: Props) {
+export function BriefPanel({ leadId, side, region = null, brief, items, editable, onClose, act, onChanged, error, leadOpen, sent = null, order = null, onOrderChange, focusQuote = 0, className = "" }: Props) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<"save" | "send" | "confirm" | "changes" | null>(null);
   const [askChanges, setAskChanges] = useState(false);
   const [note, setNote] = useState("");
+  // Staff get a Quote tab; it opens first once the client has confirmed the brief.
+  const [tab, setTab] = useState<"brief" | "quote">(brief?.status === "confirmed" ? "quote" : "brief");
+  useEffect(() => {
+    // The chat's "View details" asks for the Quote tab.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (focusQuote > 0) setTab("quote");
+  }, [focusQuote]);
+  // The client gets a Quote tab once a quote has been sent to them.
+  const tabs = side === "staff" || sent !== null;
+  const quote = side === "staff" && tab === "quote";
+  const clientQuote = side === "client" && sent !== null && tab === "quote" ? sent : null;
+  const clientOrder = clientQuote && order ? order : null;
+  const [pill, setPill] = useState<string | null>(null);
 
   async function run(kind: NonNullable<typeof busy>, call: Parameters<Act>[0], after?: () => void) {
     if (busy) return;
@@ -47,8 +74,26 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
   return (
     <aside aria-label={p.title} className={`enter w-full flex-none flex-col ${className} gap-5 overflow-y-auto border-line bg-card p-5 lg:w-[360px] lg:border-l`}>
       <div className="flex items-center gap-2">
-        <h2 className="mr-auto text-xl">{side === "client" ? p.clientTitle : p.title}</h2>
-        {editable && !editing ? (
+        {tabs ? (
+          <div role="tablist" aria-label={p.title} className="mr-auto flex items-baseline gap-4">
+            {(["brief", "quote"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                className={`font-display text-xl font-semibold transition-colors duration-200 ${tab === key ? "" : "text-muted hover:text-text"}`}
+                onClick={() => setTab(key)}
+              >
+                {key === "brief" ? t.quote.briefTab : side === "client" && order ? t.order.tab : t.quote.tab}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <h2 className="mr-auto text-xl">{p.clientTitle}</h2>
+        )}
+        {quote && pill ? <span className="rounded-full bg-soft px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-accent">{pill}</span> : null}
+        {editable && !editing && !quote && !clientQuote ? (
           <button type="button" className="btn-ghost !min-h-10 !border-0 text-accent" onClick={() => setEditing(true)}>
             <Pencil aria-hidden className="size-4" />
             {p.edit}
@@ -59,121 +104,143 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
         </button>
       </div>
 
-      {side === "client" ? <p className="-mt-3 text-sm text-muted">{p.clientIntro}</p> : null}
+      {side === "client" && !clientQuote ? <p className="-mt-3 text-sm text-muted">{p.clientIntro}</p> : null}
 
-      {editing ? (
-        <EditForm
-          brief={brief}
-          busy={busy === "save"}
-          onCancel={() => setEditing(false)}
-          onSave={(form) => {
-            const args = briefArgs(leadId, form);
-            if (!args) return false;
-            void run("save", () => createClient().rpc("save_brief", args), () => setEditing(false));
-            return true;
-          }}
-        />
+      {quote ? (
+        <QuotePanel leadId={leadId} brief={brief} leadOpen={leadOpen} onPill={setPill} />
+      ) : clientOrder ? (
+        <div className="flex flex-col gap-5">
+          <ClientOrder order={clientOrder} reload={onOrderChange ?? (async () => {})} />
+          <details className="group rounded-xl border border-line px-4 py-3">
+            <summary className="cursor-pointer text-sm font-semibold">{t.quote.client.title}</summary>
+            <div className="pt-4">
+              <ClientQuote quote={clientQuote!} />
+            </div>
+          </details>
+        </div>
+      ) : clientQuote ? (
+        <ClientQuote quote={clientQuote} onAccepted={onOrderChange} />
       ) : (
-        <Summary brief={brief} side={side} />
-      )}
+        <>
 
-      {side === "staff" ? (
-        <Section title={p.fromChat}>
-          {items.length === 0 ? <span className="text-sm text-muted">{p.fromChatEmpty}</span> : null}
-          <ul className="flex flex-col gap-2">
-            {items.map((item) => (
-              <li key={item.id} className="flex items-start gap-2 rounded-xl bg-soft px-3 py-2">
-                <span className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap">{item.body}</span>
-                {editable ? (
-                  <button
-                    type="button"
-                    className="-my-1 -mr-2 flex size-8 flex-none items-center justify-center text-muted hover:text-accent"
-                    aria-label={p.remove}
-                    title={p.remove}
-                    onClick={() => void run("save", () => createClient().rpc("remove_brief_item", { p_item: item.id }))}
-                  >
-                    <X aria-hidden className="size-4" />
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-
-      <div className="mt-auto flex flex-col gap-2 pt-2">
-        {error ? (
-          <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
-            <TriangleAlert aria-hidden className="size-4 flex-none" />
-            {t.chat.errors[error]}
-          </p>
-        ) : null}
-
-        {side === "staff" ? (
-          status === "sent" ? (
-            <Note>{p.sentNote}</Note>
-          ) : status === "confirmed" ? (
-            <Note tick>{p.confirmedNote}</Note>
+          {editing ? (
+            <EditForm
+              currency={region?.currency ?? "USD"}
+              brief={brief}
+              busy={busy === "save"}
+              onCancel={() => setEditing(false)}
+              onSave={(form) => {
+                const args = briefArgs(leadId, form);
+                if (!args) return false;
+                void run("save", () => createClient().rpc("save_brief", args), () => setEditing(false));
+                return true;
+              }}
+            />
           ) : (
             <>
-              {status === "changes_requested" && brief?.change_note ? (
-                <div className="rounded-xl bg-soft p-3 text-sm">
-                  {p.changesNote}
-                  <span className="mt-0.5 block font-semibold">{brief.change_note}</span>
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className="btn disabled:opacity-60"
-                disabled={!editable || editing || busy !== null || !briefComplete(brief)}
-                onClick={() => void run("send", () => createClient().rpc("send_brief_to_client", { p_lead: leadId }))}
-              >
-                {p.sendToClient}
-              </button>
-              <span className="text-center text-sm text-muted">{briefComplete(brief) ? p.draftNote : p.missing}</span>
+              <Summary brief={brief} side={side} currency={region?.currency ?? "USD"} />
             </>
-          )
-        ) : status === "confirmed" ? (
-          <Note tick>{p.confirmedClient}</Note>
-        ) : askChanges ? (
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault();
-              void run("changes", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: false, p_note: note.trim() }), () => {
-                setAskChanges(false);
-                setNote("");
-              });
-            }}
-          >
-            <label className="flex flex-col gap-1.5 font-semibold">
-              {p.changesLabel}
-              <textarea className="field min-h-24 py-2.5 font-normal" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} autoFocus />
-            </label>
-            <div className="flex gap-2">
-              <button type="submit" className="btn btn-compact disabled:opacity-60" disabled={busy !== null || !note.trim()}>{p.sendChanges}</button>
-              <button type="button" className="btn-ghost" onClick={() => setAskChanges(false)}>{p.cancel}</button>
-            </div>
-          </form>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="btn disabled:opacity-60"
-              disabled={busy !== null}
-              onClick={() => void run("confirm", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: true, p_note: null }))}
-            >
-              {p.confirm}
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => setAskChanges(true)}>{p.askChanges}</button>
-          </>
-        )}
-      </div>
+          )}
+
+          {side === "staff" ? (
+            <Section title={p.fromChat}>
+              {items.length === 0 ? <span className="text-sm text-muted">{p.fromChatEmpty}</span> : null}
+              <ul className="flex flex-col gap-2">
+                {items.map((item) => (
+                  <li key={item.id} className="flex items-start gap-2 rounded-xl bg-soft px-3 py-2">
+                    <span className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap">{item.body}</span>
+                    {editable ? (
+                      <button
+                        type="button"
+                        className="-my-1 -mr-2 flex size-8 flex-none items-center justify-center text-muted hover:text-accent"
+                        aria-label={p.remove}
+                        title={p.remove}
+                        onClick={() => void run("save", () => createClient().rpc("remove_brief_item", { p_item: item.id }))}
+                      >
+                        <X aria-hidden className="size-4" />
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+
+          <div className="mt-auto flex flex-col gap-2 pt-2">
+            {error ? (
+              <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+                <TriangleAlert aria-hidden className="size-4 flex-none" />
+                {t.chat.errors[error]}
+              </p>
+            ) : null}
+
+            {side === "staff" ? (
+              status === "sent" ? (
+                <Note>{p.sentNote}</Note>
+              ) : status === "confirmed" ? (
+                <Note tick>{p.confirmedNote}</Note>
+              ) : (
+                <>
+                  {status === "changes_requested" && brief?.change_note ? (
+                    <div className="rounded-xl bg-soft p-3 text-sm">
+                      {p.changesNote}
+                      <span className="mt-0.5 block font-semibold">{brief.change_note}</span>
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn disabled:opacity-60"
+                    disabled={!editable || editing || busy !== null || !briefComplete(brief)}
+                    onClick={() => void run("send", () => createClient().rpc("send_brief_to_client", { p_lead: leadId }))}
+                  >
+                    {p.sendToClient}
+                  </button>
+                  <span className="text-center text-sm text-muted">{briefComplete(brief) ? p.draftNote : p.missing}</span>
+                </>
+              )
+            ) : status === "confirmed" ? (
+              <Note tick>{p.confirmedClient}</Note>
+            ) : askChanges ? (
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={(event: FormEvent) => {
+                  event.preventDefault();
+                  void run("changes", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: false, p_note: note.trim() }), () => {
+                    setAskChanges(false);
+                    setNote("");
+                  });
+                }}
+              >
+                <label className="flex flex-col gap-1.5 font-semibold">
+                  {p.changesLabel}
+                  <textarea className="field min-h-24 py-2.5 font-normal" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} autoFocus />
+                </label>
+                <div className="flex gap-2">
+                  <button type="submit" className="btn btn-compact disabled:opacity-60" disabled={busy !== null || !note.trim()}>{p.sendChanges}</button>
+                  <button type="button" className="btn-ghost" onClick={() => setAskChanges(false)}>{p.cancel}</button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn disabled:opacity-60"
+                  disabled={busy !== null}
+                  onClick={() => void run("confirm", () => createClient().rpc("respond_to_brief", { p_lead: leadId, p_confirm: true, p_note: null }))}
+                >
+                  {p.confirm}
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => setAskChanges(true)}>{p.askChanges}</button>
+              </>
+            )}
+          </div>
+        </>
+      )}
     </aside>
   );
 }
 
-function Summary({ brief, side }: { brief: ChatBrief | null; side: "staff" | "client" }) {
+function Summary({ brief, side, currency }: { brief: ChatBrief | null; side: "staff" | "client"; currency: Currency }) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const dash = <span className="text-muted">{p.empty}</span>;
@@ -184,7 +251,7 @@ function Summary({ brief, side }: { brief: ChatBrief | null; side: "staff" | "cl
     brief?.characters ? `${p.characters}: ${brief.characters}` : null,
     brief?.wanted_by ? `${p.wantedBy}: ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(brief.wanted_by))}` : null,
   ].filter(Boolean).join(" · ");
-  const estimate = brief?.estimate_low != null && brief.estimate_high != null ? formatEstimate(Number(brief.estimate_low), Number(brief.estimate_high)) : null;
+  const estimate = brief?.estimate_low != null && brief.estimate_high != null ? formatEstimate(Number(brief.estimate_low), Number(brief.estimate_high), currency) : null;
   const below = side === "staff" && brief?.budget_usd != null && brief.estimate_low != null && Number(brief.budget_usd) < Number(brief.estimate_low);
 
   return (
@@ -204,8 +271,8 @@ function Summary({ brief, side }: { brief: ChatBrief | null; side: "staff" | "cl
           </ul>
         </Section>
       ) : null}
-      <Section title={p.budget}>
-        <span>{brief?.budget_usd != null ? p.clientBudget.replace("{n}", Number(brief.budget_usd).toLocaleString("en-US")) : <span className="text-muted">{p.noBudget}</span>}</span>
+      <Section title={p.budget.replace("{cur}", currency)}>
+        <span>{brief?.budget_usd != null ? p.clientBudget.replace("{cur}", currency === "PKR" ? "Rs" : "USD").replace("{n}", Number(brief.budget_usd).toLocaleString("en-US")) : <span className="text-muted">{p.noBudget}</span>}</span>
         {estimate ? <span className="text-muted">{p.estimate.replace("{range}", estimate)}</span> : null}
         {below ? (
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#8a5a00] dark:text-[#e0b04a]">
@@ -218,7 +285,7 @@ function Summary({ brief, side }: { brief: ChatBrief | null; side: "staff" | "cl
   );
 }
 
-function EditForm({ brief, busy, onCancel, onSave }: { brief: ChatBrief | null; busy: boolean; onCancel: () => void; onSave: (form: BriefForm) => boolean }) {
+function EditForm({ brief, busy, onCancel, onSave, currency }: { currency: Currency; brief: ChatBrief | null; busy: boolean; onCancel: () => void; onSave: (form: BriefForm) => boolean }) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const [form, setForm] = useState(() => formFrom(brief));
@@ -261,7 +328,7 @@ function EditForm({ brief, busy, onCancel, onSave }: { brief: ChatBrief | null; 
       </div>
       <div className="grid grid-cols-2 gap-2">
         {field(p.wantedBy, <input className="field font-normal" type="date" value={form.wantedBy} onChange={(e) => set({ wantedBy: e.target.value })} />)}
-        {field(p.budget, <input className="field font-normal" inputMode="decimal" value={form.budget} onChange={(e) => set({ budget: e.target.value })} />)}
+        {field(p.budget.replace("{cur}", currency), <input className="field font-normal" inputMode="decimal" value={form.budget} onChange={(e) => set({ budget: e.target.value })} />)}
       </div>
       {bad ? (
         <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">

@@ -1,9 +1,12 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Clock, FileText, PanelRightOpen, Plus, Send, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, FileText, PanelRightOpen, Play, Plus, ReceiptText, Send, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { BriefPanel } from "@/components/chat/brief-panel";
+import { ScopePanel } from "@/components/chat/scope-panel";
+import { useOrder } from "@/components/chat/client-order";
+import { QuoteChatCard, ReplacedQuoteCard, useClientQuote } from "@/components/chat/client-quote";
 import { useCompactMenu } from "@/components/shell/shell-layout";
 import {
   BRIEF_COLUMNS,
@@ -17,6 +20,7 @@ import {
   type ChatBrief,
   type Message,
 } from "@/lib/chat";
+import { type LeadRegion } from "@/components/chat/region-box";
 import { useLanguage } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 
@@ -33,6 +37,8 @@ export type LeadChatProps = {
   open: boolean;
   hasClient: boolean;
   won: boolean;
+  /** The project's PM: sees the scope instead of the brief, and cannot edit sales things. */
+  pm?: boolean;
   messages: Message[];
   brief: ChatBrief | null;
   items: BriefItem[];
@@ -40,7 +46,7 @@ export type LeadChatProps = {
 
 /** One conversation about one lead. Staff build the brief beside it; the client sees the brief once it is sent. */
 export function LeadChat(props: LeadChatProps) {
-  const { leadId, side, me, title, open, hasClient, won } = props;
+  const { leadId, side, me, title, open, hasClient, won, pm = false } = props;
   const { t } = useLanguage();
   const c = t.chat;
   const [messages, setMessages] = useState(props.messages);
@@ -56,20 +62,48 @@ export function LeadChat(props: LeadChatProps) {
     setPanelOpen(value);
     setPhonePanel(value);
   };
+  const { quote: sent, reload: reloadQuote } = useClientQuote(leadId, side === "client");
+  const { order, reload: reloadOrder } = useOrder(leadId, side === "client");
+  const refreshOrder = useCallback(async () => {
+    await Promise.all([reloadQuote(), reloadOrder()]);
+  }, [reloadQuote, reloadOrder]);
+  const [focusQuote, setFocusQuote] = useState(0);
+  const viewQuote = () => {
+    openPanel(true);
+    setFocusQuote((n) => n + 1);
+  };
   const [menu, setMenu] = useState<{ id: number; x: number; y: number } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const [region, setRegion] = useState<LeadRegion | null>(null);
   const showPanel = side === "staff" || brief !== null;
   useCompactMenu(true);
 
   const refreshBrief = useCallback(async () => {
     const supabase = createClient();
-    const [b, i] = await Promise.all([
+    const [b, i, l] = await Promise.all([
       supabase.from("lead_briefs").select(BRIEF_COLUMNS).eq("lead_id", leadId).maybeSingle(),
       supabase.from("lead_brief_items").select("id, message_id, body").eq("lead_id", leadId).order("id"),
+      // The client only needs the currency (their budget is in it), not what the guess saw.
+      supabase.from("leads").select(side === "staff" ? "currency, region_signals, region_check" : "currency").eq("id", leadId).maybeSingle(),
     ]);
+    if (!l.error && l.data) setRegion(l.data as unknown as LeadRegion);
     if (!b.error) setBrief((b.data as ChatBrief | null) ?? null);
     if (!i.error) setItems((i.data as BriefItem[]) ?? []);
-  }, [leadId]);
+  }, [leadId, side]);
+
+  // Staff see which price list the lead is on and what the guess saw; the client only the currency.
+  useEffect(() => {
+    let live = true;
+    void createClient()
+      .from("leads")
+      .select(side === "staff" ? "currency, region_signals, region_check" : "currency")
+      .eq("id", leadId)
+      .maybeSingle()
+      .then(({ data }) => live && data && setRegion(data as unknown as LeadRegion));
+    return () => {
+      live = false;
+    };
+  }, [leadId, side]);
 
   const refreshMessages = useCallback(async () => {
     const { data, error: failed } = await createClient().from("lead_messages").select(MESSAGE_COLUMNS).eq("lead_id", leadId).order("id").limit(500);
@@ -158,7 +192,7 @@ export function LeadChat(props: LeadChatProps) {
   }
 
   const kept = new Set(items.map((item) => item.message_id));
-  const editable = side === "staff" && canEditBrief(brief) && open;
+  const editable = side === "staff" && !pm && canEditBrief(brief) && open;
   const canWrite = open && hasClient;
   const step = briefStep(brief?.status ?? null, won);
 
@@ -168,7 +202,7 @@ export function LeadChat(props: LeadChatProps) {
         <header className="flex flex-col gap-3 border-b border-line px-4 py-3 md:px-6">
           <div className="flex items-center gap-2">
             {side === "staff" ? (
-              <Link href="/leads" className="btn-icon -ml-2" aria-label={c.back} title={c.back}>
+              <Link href={pm ? "/projects" : "/leads"} className="btn-icon -ml-2" aria-label={c.back} title={c.back}>
                 <ArrowLeft aria-hidden className="size-5" />
               </Link>
             ) : null}
@@ -176,11 +210,11 @@ export function LeadChat(props: LeadChatProps) {
             {showPanel ? (
               <button type="button" className={`btn-ghost !min-h-10 ${panelOpen ? "lg:hidden" : ""} ${phonePanel ? "max-lg:hidden" : ""}`} onClick={() => openPanel(true)} aria-expanded={false}>
                 <PanelRightOpen aria-hidden className="size-5" />
-                {c.brief.open}
+                {pm ? t.scope.title : c.brief.open}
               </button>
             ) : null}
           </div>
-          {side === "staff" ? <Stepper step={step} /> : null}
+          {side === "staff" && !pm ? <Stepper step={step} /> : null}
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6" aria-live="polite">
@@ -188,6 +222,10 @@ export function LeadChat(props: LeadChatProps) {
           <ol className="flex flex-col gap-3">
             {messages.map((m) => {
               const mine = m.sender_id === me;
+              if (side === "client" && m.kind === "quote_sent" && sent) {
+                if (m.body === `Quote ${sent.version}`) return <QuoteChatCard key={m.id} quote={sent} onView={viewQuote} />;
+                return <ReplacedQuoteCard key={m.id} name={m.body} latest={sent.version} />;
+              }
               if (m.kind !== "text") return <SystemCard key={m.id} message={m} side={side} />;
               const who = mine ? c.you : side === "staff" && m.sender_id === props.clientId ? title : c.team;
               const canAdd = editable && !kept.has(m.id);
@@ -257,11 +295,18 @@ export function LeadChat(props: LeadChatProps) {
         </div>
       </section>
 
-      {showPanel ? (
+      {pm ? (
+        <ScopePanel
+          className={`${panelOpen ? "lg:flex" : "lg:hidden"} ${phonePanel ? "max-lg:flex" : "max-lg:hidden"}`}
+          leadId={leadId}
+          onClose={() => openPanel(false)}
+        />
+      ) : showPanel ? (
         <BriefPanel
           className={`${panelOpen ? "lg:flex" : "lg:hidden"} ${phonePanel ? "max-lg:flex" : "max-lg:hidden"}`}
           leadId={leadId}
           side={side}
+          region={region}
           brief={brief}
           items={items}
           editable={editable}
@@ -272,6 +317,14 @@ export function LeadChat(props: LeadChatProps) {
             await refreshMessages();
           }}
           error={error}
+          leadOpen={open}
+          sent={sent}
+          order={order}
+          onOrderChange={async () => {
+            await refreshOrder();
+            await refreshMessages();
+          }}
+          focusQuote={focusQuote}
         />
       ) : null}
 
@@ -290,14 +343,37 @@ export function LeadChat(props: LeadChatProps) {
 function SystemCard({ message, side }: { message: Message; side: "staff" | "client" }) {
   const { t } = useLanguage();
   const cards = side === "client" ? t.chat.clientCards : t.chat.cards;
-  const Icon = message.kind === "brief_confirmed" ? Check : FileText;
+  const kind = message.kind as Exclude<Message["kind"], "text">;
+  const Icon =
+    kind === "brief_confirmed" || kind === "advance_received" || kind === "quote_accepted"
+      ? Check
+      : kind === "quote_sent" || kind === "advance_sent"
+        ? ReceiptText
+        : kind === "project_started" || kind === "pm_joined"
+          ? Play
+          : FileText;
+  // Cards that show what the person wrote (a change request, why a payment was not found).
+  const withNote = kind === "brief_changes" || kind === "advance_rejected";
+  const text = withNote ? cards[kind] : cards[kind].replace("{name}", message.body);
+  // The project start is a turning point in the chat, so it gets a line across.
+  if (kind === "pm_joined")
+    return (
+      <li className="flex items-center gap-2 py-1 text-xs text-muted">
+        <span aria-hidden className="h-px flex-1 bg-line" />
+        <span className="flex items-center gap-1.5 text-center">
+          <Play aria-hidden className="size-3.5 text-accent" />
+          {text}
+        </span>
+        <span aria-hidden className="h-px flex-1 bg-line" />
+      </li>
+    );
   return (
     <li className="flex justify-center">
       <div className="flex max-w-[90%] items-start gap-2 rounded-xl bg-soft px-3.5 py-2.5 text-sm">
         <Icon aria-hidden className="mt-0.5 size-4 flex-none text-accent" />
         <span>
-          {message.kind === "brief_sent" ? cards.brief_sent.replace("{name}", message.body) : message.kind === "brief_confirmed" ? cards.brief_confirmed : cards.brief_changes}
-          {message.kind === "brief_changes" ? <span className="mt-0.5 block font-semibold">{message.body}</span> : null}
+          {text}
+          {withNote ? <span className="mt-0.5 block font-semibold">{message.body}</span> : null}
         </span>
       </div>
     </li>

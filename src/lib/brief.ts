@@ -126,7 +126,7 @@ export function estimateArgs(draft: Draft) {
 }
 
 /** Arguments for the database function `create_brief`. Outputs that no longer match a picked service are dropped. */
-export function briefArgs(draft: Draft) {
+export function briefArgs(draft: Draft, signals: Record<string, unknown> | null = null) {
   const allowed = new Set(outputsFor(draft.services));
   const budget = draft.budget.trim();
   return {
@@ -141,6 +141,7 @@ export function briefArgs(draft: Draft) {
     p_links: filledLinks(draft.links),
     p_budget_usd: budget ? Number(budget) : null,
     p_phone: draft.phone.trim() || null,
+    p_signals: signals,
   };
 }
 
@@ -155,9 +156,10 @@ const SEND_ERRORS: Record<string, FieldError> = {
 
 export const sendError = (error: { message?: string }): FieldError => SEND_ERRORS[error.message ?? ""] ?? "unknown";
 
-/** "USD 180 to 320", or null when the answer is empty. */
-export function formatEstimate(low: number, high: number) {
+/** "USD 180 to 320" or "Rs 6,000 to 12,000", or null when the answer is empty. */
+export function formatEstimate(low: number, high: number, currency: "PKR" | "USD" = "USD") {
   if (high <= 0) return null;
   const money = (n: number) => n.toLocaleString("en-US");
-  return low === high ? `USD ${money(low)}` : `USD ${money(low)} to ${money(high)}`;
+  const unit = currency === "PKR" ? "Rs" : "USD";
+  return low === high ? `${unit} ${money(low)}` : `${unit} ${money(low)} to ${money(high)}`;
 }

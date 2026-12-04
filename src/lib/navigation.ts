@@ -16,6 +16,7 @@ export type NavItem = {
 const dashboard: NavItem = { key: "dashboard", icon: House, href: "/dashboard" };
 const leads: NavItem = { key: "leads", icon: Inbox, href: "/leads", nested: true };
 const userAdmin: NavItem[] = [dashboard, { key: "users", icon: Users, href: "/users" }];
+const payments: NavItem = { key: "payments", icon: Wallet, href: "/payments" };
 
 /** Menu for each role. Pages are added to a role as they are built. */
 export const navigation: Record<Role, NavItem[]> = {
@@ -28,10 +29,10 @@ export const navigation: Record<Role, NavItem[]> = {
   ],
   salesperson: [dashboard, leads],
   sales_lead: [dashboard, leads],
-  pm: [dashboard],
+  pm: [dashboard, { key: "projects", icon: Clapperboard, href: "/projects", nested: false }],
   artist: [dashboard],
-  accountant: [dashboard],
+  accountant: [dashboard, payments],
   hr: [dashboard],
   admin: userAdmin,
-  owner: [...userAdmin, { key: "settings", icon: Settings, href: "/settings" }],
+  owner: [...userAdmin, payments, { key: "settings", icon: Settings, href: "/settings" }],
 };

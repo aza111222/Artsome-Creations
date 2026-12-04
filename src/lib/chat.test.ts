@@ -16,7 +16,7 @@ describe("chat", () => {
     expect(briefStep("changes_requested", false)).toBe(0);
     expect(briefStep("sent", false)).toBe(1);
     expect(briefStep("confirmed", false)).toBe(2);
-    expect(briefStep("confirmed", true)).toBe(3);
+    expect(briefStep("confirmed", true)).toBe(4);
   });
   it("knows when a brief can be sent and edited", () => {
     expect(briefComplete(brief())).toBe(true);

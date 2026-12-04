@@ -32,10 +32,17 @@ import {
   type StepErrors,
 } from "@/lib/brief";
 import { useLanguage } from "@/lib/i18n";
+import type { Currency } from "@/lib/order";
+import {
+  browserSignals,
+  sign,
+  type NetSignals,
+  type RegionSignals,
+} from "@/lib/region";
 import { createClient } from "@/lib/supabase/client";
 
 /** One question group at a time. The price guide updates while the client chooses. */
-export function BriefWizard() {
+export function BriefWizard({ net }: { net: NetSignals }) {
   const user = useCurrentUser();
   const router = useRouter();
   const { t } = useLanguage();
@@ -47,7 +54,8 @@ export function BriefWizard() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const estimate = useEstimate(draft);
+  const region = useRegion(net, draft.phone);
+  const estimate = useEstimate(draft, region.currency);
 
   // Only a client sends a brief. Anyone else goes back to the dashboard.
   useEffect(() => {
@@ -94,7 +102,7 @@ export function BriefWizard() {
     try {
       const { error } = await createClient().rpc(
         "create_brief",
-        briefArgs(draft),
+        briefArgs(draft, region.signals),
       );
       if (error) setFailed(sendError(error));
       else setSent(draft.projectName.trim());
@@ -175,6 +183,7 @@ export function BriefWizard() {
               draft={draft}
               error={errors.services}
               onChange={change}
+              hidden={region.missing}
             />
           ) : null}
           {step === 1 ? (
@@ -184,7 +193,12 @@ export function BriefWizard() {
             <SizeStep draft={draft} errors={errors} onChange={change} />
           ) : null}
           {step === 3 ? (
-            <MoneyStep draft={draft} errors={errors} onChange={change} />
+            <MoneyStep
+              draft={draft}
+              errors={errors}
+              onChange={change}
+              currency={region.currency}
+            />
           ) : null}
         </div>
       </div>
@@ -230,10 +244,13 @@ function ServiceStep({
   draft,
   error,
   onChange,
+  hidden,
 }: {
   draft: Draft;
   error?: FieldError;
   onChange: StepProps["onChange"];
+  /** Services with no price in the client's currency yet. */
+  hidden: string[];
 }) {
   const { t } = useLanguage();
   const toggle = (key: ServiceKey) =>
@@ -249,7 +266,7 @@ function ServiceStep({
     <fieldset className="flex flex-col gap-3">
       <legend className="sr-only">{t.brief.s1Title}</legend>
       <div className="grid gap-3 sm:grid-cols-2">
-        {SERVICE_KEYS.map((key) => {
+        {SERVICE_KEYS.filter((key) => !hidden.includes(key)).map((key) => {
           const on = draft.services.includes(key);
           const text = t.brief.services[key];
           return (
@@ -455,26 +472,39 @@ function SizeStep({ draft, errors, onChange }: StepProps) {
   );
 }
 
-function MoneyStep({ draft, errors, onChange }: StepProps) {
+function MoneyStep({
+  draft,
+  errors,
+  onChange,
+  currency,
+}: StepProps & { currency: Currency }) {
   const { t } = useLanguage();
   const b = t.brief;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Labeled
-        label={b.budget}
+        label={b.budget.replace("{cur}", currency)}
         error={errors.budget}
         hint={b.budgetHint}
         optional
       >
         {(props) => (
-          <input
-            {...props}
-            className="field"
-            inputMode="decimal"
-            value={draft.budget}
-            autoComplete="off"
-            onChange={(e) => onChange({ budget: e.target.value }, ["budget"])}
-          />
+          <span className="relative block">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted"
+            >
+              {sign(currency)}
+            </span>
+            <input
+              {...props}
+              className={`field ${currency === "PKR" ? "!pl-10" : "!pl-7"}`}
+              inputMode="decimal"
+              value={draft.budget}
+              autoComplete="off"
+              onChange={(e) => onChange({ budget: e.target.value }, ["budget"])}
+            />
+          </span>
         )}
       </Labeled>
       <Labeled label={b.phone} error={errors.phone} hint={b.phoneHint} optional>
@@ -557,9 +587,43 @@ function Alert({ children, id }: { children: ReactNode; id?: string }) {
 
 type EstimateState = { key: string; text: string | null } | null;
 
+type Region = { currency: Currency; missing: string[]; signals: RegionSignals };
+
+/**
+ * The client's currency, decided by the database from signals the client never picks: network
+ * country (server), time zone and language (browser) and the phone code. USD until it answers.
+ */
+function useRegion(net: NetSignals, phone: string): Region {
+  const [signals] = useState(() => browserSignals(net));
+  const [answer, setAnswer] = useState<{
+    currency: Currency;
+    missing: string[];
+  }>({ currency: "USD", missing: [] });
+  useEffect(() => {
+    let live = true;
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await createClient().rpc("brief_setup", {
+          p_signals: signals,
+          p_phone: phone.trim() || null,
+        });
+        if (live && data)
+          setAnswer(data as { currency: Currency; missing: string[] });
+      } catch {
+        // Keep the last answer.
+      }
+    }, 400);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [signals, phone]);
+  return { ...answer, signals };
+}
+
 /** Asks the database for a guide price a moment after the client stops typing. */
-function useEstimate(draft: Draft) {
-  const args = estimateArgs(draft);
+function useEstimate(draft: Draft, currency: Currency) {
+  const args = { ...estimateArgs(draft), p_currency: currency };
   const key = JSON.stringify(args);
   const [result, setResult] = useState<EstimateState>(null);
 
@@ -577,7 +641,7 @@ function useEstimate(draft: Draft) {
           text:
             error || !row
               ? null
-              : formatEstimate(Number(row.low), Number(row.high)),
+              : formatEstimate(Number(row.low), Number(row.high), currency),
         });
       } catch {
         setResult({ key, text: null });

@@ -1,6 +1,17 @@
 import type { Dictionary } from "@/lib/i18n/en";
 
-export type MessageKind = "text" | "brief_sent" | "brief_confirmed" | "brief_changes";
+export type MessageKind =
+  | "text"
+  | "brief_sent"
+  | "brief_confirmed"
+  | "brief_changes"
+  | "quote_sent"
+  | "quote_accepted"
+  | "advance_sent"
+  | "advance_received"
+  | "advance_rejected"
+  | "project_started"
+  | "pm_joined";
 export type Message = { id: number; lead_id: string; sender_id: string | null; kind: MessageKind; body: string; created_at: string };
 export type BriefItem = { id: number; message_id: number | null; body: string };
 export type BriefStatus = "draft" | "sent" | "changes_requested" | "confirmed";
@@ -34,7 +45,8 @@ export function mergeMessages(current: Message[], incoming: Message[]): Message[
 
 /** Stepper position: 0 draft, 1 sent, 2 confirmed, 3 with Sale Lead (lead won). */
 export function briefStep(status: BriefStatus | null, won: boolean): number {
-  if (won) return 3;
+  // Won means the advance came in and the project started: every step is done.
+  if (won) return 4;
   if (status === "confirmed") return 2;
   if (status === "sent") return 1;
   return 0;

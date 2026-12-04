@@ -1,11 +1,12 @@
 "use client";
 
-import { EyeOff } from "lucide-react";
+import { EyeOff, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useLanguage } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/en";
-import { badFields, changedRates, checkDraft, isChanged, rateError, toDraft, type RateDraft, type RateRow } from "@/lib/rates";
+import type { Currency } from "@/lib/order";
+import { badFields, changedRates, checkDraft, isBlank, isChanged, rateError, toDrafts, type RateDraft, type RateDrafts, type RateRow } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/client";
 
 type Message = { ok: true } | { error: keyof Dictionary["rates"]["errors"] } | null;
@@ -15,20 +16,21 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
   const { t } = useLanguage();
   const r = t.rates;
   const router = useRouter();
-  const [drafts, setDrafts] = useState<Record<string, RateDraft>>(() =>
-    Object.fromEntries((rows ?? []).map((row) => [row.key, toDraft(row)])),
-  );
+  // Pakistan first: the Owner set the USD list already; PKR is the one still to fill.
+  const [cur, setCur] = useState<Currency>("PKR");
+  const [drafts, setDrafts] = useState<RateDrafts>(() => toDrafts(rows ?? []));
   const [message, setMessage] = useState<Message>(null);
   const [saving, setSaving] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   // Errors show after the first save try, or when a field is left.
   const [checked, setChecked] = useState<Set<string>>(new Set());
 
-  const changed = rows.filter((row) => isChanged(row, drafts[row.key]));
+  const changed = rows.filter((row) => isChanged(row, drafts.USD[row.key], "USD") || isChanged(row, drafts.PKR[row.key], "PKR"));
+  const missing = rows.filter((row) => row.key !== "other" && isBlank(drafts.PKR[row.key]));
   const busy = saving || refreshing;
 
   function edit(key: string, field: Field, value: string) {
-    setDrafts((all) => ({ ...all, [key]: { ...all[key], [field]: value } }));
+    setDrafts((all) => ({ ...all, [cur]: { ...all[cur], [key]: { ...all[cur][key], [field]: value } } }));
     setMessage(null);
   }
 
@@ -54,18 +56,18 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
   }
 
   function input(row: RateRow, field: Field, label: string, invalid: boolean) {
-    const id = `${row.key}-${field}`;
+    const id = `${cur}-${row.key}-${field}`;
     return (
       <label htmlFor={id} className="flex flex-col gap-1">
         <span className="text-sm text-muted md:sr-only">{label}</span>
         <span className="relative">
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">$</span>
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{cur === "PKR" ? "Rs" : "$"}</span>
           <input
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className="field w-full !bg-card pl-7 tabular-nums"
-            value={drafts[row.key][field]}
+            className={`field w-full pl-7 tabular-nums ${cur === "PKR" ? "!pl-9" : ""} ${cur === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : "!bg-card"}`}
+            value={drafts[cur][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
             onChange={(event) => edit(row.key, field, event.target.value)}
@@ -78,6 +80,23 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
 
   return (
     <div className="flex flex-col gap-4 pb-24">
+      {/* Same toggle as the Leads page. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label={r.list} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
+          {(["PKR", "USD"] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={cur === c}
+              onClick={() => setCur(c)}
+              className={`inline-flex min-h-9 items-center rounded-lg px-3 text-sm whitespace-nowrap ${cur === c ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+            >
+              {r.lists[c]}
+            </button>
+          ))}
+        </div>
+        <p className="min-w-0 flex-1 basis-72 text-sm text-muted">{r.listsIntro}</p>
+      </div>
       <p className="max-w-prose text-muted">{r.intro}</p>
 
       <div role="status" className="empty:hidden">
@@ -99,14 +118,14 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
         </div>
         <ul>
           {rows.map((row) => {
-            const draft = drafts[row.key];
-            const problem = checked.has(row.key) ? checkDraft(draft) : null;
-            const bad = problem ? badFields(draft) : [];
+            const draft = drafts[cur][row.key];
+            const problem = checked.has(row.key) ? checkDraft(draft, cur) : null;
+            const bad = problem ? badFields(draft, cur) : [];
             const name = t.brief.services[row.key as keyof Dictionary["brief"]["services"]]?.name ?? row.key;
             return (
               <li
                 key={row.key}
-                className={`grid grid-cols-2 gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] md:items-center ${isChanged(row, draft) ? "bg-soft/40" : ""}`}
+                className={`grid grid-cols-2 gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] md:items-center ${isChanged(row, draft, cur) ? "bg-soft/40" : ""}`}
               >
                 <div className="col-span-2 md:col-span-1">
                   <p className="font-bold">{name}</p>
@@ -124,6 +143,16 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
         </ul>
       </div>
 
+      {cur === "PKR" && missing.length > 0 ? (
+        <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-text">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
+          {r.missingPkr.replace(
+            "{list}",
+            missing.map((row) => t.brief.services[row.key as keyof Dictionary["brief"]["services"]]?.name ?? row.key).join(", "),
+          )}
+        </p>
+      ) : null}
+
       {/* Sticks to the bottom while there are unsaved changes. */}
       {changed.length > 0 ? (
         <div className="sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-[14px] border border-line bg-card p-3 shadow-lg">
@@ -133,7 +162,7 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
             className="btn-ghost"
             disabled={busy}
             onClick={() => {
-              setDrafts(Object.fromEntries(rows.map((row) => [row.key, toDraft(row)])));
+              setDrafts(toDrafts(rows));
               setChecked(new Set());
               setMessage(null);
             }}

@@ -5,7 +5,7 @@ export type Stage = (typeof STAGES)[number];
 
 /** What the page asks the database for. Row level security decides which leads come back. */
 export const LEAD_COLUMNS =
-  "id, contact_name, contact_email, contact_phone, source, stage, stage_changed_at, lost_reason, next_step, next_step_at, respond_by, created_at, lead_briefs(project_name, services, length_seconds, wanted_by, budget_usd, estimate_low, estimate_high)";
+  "id, contact_name, contact_email, contact_phone, source, currency, region_request, region_request_note, region_decision_note, stage, stage_changed_at, lost_reason, next_step, next_step_at, respond_by, created_at, lead_briefs(project_name, services, length_seconds, wanted_by, budget_usd, estimate_low, estimate_high), quotes(status)";
 
 type BriefRow = {
   project_name: string;
@@ -23,6 +23,12 @@ export type LeadRow = {
   contact_email: string | null;
   contact_phone: string | null;
   source: "brief" | "quote_request" | "chat" | "invite";
+  /** Price list: PKR for Pakistan, USD for the rest. */
+  currency?: "PKR" | "USD";
+  /** A Salesperson asked for the other price list; the Sale Lead or Owner answers. */
+  region_request?: "PKR" | "USD" | null;
+  region_request_note?: string | null;
+  region_decision_note?: string | null;
   stage: Stage;
   stage_changed_at: string;
   lost_reason: string | null;
@@ -31,13 +37,19 @@ export type LeadRow = {
   respond_by: string | null;
   created_at: string;
   lead_briefs: BriefRow | BriefRow[] | null;
+  quotes?: { status: string }[] | null;
 };
 
-export type Lead = Omit<LeadRow, "lead_briefs"> & { brief: BriefRow | null };
+/** approval: a quote, or a request for the other price list, waits for the Sale Lead. The page keeps it only for people who decide (Sale Lead, Owner). */
+export type Lead = Omit<LeadRow, "lead_briefs" | "quotes"> & { brief: BriefRow | null; approval: boolean };
 
 export const normalize = (row: LeadRow): Lead => {
-  const { lead_briefs, ...rest } = row;
-  return { ...rest, brief: Array.isArray(lead_briefs) ? (lead_briefs[0] ?? null) : lead_briefs };
+  const { lead_briefs, quotes, ...rest } = row;
+  return {
+    ...rest,
+    brief: Array.isArray(lead_briefs) ? (lead_briefs[0] ?? null) : lead_briefs,
+    approval: (quotes ?? []).some((q) => q.status === "needs_approval") || Boolean(rest.region_request),
+  };
 };
 
 export const isOpen = (lead: Lead) => lead.stage !== "won" && lead.stage !== "lost";
@@ -48,7 +60,7 @@ const HOUR = 3_600_000;
 /** A lead needs the Salesperson when it is new, past its reply time, or a follow up is due. */
 export function needsMe(lead: Lead, now: number): boolean {
   if (!isOpen(lead)) return false;
-  if (lead.stage === "new") return true;
+  if (lead.approval || lead.stage === "new") return true;
   if (lead.respond_by && Date.parse(lead.respond_by) < now) return true;
   return Boolean(lead.next_step_at && Date.parse(lead.next_step_at) <= now + DAY);
 }
@@ -81,10 +93,11 @@ export const daysIn = (lead: Lead, now: number) => Math.max(0, Math.floor((now -
 export const belowEstimate = (lead: Lead) =>
   Boolean(lead.brief?.budget_usd && lead.brief.estimate_low && lead.brief.budget_usd < lead.brief.estimate_low);
 
-export type NextStep = { kind: "reply"; hours: number } | { kind: "late" } | { kind: "follow"; when: string; note: string | null; due: boolean } | { kind: "none" };
+export type NextStep = { kind: "approval" } | { kind: "reply"; hours: number } | { kind: "late" } | { kind: "follow"; when: string; note: string | null; due: boolean } | { kind: "none" };
 
 export function nextStep(lead: Lead, now: number): NextStep {
   if (!isOpen(lead)) return { kind: "none" };
+  if (lead.approval) return { kind: "approval" };
   if (lead.next_step_at) return { kind: "follow", when: lead.next_step_at, note: lead.next_step, due: Date.parse(lead.next_step_at) <= now + DAY };
   if (lead.respond_by) {
     const left = Date.parse(lead.respond_by) - now;
@@ -93,13 +106,14 @@ export function nextStep(lead: Lead, now: number): NextStep {
   return { kind: "none" };
 }
 
-export const isUrgent = (step: NextStep) => step.kind === "late" || (step.kind === "follow" && step.due) || (step.kind === "reply" && step.hours <= 6);
+export const isUrgent = (step: NextStep) => step.kind === "approval" || step.kind === "late" || (step.kind === "follow" && step.due) || (step.kind === "reply" && step.hours <= 6);
 
 export const shortDate = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso));
 
-export const money = (n: number) => `USD ${n.toLocaleString("en-US")}`;
-export const range = (low: number | null, high: number | null) => (low == null || high == null ? null : `${money(low)} to ${high.toLocaleString("en-US")}`);
+export const money = (n: number, currency: "PKR" | "USD" = "USD") => `${currency === "PKR" ? "Rs" : "USD"} ${n.toLocaleString("en-US")}`;
+export const range = (low: number | null, high: number | null, currency: "PKR" | "USD" = "USD") =>
+  low == null || high == null ? null : `${money(low, currency)} to ${high.toLocaleString("en-US")}`;
 
 type Errors = Dictionary["leads"]["errors"];
 export const actionError = (error: { code?: string; message?: string }): keyof Errors => {
