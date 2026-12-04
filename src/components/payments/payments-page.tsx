@@ -88,6 +88,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
   const toCheck = lists.submitted?.length ?? 0;
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
+      <p className="text-muted">{p.intro}</p>
       {/* Same toolbar as the Leads page: view toggle and search on top, tabs under it. */}
       <div className="flex flex-wrap items-center gap-3">
         {tab === "submitted" ? (
@@ -110,7 +111,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
             })}
           </div>
         ) : null}
-        <label className="relative ml-auto min-w-0 flex-1 sm:max-w-64">
+        <label className="relative ml-auto min-w-0 basis-full sm:basis-64">
           <span className="sr-only">{p.search}</span>
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
           <input className="field !min-h-10 !pl-9" type="search" value={query} placeholder={p.search} onChange={(e) => setQuery(e.target.value)} />
