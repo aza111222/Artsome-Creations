@@ -118,6 +118,8 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
        - Owner dashboard: **"New projects need a PM"** (sirf jab ek se zyada PM hon aur project bina PM ho): PM chunein → `assign_pm`.
        - Chat cards: quote_accepted, advance_sent, advance_received, advance_rejected (note), project_started, pm_joined (line across: "Usman (PM) joined. Sales has left this chat."). Staff stepper ka aakhri qadam ab "Project started".
        - Global: disabled buttons ab halke (opacity 0.5) dikhte hain (pehle chalu jaise lagte the).
+       - **Owner ka faisla (4 Dec subah):** Owner ka "PM chunein" card fazool. **PM khud mile:** project shuru hote hi sab se kam chalu projects wale PM ko (barabar ho to jis ko sab se pehle mila tha, bari-bari; chhutti/band PM chhod kar). "Pehle jo pick kare" NAHI. Owner sirf ikhtiyari reassign. Task 7 ke baad load = deadlines/ghante. Abhi code/DB nahi badla (agli tabdeeliyon ke saath, online se pehle poochna).
+       - **Poore system ka usool (owner):** jo kaam system khud kar sakta hai woh auto ho; koi insaan beech mein rukawat na bane; friction kam se kam.
        - Baqi: asal accounts se online test (upload, Accountant, PM), "Send to sales" (PM se naya order, DB function chahiye), notifications (Sale Lead ko khabar), brief mein reference images/videos upload, Leads Won tab mein project status line.
    - [ ] 6b-4 "New lead" form, lead source, invite link
    - [ ] 6b-5 Sale Lead team page: scorecard, targets, leads baantna, chat mein shamil, Lost review
