@@ -60,7 +60,7 @@ export default async function Page() {
       settings={toSettings(settings.data)}
       methods={methods.data as MethodRow[]}
       hours={{ start: n("work_start_hour", 10), end: n("work_end_hour", 19), days: n("work_days", 63) }}
-      costs={{ perHour: cost("cost_per_hour_pkr"), usdRate: cost("usd_rate") }}
+      costs={{ perHour: cost("cost_per_hour_pkr"), usdRate: cost("usd_rate"), markup: cost("abroad_markup_pct") }}
     />
   );
 }

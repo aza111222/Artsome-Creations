@@ -64,12 +64,12 @@ describe("service form", () => {
   });
 
   it("works out cost and profit at the minimum", () => {
-    const p = profit(emotes, { perHour: 500, usdRate: 280 });
+    const p = profit(emotes, { perHour: 500, usdRate: 280, markup: null });
     expect(p.cost).toBe(1000);
     expect(p.pkr).toEqual({ min: 1200, gain: 200, pct: 17 });
     expect(p.usd).toEqual({ min: 12, inRs: 3360, gain: 2360, pct: 70 });
-    expect(profit(emotes, { perHour: null, usdRate: null }).cost).toBeNull();
-    expect(profit({ ...emotes, pkr: { price: "900", min: "800" } }, { perHour: 500, usdRate: null }).pkr?.gain).toBe(-200);
+    expect(profit(emotes, { perHour: null, usdRate: null, markup: null }).cost).toBeNull();
+    expect(profit({ ...emotes, pkr: { price: "900", min: "800" } }, { perHour: 500, usdRate: null, markup: null }).pkr?.gain).toBe(-200);
   });
 
   it("fills the form from a saved row", () => {

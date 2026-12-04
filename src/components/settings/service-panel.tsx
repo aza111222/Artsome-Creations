@@ -11,6 +11,7 @@ import {
   stepPrice,
   stepsBelowMin,
   toPayload,
+  toUsd,
   type Costs,
   type ServiceForm,
   type Unit,
@@ -96,7 +97,16 @@ export function ServicePanel({
           className={`field w-full !bg-card tabular-nums ${cur === "pkr" ? "!pl-9" : "pl-7"}`}
           value={form[cur][field]}
           aria-invalid={invalid}
-          onChange={(e) => set({ [cur]: { ...form[cur], [field]: e.target.value } } as Partial<ServiceForm>)}
+          onChange={(e) => {
+            const value = e.target.value;
+            if (cur === "usd") return set({ usd: { ...form.usd, [field]: value } });
+            // Typing PKR fills USD (+ abroad %), unless the Owner typed a different USD already.
+            const before = toUsd(parseMoney(form.pkr[field]), costs);
+            const usdNow = form.usd[field].trim();
+            const follow = usdNow === "" || (before != null && parseMoney(usdNow) === before);
+            const after = toUsd(parseMoney(value), costs);
+            set({ pkr: { ...form.pkr, [field]: value }, ...(follow && after != null ? { usd: { ...form.usd, [field]: String(after) } } : {}) });
+          }}
         />
       </span>
     </label>
@@ -184,7 +194,10 @@ export function ServicePanel({
             {box("usd", "price", p.price, Boolean(shown.usd))}
             {box("usd", "min", p.min, Boolean(shown.usd))}
           </div>
-          <span className="text-xs text-muted">{p.pkrEmpty}</span>
+          <span className="text-xs text-muted">
+            {costs.usdRate != null && costs.markup != null ? `${p.usdAuto.replace("{pct}", String(costs.markup))} ` : ""}
+            {p.pkrEmpty}
+          </span>
           {fieldError("usd")}
           {fieldError("pkr")}
 

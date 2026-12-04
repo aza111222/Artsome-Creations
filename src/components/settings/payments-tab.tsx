@@ -1,10 +1,10 @@
 "use client";
 
-import { Pencil, Plus, QrCode, TriangleAlert } from "lucide-react";
+import { Minus, Pencil, Plus, QrCode, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
-import type { Currency, MethodKind } from "@/lib/order";
+import { shiftEnd, shiftLength, type Currency, type MethodKind } from "@/lib/order";
 import { PK_BANKS, PK_WALLETS, searchProviders } from "@/lib/pk-providers";
 import { createClient } from "@/lib/supabase/client";
 
@@ -300,11 +300,15 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
   const { t } = useLanguage();
   const s = t.settings;
   const [start, setStart] = useState(Number(hours.start));
-  const [end, setEnd] = useState(Number(hours.end));
+  const [length, setLength] = useState(shiftLength(Number(hours.start), Number(hours.end)));
   const [days, setDays] = useState(Number(hours.days));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const ok = end !== start && days > 0;
+  // Owner picks the start and how many hours; the end is worked out (may be the next day).
+  const maxLength = start === 0 ? 24 : 23;
+  const { end, nextDay } = shiftEnd(start, Math.min(length, maxLength));
+  const ok = days > 0;
+  const hh = (h: number) => `${String(h % 24).padStart(2, "0")}:00`;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -341,12 +345,24 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
             {hourOptions.slice(0, 24).map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm">
-          {s.hoursTo}
-          <select className="field !min-h-10 !w-auto" value={end} onChange={(e) => setEnd(Number(e.target.value))}>
-            {hourOptions.map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
-          </select>
-        </label>
+        <div className="flex items-center gap-2 text-sm">
+          <span id="shift-length">{s.hoursLength}</span>
+          <div role="group" aria-labelledby="shift-length" className="inline-flex items-center rounded-[10px] border border-line bg-card">
+            <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
+              aria-label={s.hoursLess} disabled={length <= 1} onClick={() => setLength(Math.max(1, Math.min(length, maxLength) - 1))}>
+              <Minus aria-hidden className="size-4" />
+            </button>
+            <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">{Math.min(length, maxLength)}</output>
+            <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
+              aria-label={s.hoursMore} disabled={length >= maxLength} onClick={() => setLength(Math.min(maxLength, length + 1))}>
+              <Plus aria-hidden className="size-4" />
+            </button>
+          </div>
+        </div>
+        <span className="text-sm">
+          {s.hoursEnds} <b className="tabular-nums">{hh(end)}</b>
+          {nextDay ? <span className="ml-1.5 rounded-full bg-soft px-2 py-0.5 text-xs font-semibold text-accent">{s.nextDay}</span> : null}
+        </span>
         <span className="text-sm text-muted">PKT</span>
       </div>
       {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error ? s.methodErrors.unknown : s.hoursBad}</p> : null}

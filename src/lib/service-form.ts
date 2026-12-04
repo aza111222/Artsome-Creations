@@ -21,7 +21,14 @@ export type ServiceForm = {
 };
 
 export type ServiceError = "name" | "hours" | "usd" | "pkr" | "step" | "stepBelowMin";
-export type Costs = { perHour: number | null; usdRate: number | null };
+export type Costs = { perHour: number | null; usdRate: number | null; markup: number | null };
+
+/** USD from a PKR price: plus the abroad %, at the dollar rate, rounded up to a whole dollar. Null when not set up. */
+export function toUsd(pkr: number | null, costs: Costs): number | null {
+  if (pkr == null || !costs.usdRate || costs.markup == null) return null;
+  const cents = Math.round((pkr * (100 + costs.markup)) / costs.usdRate);
+  return Math.ceil(cents / 100);
+}
 
 const text = (n: number | null | undefined) => (n == null ? "" : String(n));
 

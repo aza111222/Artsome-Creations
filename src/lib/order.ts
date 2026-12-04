@@ -65,6 +65,15 @@ export function atWork(hours: Pick<WorkHours, "start" | "end" | "days">, now = n
   return (on(day) && h >= s) || (on((day + 6) % 7) && h < e);
 }
 
+/** Office shift from a start hour and a length: the end hour (1..24, wraps past midnight) and whether it is the next day. */
+export function shiftEnd(start: number, length: number): { end: number; nextDay: boolean } {
+  const raw = start + length;
+  return raw <= 24 ? { end: raw, nextDay: false } : { end: raw - 24, nextDay: true };
+}
+
+/** Length in hours of a saved shift (start, end). */
+export const shiftLength = (start: number, end: number) => ((end - start + 24) % 24) || 24;
+
 /** "2 h" or "40 min" from minutes. */
 export const minutesText = (m: number) => (m >= 90 ? `${Math.round(m / 60)} h` : `${Math.max(1, Math.round(m))} min`);
 

@@ -7,7 +7,7 @@ import { useLanguage } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/en";
 import type { Currency } from "@/lib/order";
 import { badFields, parseMoney, changedRates, checkDraft, isBlank, isChanged, rateError, toDrafts, type RateDraft, type RateDrafts, type RateRow } from "@/lib/rates";
-import { emptyForm, formFrom, type Costs, type ServiceForm } from "@/lib/service-form";
+import { emptyForm, formFrom, toUsd, type Costs, type ServiceForm } from "@/lib/service-form";
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
@@ -75,6 +75,23 @@ export function RatesTab({ rows, costs }: { rows: RateRow[]; costs: Costs }) {
     reloadAll(r.del.deleted);
   }
   const busy = saving || refreshing;
+
+  // USD list from the PKR list: + the abroad %, at the dollar rate. Fills the boxes; the Owner still checks and saves.
+  const canFill = costs.usdRate != null && costs.markup != null;
+  function fillUsd() {
+    const usd = { ...drafts.USD };
+    let n = 0;
+    for (const row of rows) {
+      const price = toUsd(parseMoney(drafts.PKR[row.key].low), costs);
+      const min = toUsd(parseMoney(drafts.PKR[row.key].min), costs);
+      if (price == null || min == null) continue;
+      usd[row.key] = { low: String(price), min: String(min) };
+      n += 1;
+    }
+    setDrafts((all) => ({ ...all, USD: usd }));
+    setChecked(new Set(rows.map((row) => row.key)));
+    setMessage({ ok: n > 0 ? r.fill.done.replace("{n}", String(n)) : r.fill.none });
+  }
 
   function edit(key: string, field: Field, value: string) {
     setDrafts((all) => ({ ...all, [cur]: { ...all[cur], [key]: { ...all[cur][key], [field]: value } } }));
@@ -155,6 +172,19 @@ export function RatesTab({ rows, costs }: { rows: RateRow[]; costs: Costs }) {
       </div>
 
       <CostStrip costs={costs} onSaved={() => reloadAll(r.cost.saved)} />
+
+      {cur === "USD" ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
+          <span className="min-w-0 flex-1 basis-60 text-muted">
+            {canFill ? r.fill.rule.replace("{pct}", String(costs.markup)).replace("{rate}", String(costs.usdRate)) : r.fill.notSet}
+          </span>
+          {canFill ? (
+            <button type="button" className="btn-ghost btn-compact" disabled={busy} onClick={fillUsd}>
+              {r.fill.button}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="rounded-[14px] border border-line bg-card">
         <div className="hidden grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid">
@@ -359,6 +389,7 @@ function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
   const [editing, setEditing] = useState(false);
   const [perHour, setPerHour] = useState(costs.perHour == null ? "" : String(costs.perHour));
   const [rate, setRate] = useState(costs.usdRate == null ? "" : String(costs.usdRate));
+  const [markup, setMarkup] = useState(costs.markup == null ? "" : String(costs.markup));
   const [bad, setBad] = useState(false);
   const [busy, setBusy] = useState(false);
   const show = (n: number | null) => (n == null ? <span className="font-normal text-muted">{c.notSet}</span> : `Rs ${n.toLocaleString("en-US")}`);
@@ -367,11 +398,17 @@ function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
     const read = (s: string) => (s.trim() === "" ? null : parseMoney(s));
     const a = read(perHour);
     const b = read(rate);
-    if ((perHour.trim() && (a === null || a <= 0)) || (rate.trim() && (b === null || b <= 0))) return setBad(true);
+    const m = read(markup);
+    if ((perHour.trim() && (a === null || a <= 0)) || (rate.trim() && (b === null || b <= 0)) || (markup.trim() && (m === null || m <= 0 || m > 500)))
+      return setBad(true);
     setBusy(true);
-    const { error } = await createClient().rpc("save_studio_costs", { p_cost: a, p_rate: b });
+    const db = createClient();
+    const [one, two] = await Promise.all([
+      db.rpc("save_studio_costs", { p_cost: a, p_rate: b }),
+      db.rpc("save_abroad_markup", { p_pct: m }),
+    ]);
     setBusy(false);
-    if (error) return setBad(true);
+    if (one.error || two.error) return setBad(true);
     setEditing(false);
     onSaved();
   }
@@ -384,6 +421,10 @@ function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
         </span>
         <span>
           <span className="text-muted">{c.usdRate}</span> <b className="tabular-nums">{show(costs.usdRate)}</b>
+        </span>
+        <span>
+          <span className="text-muted">{c.markup}</span>{" "}
+          <b className="tabular-nums">{costs.markup == null ? <span className="font-normal text-muted">{c.notSet}</span> : `PKR + ${costs.markup}%`}</b>
         </span>
         <span className="min-w-0 flex-1 basis-60 text-xs text-muted">{c.note}</span>
         <button type="button" className="min-h-9 text-sm font-semibold text-accent underline underline-offset-2" onClick={() => setEditing(true)}>
@@ -401,15 +442,16 @@ function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
       }}
     >
       {[
-        { label: c.perHour, value: perHour, set: setPerHour },
-        { label: c.usdRate, value: rate, set: setRate },
+        { label: c.perHour, value: perHour, set: setPerHour, pct: false },
+        { label: c.usdRate, value: rate, set: setRate, pct: false },
+        { label: c.markupField, value: markup, set: setMarkup, pct: true },
       ].map((f) => (
         <label key={f.label} className="flex flex-col gap-1">
           <span className="text-muted">{f.label}</span>
-          <span className="relative">
-            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">Rs</span>
+          <span className={`relative ${f.pct ? "w-28" : "w-40"}`}>
+            <span aria-hidden className={`pointer-events-none absolute inset-y-0 flex items-center text-muted ${f.pct ? "right-3" : "left-3"}`}>{f.pct ? "%" : "Rs"}</span>
             <input
-              className="field w-40 !bg-card !pl-9 tabular-nums"
+              className={`field !bg-card tabular-nums ${f.pct ? "w-28 !pr-8" : "w-40 !pl-9"}`}
               inputMode="decimal"
               value={f.value}
               aria-invalid={bad}
