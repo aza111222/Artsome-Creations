@@ -26,7 +26,7 @@ let packageSteps = [
   { service_key: "reel_editing", min_qty: 30, pct: 20 },
 ];
 const serviceOutputs = { rigged_character: ["MP4 video", "GIF", "WebM with transparency"], animated_emotes: ["GIF at 112, 56 and 28 px", "APNG", "WebP"] };
-let studioCosts = { cost_per_hour_pkr: 500, usd_rate: 280 };
+let studioCosts = { cost_per_hour_pkr: 500, usd_rate: 280, abroad_markup_pct: 20 };
 const pkgPct = (svc, qty) => packageSteps.filter((s) => s.service_key === svc && s.min_qty <= qty).reduce((m, s) => Math.max(m, s.pct), 0);
 
 const brief = (status, extra = {}) => ({
@@ -66,7 +66,7 @@ const METHODS0 = () => [
   { id: "m5", kind: "payoneer", provider: "Payoneer", account_title: "Artsome Creations", account_number: "pay@artsome.studio", currency: "USD", auto_confirm: false, qr_path: null, enabled: true },
 ];
 let methods = METHODS0();
-let hours = { work_start_hour: 10, work_end_hour: 19, work_days: 63 };
+let hours = { work_start_hour: 21, work_end_hour: 6, work_days: 63 };
 // Price list of the lead on screen. PKR rates: [default, minimum].
 let region = { currency: "USD", region_signals: { country: "US", network: "Comcast", tz: "America/New_York", lang: "en-US" }, region_check: false };
 const PKR_RATES = { rigged_character: [900, 700], animated_emotes: [1500, 1200], stream_overlay: [6000, 5000], reel_editing: [2500, 2000] };
@@ -331,7 +331,8 @@ function rpc(name, a) {
   if (name === "set_service_active") return (extraServices.find((x) => x.key === a.p_key) ?? {}).is_active = a.p_active, null;
   if (name === "delete_service") return (extraServices = extraServices.filter((x) => x.key !== a.p_key)), null;
   if (name === "add_service_output") return (serviceOutputs[a.p_key] = [...(serviceOutputs[a.p_key] ?? []), a.p_text]), null;
-  if (name === "save_studio_costs") return (studioCosts = { cost_per_hour_pkr: a.p_cost, usd_rate: a.p_rate }), null;
+  if (name === "save_studio_costs") return (studioCosts = { ...studioCosts, cost_per_hour_pkr: a.p_cost, usd_rate: a.p_rate }), null;
+  if (name === "save_abroad_markup") return (studioCosts = { ...studioCosts, abroad_markup_pct: a.p_pct }), null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
   if (name === "save_quote") {
     const calc = priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);

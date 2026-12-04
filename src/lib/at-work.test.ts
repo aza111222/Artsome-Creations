@@ -18,3 +18,23 @@ describe("atWork past midnight", () => {
     expect(atWork({ start: 10, end: 19, days: 63 }, pkt("2026-12-07T20:00:00"))).toBe(false);
   });
 });
+
+import { shiftEnd, shiftLength } from "./order";
+import { toUsd } from "./service-form";
+
+describe("shift from start and length", () => {
+  it("wraps past midnight", () => expect(shiftEnd(21, 9)).toEqual({ end: 6, nextDay: true }));
+  it("ends at midnight the same day", () => expect(shiftEnd(21, 3)).toEqual({ end: 24, nextDay: false }));
+  it("reads the length back", () => {
+    expect(shiftLength(21, 6)).toBe(9);
+    expect(shiftLength(10, 19)).toBe(9);
+    expect(shiftLength(0, 24)).toBe(24);
+  });
+});
+
+describe("USD from PKR", () => {
+  const costs = { perHour: 2000, usdRate: 276, markup: 20 };
+  it("adds the % and rounds up to a dollar", () => expect(toUsd(1500, costs)).toBe(7));
+  it("keeps an exact dollar", () => expect(toUsd(2300, { ...costs, usdRate: 276, markup: 20 })).toBe(10));
+  it("is null when not set up", () => expect(toUsd(1500, { ...costs, markup: null })).toBeNull());
+});

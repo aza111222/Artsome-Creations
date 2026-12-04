@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(37);
+select plan(41);
 
 delete from public.user_roles where role_key in ('salesperson', 'pm');
 update public.service_rates set price_low = v.lo
@@ -150,7 +150,12 @@ select is(cardinality((select outputs from service_types where key = 'long_video
 -- Studio cost: Owner only
 select pg_temp.sign_in('a1');
 select lives_ok($$ select save_studio_costs(500, 280) $$, 'Owner saves studio cost');
+select pg_temp.sign_in('a1');
+select lives_ok($$ select save_abroad_markup(20) $$, 'Owner saves the abroad %');
+select is((select value from studio_costs where key = 'abroad_markup_pct'), 20::numeric(12,2), 'abroad % saved');
+select throws_ok($$ select save_abroad_markup(0) $$, '22023', 'invalid_setting', 'abroad % must be above 0');
 select pg_temp.sign_in('d1');
+select throws_ok($$ select save_abroad_markup(10) $$, '42501', 'not_allowed', 'Salesperson cannot set the abroad %');
 select is((select count(*)::int from studio_costs), 0, 'Salesperson cannot read studio cost');
 
 select * from finish();
