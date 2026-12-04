@@ -51,7 +51,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   }, []);
 
   return (
-    <div className="flex h-dvh">
+    <div className="fixed inset-0 flex overflow-hidden">
       <a href="#content" className="btn sr-only focus:not-sr-only focus:!absolute focus:!px-4 focus:top-2 focus:left-2 focus:z-30">
         {t.common.skipToContent}
       </a>

@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { atWork } from "./order";
+
+// 2026-12-07 is a Monday. PKT = UTC+5.
+const pkt = (iso: string) => new Date(`${iso}+05:00`);
+const night = { start: 21, end: 6, days: 63 }; // Mon-Sat, 21:00 to 06:00
+
+describe("atWork past midnight", () => {
+  it("is open late evening", () => expect(atWork(night, pkt("2026-12-07T22:00:00"))).toBe(true));
+  it("is open after midnight from the day before", () => expect(atWork(night, pkt("2026-12-08T03:00:00"))).toBe(true));
+  it("is closed at midday", () => expect(atWork(night, pkt("2026-12-07T12:00:00"))).toBe(false));
+  it("Sunday night shift is closed, Sunday early morning belongs to Saturday", () => {
+    expect(atWork(night, pkt("2026-12-13T22:00:00"))).toBe(false);
+    expect(atWork(night, pkt("2026-12-13T03:00:00"))).toBe(true);
+  });
+  it("daytime hours still work", () => {
+    expect(atWork({ start: 10, end: 19, days: 63 }, pkt("2026-12-07T11:00:00"))).toBe(true);
+    expect(atWork({ start: 10, end: 19, days: 63 }, pkt("2026-12-07T20:00:00"))).toBe(false);
+  });
+});
