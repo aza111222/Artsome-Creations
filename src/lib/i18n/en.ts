@@ -697,7 +697,7 @@ const en = {
   },
   payments: {
     tabs: { submitted: "To check", received: "Received", rejected: "Not received" },
-    modes: { list: "List", check: "Check mode" },
+    modes: { list: "List view", check: "Check mode: one at a time" },
     viewLabel: "View",
     search: "Search client, TID or AC code",
     loading: "Loading payments",

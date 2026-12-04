@@ -699,7 +699,7 @@ const urLatn: Dictionary = {
   },
   payments: {
     tabs: { submitted: "Check karne hain", received: "Mil gaye", rejected: "Nahi mile" },
-    modes: { list: "List", check: "Check mode" },
+    modes: { list: "List view", check: "Check mode: ek waqt mein ek" },
     viewLabel: "View",
     search: "Client, TID ya AC code dhoondein",
     loading: "Payments load ho rahi hain",

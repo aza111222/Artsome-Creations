@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, ExternalLink, Search, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ExternalLink, List, Search, SquareStack, TriangleAlert, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { cash, minutesText, type Currency } from "@/lib/order";
@@ -88,8 +88,9 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
   const toCheck = lists.submitted?.length ?? 0;
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={p.title} className="flex flex-wrap gap-2">
+      {/* Same tabs as Studio settings: text with an orange line under the open one. */}
+      <div className="flex flex-wrap items-end gap-x-7 gap-y-3 border-b border-line">
+        <div role="tablist" aria-label={p.title} className="flex gap-7">
           {tabs.map((x) => (
             <button
               key={x}
@@ -100,33 +101,32 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
                 setTab(x);
                 setSelected(new Set());
               }}
-              className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ${tab === x ? "border-btn bg-soft text-accent" : "border-line hover:border-muted"}`}
+              className="-mb-px min-h-11 border-b-2 border-transparent font-bold whitespace-nowrap text-muted aria-selected:border-btn aria-selected:text-accent"
             >
               {p.tabs[x]}
-              {x === "submitted" && toCheck ? ` · ${toCheck}` : ""}
+              {x === "submitted" && toCheck ? <span className="ml-1.5 rounded-full bg-soft px-2 py-0.5 text-xs text-accent">{toCheck}</span> : null}
             </button>
           ))}
         </div>
-        {tab === "submitted" ? (
-          <div role="group" aria-label={p.viewLabel} className="ml-1 flex rounded-full border border-line p-0.5 text-sm">
-            {(["list", "check"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={mode === m}
-                onClick={() => setMode(m)}
-                className={`min-h-8 rounded-full px-3 font-semibold ${mode === m ? "bg-soft text-accent" : "text-muted"}`}
-              >
-                {p.modes[m]}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <label className="relative ml-auto w-full sm:w-64">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-          <span className="sr-only">{p.search}</span>
-          <input className="field !min-h-10 pl-9" placeholder={p.search} value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
+        <div className="mb-1.5 ml-auto flex items-center gap-1">
+          {tab === "submitted" ? (
+            <div role="group" aria-label={p.viewLabel} className="mr-2 flex">
+              {(["list", "check"] as const).map((m) => {
+                const Icon = m === "list" ? List : SquareStack;
+                return (
+                  <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`btn-icon ${mode === m ? "text-accent" : "text-muted"}`} aria-label={p.modes[m]} title={p.modes[m]}>
+                    <Icon aria-hidden className="size-5" />
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          <label className="relative w-56">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+            <span className="sr-only">{p.search}</span>
+            <input className="field !min-h-10 pl-9" placeholder={p.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+        </div>
       </div>
 
       <div role="status" className="empty:hidden">
@@ -210,16 +210,17 @@ function ListMode({
   const late = (x: PaymentRow) => actionable && waited(x.submitted_at, now) > LATE_MINUTES;
   const waitText = (x: PaymentRow) => (actionable ? minutesText(waited(x.submitted_at, now)) : when(x.checked_at ?? x.submitted_at));
 
-  // Received is the main action (app's orange button); "not received" is a quiet icon next to it.
-  const buttons = (x: PaymentRow, big = false) =>
+  // Row actions are a matched quiet pair (same border and height). The one orange button on the page is
+  // "Mark received" for a selection (ui-ux-pro-max: primary-action, consistency).
+  const buttons = (x: PaymentRow, wide = false) =>
     actionable ? (
-      <span className={`flex flex-none items-center gap-1.5 ${big ? "w-full" : ""}`}>
+      <span className={`flex flex-none items-center gap-1.5 ${wide ? "w-full" : ""}`}>
         <button
           type="button"
           disabled={busy}
           onClick={() => void onDecide([x.id], true)}
           aria-label={p.receivedFor.replace("{client}", x.client)}
-          className={`btn btn-compact ${big ? "flex-1" : ""}`}
+          className={`btn-ghost !min-h-9 !px-3 text-sm text-accent ${wide ? "flex-1" : ""}`}
         >
           <Check aria-hidden className="size-4" />
           {p.received}
@@ -233,9 +234,9 @@ function ListMode({
           }}
           aria-label={p.notReceivedFor.replace("{client}", x.client)}
           title={p.notReceived}
-          className="btn-icon text-muted hover:text-accent"
+          className="btn-ghost !size-9 !min-h-9 !p-0 text-muted hover:text-accent"
         >
-          <X aria-hidden className="size-5" />
+          <X aria-hidden className="size-4" />
         </button>
       </span>
     ) : null;
