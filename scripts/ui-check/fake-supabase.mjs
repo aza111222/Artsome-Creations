@@ -112,6 +112,16 @@ const SCENES = {
       { id: "77777777-7777-4777-8777-777777777779", order_id: "66666666-6666-4666-8666-666666666668", code: "AC-1044", amount: 60, currency: "USD", advance_pct: 50, tid: "PY-55120", proof_path: "66666666-6666-4666-8666-666666666668/1764810000-receipt.pdf", submitted_at: new Date(Date.now() - 2 * 3600000).toISOString(), method: "Payoneer", method_number: "pay@artsome.studio", client: "Kyle R.", project: "Dragon starting soon" },
     ];
   },
+  accountant_history: () => {
+    SCENES.accountant();
+    const day = 86400000;
+    const done = (n, id, code, client, amount, method, tid, ago, note) => ({ id, order_id: ORDER, code, amount, currency: "PKR", advance_pct: 50, tid, proof_path: null, submitted_at: new Date(Date.now() - ago * day - 3600000).toISOString(), checked_at: new Date(Date.now() - ago * day).toISOString(), note: note ?? null, method, method_number: "", client, project: "Project " + n });
+    received = [
+      done(1, "88888888-8888-4888-8888-888888888881", "AC-1038", "Sana Iqbal", 12500, "Meezan Bank", "RAAST-9921", 0.2),
+      done(2, "88888888-8888-4888-8888-888888888882", "AC-1035", "Omar Farooq", 6000, "JazzCash", "48100022", 3),
+      done(3, "88888888-8888-4888-8888-888888888883", "AC-1021", "Hina Raza", 20000, "Allied Bank", "RAAST-7710", 20),
+    ];
+  },
   owner_pm: () => {
     role = "owner";
     needPm = [

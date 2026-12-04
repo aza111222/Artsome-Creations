@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, ExternalLink, List, Search, SquareStack, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, ExternalLink, List, Search, SquareStack, TriangleAlert, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { cash, minutesText, type Currency } from "@/lib/order";
@@ -26,6 +26,10 @@ export type PaymentRow = {
 };
 type Tab = "submitted" | "received" | "rejected";
 type Mode = "list" | "check";
+type SortKey = "client" | "method" | "amount";
+type Sort = { key: SortKey; dir: 1 | -1 } | null;
+type Range = "all" | "today" | "week" | "month";
+const RANGE_DAYS: Record<Exclude<Range, "all">, number> = { today: 1, week: 7, month: 30 };
 // A hand check waiting longer than this shows in red.
 const LATE_MINUTES = 4 * 60;
 
@@ -41,6 +45,10 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
   const [mode, setMode] = useState<Mode>("list");
   const [lists, setLists] = useState<Partial<Record<Tab, PaymentRow[] | null>>>({ submitted: initial });
   const [query, setQuery] = useState("");
+  const [method, setMethod] = useState<string | null>(null);
+  const [onlyLate, setOnlyLate] = useState(false);
+  const [range, setRange] = useState<Range>("all");
+  const [sort, setSort] = useState<Sort>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -58,11 +66,38 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
   }, [tab, lists, load]);
 
   const list = lists[tab];
-  const shown = useMemo(() => {
+  // Methods that exist in this tab, with how many rows each has (counts follow the search box).
+  const searched = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!list || !q) return list ?? [];
     return list.filter((x) => [x.client, x.code, x.tid ?? "", x.project].some((v) => v.toLowerCase().includes(q)));
   }, [list, query]);
+  // Late and date filters apply first; the method chips then count what is left.
+  const inScope = useMemo(() => {
+    const cutoff = range === "all" ? 0 : now - RANGE_DAYS[range] * 86400000;
+    return searched.filter(
+      (x) =>
+        (tab !== "submitted" || !onlyLate || waited(x.submitted_at, now) > LATE_MINUTES) &&
+        (tab === "submitted" || new Date(x.checked_at ?? x.submitted_at).getTime() >= cutoff),
+    );
+  }, [searched, onlyLate, range, tab, now]);
+  const methods = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const x of inScope) counts.set(x.method ?? "—", (counts.get(x.method ?? "—") ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [inScope]);
+  const activeMethod = method && methods.some(([m]) => m === method) ? method : null;
+  const shown = useMemo(() => {
+    const rows = inScope.filter((x) => !activeMethod || (x.method ?? "—") === activeMethod);
+    if (!sort) return rows;
+    const text = (x: PaymentRow) => (sort.key === "client" ? x.client : (x.method ?? ""));
+    return [...rows].sort((a, b) =>
+      sort.key === "amount" ? sort.dir * (a.currency.localeCompare(b.currency) || a.amount - b.amount) : sort.dir * text(a).localeCompare(text(b)),
+    );
+  }, [inScope, activeMethod, sort]);
+  const filtering = Boolean(query.trim() || activeMethod || onlyLate || (tab !== "submitted" && range !== "all"));
+  const chip =
+    "min-h-9 rounded-full border border-line px-3.5 text-sm font-semibold whitespace-nowrap text-muted aria-pressed:border-soft aria-pressed:bg-soft aria-pressed:text-accent";
 
   async function decide(ids: string[], received: boolean, note?: string) {
     if (busy || ids.length === 0) return false;
@@ -88,7 +123,6 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
   const toCheck = lists.submitted?.length ?? 0;
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <p className="text-muted">{p.intro}</p>
       {/* Same toolbar as the Leads page: view toggle and search on top, tabs under it. */}
       <div className="flex flex-wrap items-center gap-3">
         {tab === "submitted" ? (
@@ -111,6 +145,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
             })}
           </div>
         ) : null}
+        <p className="order-first basis-full text-muted lg:order-none lg:basis-auto lg:flex-1 lg:truncate">{p.intro}</p>
         <label className="relative ml-auto min-w-0 basis-full sm:basis-64">
           <span className="sr-only">{p.search}</span>
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
@@ -136,6 +171,35 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
         ))}
       </div>
 
+      {list && list.length > 0 ? (
+        <div className="-mt-1 flex items-center gap-2 overflow-x-auto pb-0.5" role="group" aria-label={p.filters}>
+          <button type="button" className={chip} aria-pressed={!activeMethod} onClick={() => setMethod(null)}>
+            {p.allMethods} {inScope.length}
+          </button>
+          {methods.map(([m, n]) => (
+            <button key={m} type="button" className={chip} aria-pressed={activeMethod === m} onClick={() => setMethod(activeMethod === m ? null : m)}>
+              {m} {n}
+            </button>
+          ))}
+          {tab === "submitted" ? (
+            <button type="button" className={`${chip} ml-auto`} aria-pressed={onlyLate} onClick={() => setOnlyLate(!onlyLate)}>
+              {p.onlyLate}
+            </button>
+          ) : (
+            <label className="ml-auto flex items-center gap-2 text-sm text-muted">
+              {p.rangeLabel}
+              <select className="field !min-h-9 !w-auto !py-0 text-text" value={range} onChange={(e) => setRange(e.target.value as Range)}>
+                {(["all", "today", "week", "month"] as const).map((r) => (
+                  <option key={r} value={r}>
+                    {p.range[r]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      ) : null}
+
       <div role="status" className="empty:hidden">
         {done ? <p className="enter rounded-[10px] bg-soft p-3.5">{done}</p> : null}
       </div>
@@ -146,13 +210,13 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
         <p role="status" className="py-10 text-center text-muted">{p.loading}</p>
       ) : shown.length === 0 ? (
         <div className="rounded-[14px] border border-line bg-card px-6 py-12 text-center">
-          <p className="font-display text-xl font-semibold">{tab === "submitted" && !query ? p.allDone : p.emptyTitle}</p>
-          <p className="mt-1 text-muted">{tab === "submitted" && !query ? p.empty : p.noMatch}</p>
+          <p className="font-display text-xl font-semibold">{filtering ? p.noMatchTitle : tab === "submitted" ? p.allDone : p.historyEmpty}</p>
+          <p className="mt-1 text-muted">{filtering ? p.noMatch : tab === "submitted" ? p.empty : p.historyHint}</p>
         </div>
       ) : tab === "submitted" && mode === "check" ? (
         <CheckMode rows={shown} busy={busy} onDecide={(id, received, note) => decide([id], received, note)} />
       ) : (
-        <ListMode rows={shown} now={now} actionable={tab === "submitted"} selected={selected} setSelected={setSelected} busy={busy} onDecide={decide} />
+        <ListMode rows={shown} sort={sort} onSort={setSort} now={now} actionable={tab === "submitted"} selected={selected} setSelected={setSelected} busy={busy} onDecide={decide} />
       )}
     </div>
   );
@@ -189,6 +253,8 @@ function ProofLink({ path }: { path: string | null }) {
 /** Rows: who on the left; method, TID and amount right next to the buttons (what you compare with the bank). */
 function ListMode({
   rows,
+  sort,
+  onSort,
   now,
   actionable,
   selected,
@@ -197,6 +263,8 @@ function ListMode({
   onDecide,
 }: {
   rows: PaymentRow[];
+  sort: Sort;
+  onSort: (s: Sort) => void;
   now: number;
   actionable: boolean;
   selected: Set<string>;
@@ -214,6 +282,22 @@ function ListMode({
     else next.add(id);
     setSelected(next);
   };
+  // Click a header: A to Z, click again: Z to A, once more: back to the normal order.
+  const sortHead = (key: SortKey, label: string) => {
+    const on = sort?.key === key;
+    return (
+      <button
+        type="button"
+        onClick={() => onSort(!on ? { key, dir: 1 } : sort.dir === 1 ? { key, dir: -1 } : null)}
+        className="inline-flex min-h-8 items-center gap-1 font-semibold hover:text-text"
+        aria-label={p.sortBy.replace("{col}", label)}
+      >
+        {label}
+        {on ? sort.dir === 1 ? <ArrowUp aria-hidden className="size-3.5 text-accent" /> : <ArrowDown aria-hidden className="size-3.5 text-accent" /> : null}
+      </button>
+    );
+  };
+  const ariaSort = (key: SortKey) => (sort?.key === key ? (sort.dir === 1 ? ("ascending" as const) : ("descending" as const)) : undefined);
   const late = (x: PaymentRow) => actionable && waited(x.submitted_at, now) > LATE_MINUTES;
   const waitText = (x: PaymentRow) => (actionable ? minutesText(waited(x.submitted_at, now)) : when(x.checked_at ?? x.submitted_at));
 
@@ -288,11 +372,11 @@ function ListMode({
                   <span className="sr-only">{p.select}</span>
                 </th>
               ) : null}
-              <th>{p.client}</th>
+              <th aria-sort={ariaSort("client")}>{sortHead("client", p.client)}</th>
               <th>{p.proof}</th>
-              <th className="bg-inset">{p.method}</th>
+              <th className="bg-inset" aria-sort={ariaSort("method")}>{sortHead("method", p.method)}</th>
               <th className="bg-inset">TID</th>
-              <th className="bg-inset">{p.amount}</th>
+              <th className="bg-inset" aria-sort={ariaSort("amount")}>{sortHead("amount", p.amount)}</th>
               <th className="bg-inset">{actionable ? <span className="sr-only">{p.actions}</span> : p.result}</th>
             </tr>
           </thead>
