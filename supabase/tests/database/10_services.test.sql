@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(30);
+select plan(37);
 
 delete from public.user_roles where role_key in ('salesperson', 'pm');
 update public.service_rates set price_low = v.lo
@@ -133,6 +133,19 @@ select is(save_service('{"name":"Long video edit","unit":"minute","usd":{"price"
 reset role;
 select is((select low from app_private.estimate_brief(array['long_video_edit'], 150, null, null, 'USD')), 150::numeric, 'per minute estimate rounds up');
 set local role authenticated;
+
+-- File types: the Owner sets a list; clients may type one; a Sale Lead adds it to the list
+select pg_temp.sign_in('a1');
+select lives_ok($$ select save_service('{"key":"long_video_edit","name":"Long video edit","unit":"minute","usd":{"price":50,"min":40},"outputs":["MP4 video"," MOV "]}') $$, 'Owner sets file types');
+select is((select outputs from service_types where key = 'long_video_edit'), array['MOV', 'MP4 video'], 'file types saved, trimmed');
+select pg_temp.sign_in('c2');
+select lives_ok($$ select create_brief('Edit', 'Long edit', array['long_video_edit'], 300, null, null, array['MP4 video', 'ProRes 422'], null, '{}', null, null, '{"country":"US"}') $$, 'client types a file type');
+select pg_temp.sign_in('d1');
+select throws_ok($$ select add_service_output('long_video_edit', 'ProRes 422') $$, '42501', 'not_allowed', 'Salesperson cannot change the list');
+select pg_temp.sign_in('e1');
+select lives_ok($$ select add_service_output('long_video_edit', 'ProRes 422') $$, 'Sale Lead adds it to the list');
+select lives_ok($$ select add_service_output('long_video_edit', 'prores 422') $$, 'adding again does nothing');
+select is(cardinality((select outputs from service_types where key = 'long_video_edit')), 3, 'no repeat');
 
 -- Studio cost: Owner only
 select pg_temp.sign_in('a1');

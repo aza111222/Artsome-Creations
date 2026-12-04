@@ -8,8 +8,10 @@ import { ClientQuote, type ClientQuoteData } from "@/components/chat/client-quot
 import type { Currency, OrderData } from "@/lib/order";
 import type { LeadRegion } from "@/components/chat/region-box";
 import { QuotePanel } from "@/components/chat/quote-panel";
-import { SERVICE_KEYS, formatEstimate } from "@/lib/brief";
-import { offered, useServiceName, useServices } from "@/lib/services";
+import { FormatPicker } from "@/components/brief/format-picker";
+import { useCurrentUser } from "@/components/current-user";
+import { SERVICE_KEYS, formatEstimate, outputsFor } from "@/lib/brief";
+import { offered, refreshServices, useServiceName, useServices, type Service } from "@/lib/services";
 import { briefArgs, briefComplete, formFrom, type BriefForm, type BriefItem, type ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
@@ -262,6 +264,11 @@ function Summary({ brief, side, currency }: { brief: ChatBrief | null; side: "st
       <Section title={p.overview}>{brief?.overview ? <span className="whitespace-pre-wrap text-muted">{brief.overview}</span> : dash}</Section>
       <Section title={p.services}>{services || dash}</Section>
       <Section title={p.specs}>{size || dash}</Section>
+      {brief?.output_formats?.length ? (
+        <Section title={p.files}>
+          <Files brief={brief} />
+        </Section>
+      ) : null}
       {brief?.links?.length ? (
         <Section title={t.brief.links}>
           <ul className="flex flex-col gap-1">
@@ -284,6 +291,80 @@ function Summary({ brief, side, currency }: { brief: ChatBrief | null; side: "st
         ) : null}
       </Section>
     </>
+  );
+}
+
+/** File types; one typed by the client or Salesperson can go on a service's list (Sale Lead, Owner). */
+function Files({ brief }: { brief: ChatBrief }) {
+  const { t } = useLanguage();
+  const p = t.chat.brief;
+  const { role } = useCurrentUser();
+  const list = useServices();
+  const name = useServiceName();
+  const mine = (list ?? []).filter((s) => brief.services.includes(s.key));
+  const known = (f: string) => mine.some((s) => s.outputs.some((o) => o.toLowerCase() === f.toLowerCase()));
+  const canAdd = role === "sales_lead" || role === "owner";
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {(brief.output_formats ?? []).map((f) =>
+        list === null || known(f) ? (
+          <li key={f}>{f}</li>
+        ) : (
+          <li key={f} className="flex flex-col gap-1">
+            <span>
+              {f} <span className="text-xs text-muted">· {p.notOnList}</span>
+            </span>
+            {canAdd ? <AddToList text={f} services={mine.filter((s) => !s.outputs.some((o) => o.toLowerCase() === f.toLowerCase()))} name={name} /> : null}
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
+function AddToList({ text, services, name }: { text: string; services: Service[]; name: (key: string) => string }) {
+  const { t } = useLanguage();
+  const p = t.chat.brief;
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(text);
+  const [key, setKey] = useState(services[0]?.key ?? "");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (services.length === 0) return null;
+  if (!open)
+    return (
+      <button type="button" className="self-start text-sm font-semibold text-accent underline underline-offset-2" onClick={() => setOpen(true)}>
+        {p.addToList}
+      </button>
+    );
+  return (
+    <form
+      className="enter flex flex-wrap items-center gap-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!value.trim() || !key || busy) return;
+        setBusy(true);
+        const { error } = await createClient().rpc("add_service_output", { p_key: key, p_text: value.trim() });
+        setBusy(false);
+        if (error) return setFailed(true);
+        setOpen(false);
+        refreshServices();
+      }}
+    >
+      {/* The spelling can be fixed before it goes on the list. */}
+      <input className="field min-w-0 flex-1 basis-32 font-normal" value={value} maxLength={40} aria-label={p.addToList} onChange={(e) => setValue(e.target.value)} />
+      {services.length > 1 ? (
+        <select className="field bg-card font-normal" value={key} aria-label={p.services} onChange={(e) => setKey(e.target.value)}>
+          {services.map((s) => (
+            <option key={s.key} value={s.key}>{name(s.key)}</option>
+          ))}
+        </select>
+      ) : null}
+      <button type="submit" className="btn btn-compact" disabled={busy}>
+        {services.length > 1 ? p.addToList : p.addToListOf.replace("{name}", name(services[0].key))}
+      </button>
+      {failed ? <p className="basis-full text-sm font-semibold text-accent">{p.addListFailed}</p> : null}
+    </form>
   );
 }
 
@@ -327,12 +408,16 @@ function EditForm({ brief, busy, onCancel, onSave, currency }: { currency: Curre
           </label>
         ))}
       </fieldset>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 items-end gap-2">
         {field(p.length, <input className="field font-normal" inputMode="numeric" value={form.length} onChange={(e) => set({ length: e.target.value })} />)}
         {field(p.scenes, <input className="field font-normal" inputMode="numeric" value={form.scenes} onChange={(e) => set({ scenes: e.target.value })} />)}
         {field(p.characters, <input className="field font-normal" inputMode="numeric" value={form.characters} onChange={(e) => set({ characters: e.target.value })} />)}
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-sm font-semibold">{p.files}</legend>
+        <FormatPicker compact choices={outputsFor(form.services, list)} value={form.outputs} onChange={(outputs) => set({ outputs })} />
+      </fieldset>
+      <div className="grid grid-cols-2 items-end gap-2">
         {field(p.wantedBy, <input className="field font-normal" type="date" value={form.wantedBy} onChange={(e) => set({ wantedBy: e.target.value })} />)}
         {field(p.budget.replace("{cur}", currency), <input className="field font-normal" inputMode="decimal" value={form.budget} onChange={(e) => set({ budget: e.target.value })} />)}
       </div>

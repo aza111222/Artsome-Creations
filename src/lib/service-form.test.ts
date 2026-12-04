@@ -59,6 +59,7 @@ describe("service form", () => {
         { qty: 5, pct: 10 },
         { qty: 10, pct: 15 },
       ],
+      outputs: [],
     });
   });
 

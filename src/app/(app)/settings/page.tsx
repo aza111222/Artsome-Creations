@@ -13,7 +13,7 @@ export default async function Page() {
   if (session?.role_key !== "owner") redirect("/dashboard");
 
   const [types, rates, floors, settings, methods, numbers, hoursRows, steps, costs] = await Promise.all([
-    supabase.from("service_types").select("key, unit, sort, label, name_ur, hint_en, is_active").is("deleted_at", null).order("sort"),
+    supabase.from("service_types").select("key, unit, sort, label, name_ur, hint_en, is_active, outputs").is("deleted_at", null).order("sort"),
     supabase.from("service_rates").select("service_key, price_low, price_high, price_low_pkr, price_high_pkr"),
     supabase.from("service_rate_floors").select("service_key, price_min, price_min_pkr"),
     supabase.from("studio_settings").select("key, enabled"),
@@ -45,6 +45,7 @@ export default async function Page() {
     nameUr: t.name_ur,
     hint: t.hint_en,
     active: t.is_active,
+    outputs: t.outputs ?? [],
     hours: Number(hoursRows.data.find((h) => h.service_key === t.key)?.hours_per_unit ?? 0),
     steps: steps.data.filter((s) => s.service_key === t.key).map((s) => ({ qty: Number(s.min_qty), pct: Number(s.pct) })),
   }));

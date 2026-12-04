@@ -41,6 +41,7 @@ import {
 } from "@/lib/region";
 import { createClient } from "@/lib/supabase/client";
 import { hintOf, nameOf, offered, useServices } from "@/lib/services";
+import { FormatPicker } from "./format-picker";
 
 /** One question group at a time. The price guide updates while the client chooses. */
 export function BriefWizard({ net }: { net: NetSignals }) {
@@ -451,26 +452,10 @@ function SizeStep({ draft, errors, onChange }: StepProps) {
           {b.outputs}{" "}
           <span className="font-normal text-muted">({t.brief.optional})</span>
         </legend>
-        {choices.length === 0 ? (
+        {choices.length === 0 && draft.outputs.length === 0 ? (
           <p className="text-muted">{b.outputsNone}</p>
         ) : null}
-        {choices.map((choice) => (
-          <label key={choice} className="flex min-h-11 items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-5 accent-[var(--btn)]"
-              checked={draft.outputs.includes(choice)}
-              onChange={(e) =>
-                onChange({
-                  outputs: e.target.checked
-                    ? [...draft.outputs, choice]
-                    : draft.outputs.filter((o) => o !== choice),
-                })
-              }
-            />
-            {choice}
-          </label>
-        ))}
+        <FormatPicker choices={choices} value={draft.outputs} onChange={(outputs) => onChange({ outputs })} />
       </fieldset>
     </>
   );

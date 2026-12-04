@@ -28,6 +28,12 @@ export type ClientQuoteData = {
   advance_pct: number;
 };
 
+/** Whole percent of a saving (one decimal when under 1%). */
+const pctOf = (part: number, of: number) => {
+  const pct = of > 0 ? (part * 100) / of : 0;
+  return pct < 1 ? Math.round(pct * 10) / 10 : Math.round(pct);
+};
+
 /** The client's latest sent quote, or null. Loaded once per lead and again when asked. */
 export function useClientQuote(leadId: string, enabled: boolean) {
   const [quote, setQuote] = useState<ClientQuoteData | null>(null);
@@ -83,13 +89,13 @@ export function ClientQuote({ quote, onAccepted }: { quote: ClientQuoteData; onA
             </p>
             {Number(quote.package_saving ?? 0) > 0 ? (
               <p className="flex justify-between font-semibold text-ok">
-                {c.packageSaving}
+                {`${c.packageSaving} (${pctOf(Number(quote.package_saving), Number(quote.regular_total))}%)`}
                 <span className="tabular-nums">- {money(Number(quote.package_saving))}</span>
               </p>
             ) : null}
             {Number(quote.discount) > 0 ? (
               <p className="flex justify-between font-semibold text-ok">
-                {c.saving}
+                {`${c.saving} (${pctOf(Number(quote.discount), Number(quote.regular_total) - Number(quote.package_saving ?? 0))}%)`}
                 <span className="tabular-nums">- {money(Number(quote.discount))}</span>
               </p>
             ) : null}

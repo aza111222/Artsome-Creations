@@ -32,7 +32,7 @@ where s.key = v.key;
 
 -- A brief may now pick from more services.
 alter table public.lead_briefs drop constraint lead_briefs_services_check;
-alter table public.lead_briefs add constraint lead_briefs_services_check check (cardinality(services) <= 30);
+alter table public.lead_briefs add constraint lead_briefs_services_check check (cardinality(services) <= 100);
 
 ---------------------------------------------------------------------------------------------
 -- Package steps: from this quantity, this % off. Sales staff may read them.
@@ -153,6 +153,12 @@ begin
     seen := seen || sq;
   end loop;
   if cardinality(seen) > 10 then raise exception 'invalid_step' using errcode = '22023'; end if;
+  -- File types clients can pick for this service.
+  if p ? 'outputs' and (jsonb_typeof(p -> 'outputs') is distinct from 'array' or jsonb_array_length(p -> 'outputs') > 20
+     or exists (select 1 from jsonb_array_elements(p -> 'outputs') o
+                where jsonb_typeof(o) <> 'string' or char_length(btrim(o #>> '{}')) not between 1 and 40)) then
+    raise exception 'invalid_service' using errcode = '22023';
+  end if;
 
   if k is null then
     base := left(trim(both '_' from regexp_replace(lower(nm), '[^a-z0-9]+', '_', 'g')), 40);
@@ -161,14 +167,16 @@ begin
     while exists (select 1 from public.service_types where key = k) loop
       n := n + 1; k := base || '_' || n;
     end loop;
-    insert into public.service_types (key, label, sort, unit, is_active, name_ur, hint_en, hint_ur)
+    insert into public.service_types (key, label, sort, unit, is_active, name_ur, hint_en, hint_ur, outputs)
     values (k, nm, coalesce((select max(sort) from public.service_types), 0) + 1, v_unit,
             coalesce((p ->> 'active')::boolean, true), nm_ur, nullif(btrim(coalesce(p ->> 'hint', '')), ''),
-            nullif(btrim(coalesce(p ->> 'hint_ur', '')), ''));
+            nullif(btrim(coalesce(p ->> 'hint_ur', '')), ''),
+            array(select distinct btrim(o) from jsonb_array_elements_text(coalesce(p -> 'outputs', '[]')) o));
   else
     update public.service_types set label = nm, unit = v_unit, name_ur = nm_ur,
            hint_en = nullif(btrim(coalesce(p ->> 'hint', '')), ''), hint_ur = nullif(btrim(coalesce(p ->> 'hint_ur', '')), ''),
-           is_active = coalesce((p ->> 'active')::boolean, is_active)
+           is_active = coalesce((p ->> 'active')::boolean, is_active),
+           outputs = case when p ? 'outputs' then array(select distinct btrim(o) from jsonb_array_elements_text(p -> 'outputs') o) else outputs end
     where key = k and deleted_at is null;
     if not found then raise exception 'service_not_found' using errcode = 'P0002'; end if;
   end if;
@@ -509,6 +517,196 @@ begin
   );
 end
 $$;
+
+
+---------------------------------------------------------------------------------------------
+-- Briefs: no small limit on services; file types may be typed (the Salesperson may add them).
+---------------------------------------------------------------------------------------------
+alter table public.lead_briefs drop constraint lead_briefs_output_formats_check;
+alter table public.lead_briefs add constraint lead_briefs_output_formats_check check (cardinality(output_formats) <= 20);
+
+create or replace function app_private.create_brief(
+  p_project_name text,
+  p_overview text,
+  p_services text[],
+  p_length_seconds integer,
+  p_scenes integer,
+  p_characters integer,
+  p_output_formats text[],
+  p_wanted_by date,
+  p_links text[],
+  p_budget_usd numeric,
+  p_phone text,
+  p_signals jsonb
+) returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+  new_lead uuid;
+  assignee uuid;
+  my_name text;
+  my_email text;
+  est record;
+  link text;
+  region jsonb;
+  cur text;
+begin
+  if app_private.active_role() is distinct from 'client' then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  if char_length(btrim(coalesce(p_project_name, ''))) not between 1 and 120
+     or char_length(btrim(coalesce(p_overview, ''))) not between 1 and 4000 then
+    raise exception 'invalid_brief' using errcode = '22023';
+  end if;
+  if coalesce(cardinality(p_services), 0) not between 1 and 100
+     or array_position(p_services, null) is not null
+     or exists (
+       select 1 from unnest(p_services) as s
+       where not exists (select 1 from public.service_types t where t.key = s and t.is_active)
+     ) then
+    raise exception 'invalid_services' using errcode = '22023';
+  end if;
+  -- File types: from the lists or typed by the client (short text).
+  if coalesce(cardinality(p_output_formats), 0) > 20
+     or exists (select 1 from unnest(coalesce(p_output_formats, '{}')) f where f is null or char_length(btrim(f)) not between 1 and 40) then
+    raise exception 'invalid_brief' using errcode = '22023';
+  end if;
+  foreach link in array coalesce(p_links, '{}') loop
+    if link is null or char_length(link) > 500 or link !~* '^https?://[^ ]+$' then
+      raise exception 'invalid_link' using errcode = '22023';
+    end if;
+  end loop;
+  if exists (
+    select 1 from public.leads l
+    join public.lead_briefs b on b.lead_id = l.id
+    where l.client_id = me and b.project_name = btrim(p_project_name)
+      and l.created_at > now() - interval '5 minutes'
+  ) then
+    raise exception 'duplicate_brief' using errcode = '23505';
+  end if;
+
+  select p.display_name, u.email::text into my_name, my_email
+  from public.profiles p join auth.users u on u.id = p.id where p.id = me;
+  -- Currency: the client's locked region, else a guess from the signals (unsure means USD).
+  region := app_private.region_guess(p_signals, p_phone);
+  cur := coalesce(app_private.client_currency(me), region ->> 'currency');
+  if cur = 'PKR' and exists (
+    select 1 from unnest(p_services) s join public.service_rates x on x.service_key = s where x.price_low_pkr is null
+  ) then
+    raise exception 'invalid_services' using errcode = '22023';
+  end if;
+  select * into est from app_private.estimate_brief(p_services, p_length_seconds, p_scenes, p_characters, cur);
+
+  -- One lead at a time picks a Salesperson, so two leads never see the same counts.
+  perform pg_advisory_xact_lock(hashtext('app_private.lead_assignment'));
+  assignee := app_private.pick_salesperson();
+
+  insert into public.leads (client_id, contact_name, contact_email, contact_phone, source, assigned_to, respond_by,
+                            currency, region_signals, region_check)
+  values (me, my_name, my_email, nullif(btrim(p_phone), ''), 'brief', assignee, now() + interval '24 hours',
+          cur, app_private.clean_signals(p_signals),
+          app_private.client_currency(me) is null and (region ->> 'check')::boolean)
+  returning id into new_lead;
+
+  insert into public.lead_briefs (
+    lead_id, project_name, overview, services, length_seconds, scenes, characters,
+    output_formats, wanted_by, links, budget_usd, estimate_low, estimate_high, status
+  ) values (
+    new_lead, btrim(p_project_name), btrim(p_overview), p_services, p_length_seconds, p_scenes, p_characters,
+    coalesce(p_output_formats, '{}'), p_wanted_by, coalesce(p_links, '{}'), p_budget_usd, est.low, est.high, 'confirmed'
+  );
+
+  insert into public.lead_events (lead_id, kind, actor_id, details)
+  values (new_lead, 'brief_sent', me, jsonb_build_object('source', 'brief'));
+  if assignee is not null then
+    insert into public.lead_events (lead_id, kind, details)
+    values (new_lead, 'assigned', jsonb_build_object('to', assignee, 'how', 'auto'));
+  end if;
+
+  return new_lead;
+end
+$$;
+
+drop function public.save_brief(uuid, text, text, text[], integer, integer, integer, date, numeric);
+drop function app_private.save_brief(uuid, text, text, text[], integer, integer, integer, date, numeric);
+create function app_private.save_brief(
+  p_lead uuid, p_project_name text, p_overview text, p_services text[], p_length_seconds integer,
+  p_scenes integer, p_characters integer, p_wanted_by date, p_budget_usd numeric, p_output_formats text[]
+) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare est record;
+begin
+  if app_private.lead_side(p_lead) is distinct from 'staff' then raise exception 'not_allowed' using errcode = '42501'; end if;
+  if app_private.ensure_draft(p_lead) not in ('draft', 'changes_requested') then
+    raise exception 'brief_locked' using errcode = '55000';
+  end if;
+  if char_length(btrim(coalesce(p_project_name, ''))) > 120 or char_length(btrim(coalesce(p_overview, ''))) > 4000
+     or coalesce(cardinality(p_services), 0) > 100 or array_position(coalesce(p_services, '{}'), null) is not null
+     or coalesce(cardinality(p_output_formats), 0) > 20
+     or exists (select 1 from unnest(coalesce(p_output_formats, '{}')) f where f is null or char_length(btrim(f)) not between 1 and 40)
+     or exists (select 1 from unnest(coalesce(p_services, '{}')) s where not exists (select 1 from public.service_types t where t.key = s and t.is_active))
+     or (p_budget_usd is not null and p_budget_usd < 0) then
+    raise exception 'invalid_brief' using errcode = '22023';
+  end if;
+  select * into est from app_private.estimate_brief(coalesce(p_services, '{}'), p_length_seconds, p_scenes, p_characters,
+    (select currency from public.leads where id = p_lead));
+  update public.lead_briefs
+  set project_name = btrim(coalesce(p_project_name, '')), overview = btrim(coalesce(p_overview, '')),
+      services = coalesce(p_services, '{}'), length_seconds = p_length_seconds, scenes = p_scenes,
+      characters = p_characters, wanted_by = p_wanted_by, budget_usd = p_budget_usd,
+      estimate_low = est.low, estimate_high = est.high,
+      -- Null keeps the file types as they are.
+      output_formats = coalesce((select array_agg(distinct btrim(f)) from unnest(p_output_formats) f), case when p_output_formats is null then output_formats else '{}' end)
+  where lead_id = p_lead;
+end
+$$;
+
+create function public.save_brief(
+  p_lead uuid, p_project_name text, p_overview text, p_services text[], p_length_seconds integer,
+  p_scenes integer, p_characters integer, p_wanted_by date, p_budget_usd numeric, p_output_formats text[] default null
+) returns void
+language sql set search_path = ''
+as $$ select app_private.save_brief(p_lead, p_project_name, p_overview, p_services, p_length_seconds, p_scenes, p_characters, p_wanted_by, p_budget_usd, p_output_formats) $$;
+
+-- A Sale Lead or the Owner puts a typed file type on a service's list (spelling fixed first).
+create function app_private.add_service_output(p_key text, p_text text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare v text := btrim(coalesce(p_text, ''));
+begin
+  if app_private.active_role() not in ('sales_lead', 'owner') then raise exception 'not_allowed' using errcode = '42501'; end if;
+  if char_length(v) not between 1 and 40 then raise exception 'invalid_output' using errcode = '22023'; end if;
+  update public.service_types set outputs = outputs || v
+  where key = p_key and deleted_at is null and not (lower(v) = any (select lower(o) from unnest(outputs) o));
+  if not found and not exists (select 1 from public.service_types where key = p_key and deleted_at is null) then
+    raise exception 'service_not_found' using errcode = 'P0002';
+  end if;
+  if cardinality((select outputs from public.service_types where key = p_key)) > 20 then
+    raise exception 'invalid_output' using errcode = '22023';
+  end if;
+end
+$$;
+create function public.add_service_output(p_key text, p_text text) returns void
+language sql set search_path = '' as $$ select app_private.add_service_output(p_key, p_text) $$;
+
+revoke all on function
+  app_private.save_brief(uuid, text, text, text[], integer, integer, integer, date, numeric, text[]),
+  app_private.add_service_output(text, text)
+from public, anon, authenticated;
+grant execute on function
+  app_private.save_brief(uuid, text, text, text[], integer, integer, integer, date, numeric, text[]),
+  app_private.add_service_output(text, text)
+to authenticated;
+revoke all on function
+  public.save_brief(uuid, text, text, text[], integer, integer, integer, date, numeric, text[]),
+  public.add_service_output(text, text)
+from public, anon;
+grant execute on function
+  public.save_brief(uuid, text, text, text[], integer, integer, integer, date, numeric, text[]),
+  public.add_service_output(text, text)
+to authenticated;
 
 ---------------------------------------------------------------------------------------------
 -- Public wrappers and grants

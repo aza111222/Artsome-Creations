@@ -16,6 +16,8 @@ export type ServiceForm = {
   usd: { price: string; min: string };
   pkr: { price: string; min: string };
   steps: StepDraft[];
+  /** File types clients can pick. */
+  outputs: string[];
 };
 
 export type ServiceError = "name" | "hours" | "usd" | "pkr" | "step" | "stepBelowMin";
@@ -34,6 +36,7 @@ export const emptyForm = (): ServiceForm => ({
   usd: { price: "", min: "" },
   pkr: { price: "", min: "" },
   steps: [],
+  outputs: [],
 });
 
 export const formFrom = (row: RateRow): ServiceForm => ({
@@ -47,6 +50,7 @@ export const formFrom = (row: RateRow): ServiceForm => ({
   usd: { price: text(row.low), min: text(row.min) },
   pkr: row.pkr ? { price: text(row.pkr.low), min: text(row.pkr.min) } : { price: "", min: "" },
   steps: (row.steps ?? []).map((s) => ({ qty: String(s.qty), pct: String(s.pct) })),
+  outputs: row.outputs ?? [],
 });
 
 /** Price after a package step, rounded like the database (2 decimals). */
@@ -108,6 +112,7 @@ export function toPayload(form: ServiceForm) {
     steps: form.steps
       .map((s) => ({ qty: Number(s.qty.trim()), pct: parseMoney(s.pct) }))
       .sort((a, b) => a.qty - b.qty),
+    outputs: form.outputs,
   };
 }
 

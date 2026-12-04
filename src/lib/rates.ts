@@ -21,6 +21,7 @@ export type RateRow = {
   active?: boolean;
   hours?: number;
   steps?: { qty: number; pct: number }[];
+  outputs?: string[];
 };
 
 /** What the person typed (Price and Minimum), kept as text so a half typed number is not lost. */

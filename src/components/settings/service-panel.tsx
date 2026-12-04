@@ -59,6 +59,12 @@ export function ServicePanel({
   const below = new Set(stepsBelowMin(form));
   const gain = profit(form, costs);
   const unitWord = p.units[form.unit].replace("per ", "");
+  const [newFile, setNewFile] = useState("");
+  function addFile() {
+    const text = newFile.trim();
+    if (text && form.outputs.length < 20 && !form.outputs.some((o) => o.toLowerCase() === text.toLowerCase())) set({ outputs: [...form.outputs, text] });
+    setNewFile("");
+  }
 
   async function save() {
     setTried(true);
@@ -296,6 +302,48 @@ export function ServicePanel({
           ) : null}
           <span className={`text-xs ${below.size > 0 ? "font-semibold text-accent" : "text-muted"}`}>{below.size > 0 ? p.errors.stepBelowMin : p.stepRule}</span>
           {fieldError("step")}
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-semibold">{p.files}</legend>
+          <span className="-mt-1 text-xs text-muted">{p.filesHint}</span>
+          {form.outputs.length > 0 ? (
+            <ul className="flex flex-wrap gap-1.5">
+              {form.outputs.map((o) => (
+                <li key={o} className="inline-flex items-center gap-1 rounded-full bg-soft py-0.5 pr-1 pl-3 text-sm">
+                  {o}
+                  <button
+                    type="button"
+                    className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:text-accent"
+                    aria-label={p.removeFile.replace("{name}", o)}
+                    onClick={() => set({ outputs: form.outputs.filter((x) => x !== o) })}
+                  >
+                    <X aria-hidden className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="flex gap-2">
+            <input
+              className="field min-w-0 flex-1 !bg-card"
+              value={newFile}
+              maxLength={40}
+              placeholder={p.filePh}
+              aria-label={p.files}
+              onChange={(e) => setNewFile(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addFile();
+                }
+              }}
+            />
+            <button type="button" className="btn-ghost btn-compact flex-none" disabled={!newFile.trim()} onClick={addFile}>
+              <Plus aria-hidden className="size-4" />
+              {p.addFile}
+            </button>
+          </div>
         </fieldset>
 
         <div className="flex items-center justify-between gap-3">

@@ -25,6 +25,7 @@ let packageSteps = [
   { service_key: "reel_editing", min_qty: 10, pct: 10 },
   { service_key: "reel_editing", min_qty: 30, pct: 20 },
 ];
+const serviceOutputs = { rigged_character: ["MP4 video", "GIF", "WebM with transparency"], animated_emotes: ["GIF at 112, 56 and 28 px", "APNG", "WebP"] };
 let studioCosts = { cost_per_hour_pkr: 500, usd_rate: 280 };
 const pkgPct = (svc, qty) => packageSteps.filter((s) => s.service_key === svc && s.min_qty <= qty).reduce((m, s) => Math.max(m, s.pct), 0);
 
@@ -38,6 +39,7 @@ const brief = (status, extra = {}) => ({
   characters: 1,
   wanted_by: "2027-01-10",
   links: [],
+  output_formats: ["MP4 video", "Prores 422"],
   budget_usd: 70,
   estimate_low: 84,
   estimate_high: 135,
@@ -109,6 +111,7 @@ const SCENES = {
     quotes.push({ ...quotes[0], id: "44444444-4444-4444-8444-444444444441", version: 1, status: "superseded" });
   },
   owner: () => (role = "owner"),
+  brief_draft: () => ((role = "salesperson"), (state.brief = brief("draft")), (quotes = []), (lines = [])),
   // 10 emotes: the Owner's 10+ step lowers the rate without approval.
   pkg_sales: () => ((role = "salesperson"), (state.brief = brief("confirmed", { scenes: 10, budget_usd: 200 })), (quotes = []), (lines = [])),
   pkg_client: () => {
@@ -257,7 +260,7 @@ const tables = () => ({
   quotes,
   quote_lines: lines,
   service_types: [
-    ...Object.keys(UNITS).map((key, i) => ({ key, label: { rigged_character: "Rigged character animation", animated_emotes: "Animated emotes", stream_overlay: "Stream overlay", gif: "GIF" }[key], name_ur: null, hint_en: null, hint_ur: null, outputs: [], unit: UNITS[key], sort: i, is_active: true, deleted_at: null })),
+    ...Object.keys(UNITS).map((key, i) => ({ key, label: { rigged_character: "Rigged character animation", animated_emotes: "Animated emotes", stream_overlay: "Stream overlay", gif: "GIF" }[key], name_ur: null, hint_en: null, hint_ur: null, outputs: serviceOutputs[key] ?? [], unit: UNITS[key], sort: i, is_active: true, deleted_at: null })),
     ...extraServices.map((sv, i) => ({ ...sv, sort: 10 + i })),
   ],
   service_production_hours: [...Object.entries(HOURS).map(([k, v]) => ({ service_key: k, hours_per_unit: v }))],
@@ -327,6 +330,7 @@ function rpc(name, a) {
   if (name === "service_usage") return a.p_key === "reel_editing" ? { leads: 2, projects: 1 } : { leads: 0, projects: 0 };
   if (name === "set_service_active") return (extraServices.find((x) => x.key === a.p_key) ?? {}).is_active = a.p_active, null;
   if (name === "delete_service") return (extraServices = extraServices.filter((x) => x.key !== a.p_key)), null;
+  if (name === "add_service_output") return (serviceOutputs[a.p_key] = [...(serviceOutputs[a.p_key] ?? []), a.p_text]), null;
   if (name === "save_studio_costs") return (studioCosts = { cost_per_hour_pkr: a.p_cost, usd_rate: a.p_rate }), null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
   if (name === "save_quote") {
