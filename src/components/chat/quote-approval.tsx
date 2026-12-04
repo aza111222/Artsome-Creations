@@ -3,8 +3,8 @@
 import { Check, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "@/lib/i18n";
+import { useCur, useMoney } from "@/lib/money";
 import {
-  money,
   parsePrice,
   quoteError,
   shortDate,
@@ -38,6 +38,8 @@ export function QuoteApproval({
   isOwner: boolean;
   reload: () => Promise<void>;
 }) {
+  const money = useMoney();
+  const cur = useCur();
   const { t } = useLanguage();
   const q = t.quote;
   const a = q.approve;
@@ -211,7 +213,7 @@ export function QuoteApproval({
       ) : mode === "change" ? (
         <div className="flex flex-col gap-3 rounded-xl bg-inset p-3">
           <label className="flex flex-col gap-1.5 text-sm text-muted">
-            {a.newTotal}
+            {cur(a.newTotal)}
             <input
               className="field text-text"
               inputMode="decimal"

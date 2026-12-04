@@ -24,6 +24,7 @@ import {
   type Stage,
   type Tab,
 } from "@/lib/leads";
+import { RegionBox, type LeadRegion } from "@/components/chat/region-box";
 import { useLanguage } from "@/lib/i18n";
 import { PREFERENCE_KEYS, usePreference, writePreference } from "@/lib/preferences";
 import { createClient } from "@/lib/supabase/client";
@@ -219,11 +220,11 @@ function Money({ lead }: { lead: Lead }) {
   const { t } = useLanguage();
   const l = t.leads;
   const b = lead.brief;
-  const est = b ? range(b.estimate_low, b.estimate_high) : null;
+  const est = b ? range(b.estimate_low, b.estimate_high, lead.currency) : null;
   return (
     <span className="flex flex-col">
       <span className="flex flex-wrap items-center gap-x-2">
-        {b?.budget_usd ? <b>{money(b.budget_usd)}</b> : <span className="text-muted">{l.noBudget}</span>}
+        {b?.budget_usd ? <b>{money(b.budget_usd, lead.currency)}</b> : <span className="text-muted">{l.noBudget}</span>}
         {belowEstimate(lead) ? (
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#8a5a00] dark:text-[#e0b04a]">
             <span aria-hidden className="size-1.5 rounded-full bg-[#d89a00]" />
@@ -411,6 +412,12 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
         </span>
       </Section>
 
+      <RegionBox
+        leadId={lead.id}
+        region={{ currency: lead.currency ?? "USD", region_signals: (lead.region_signals ?? null) as LeadRegion["region_signals"], region_check: Boolean(lead.region_check) }}
+        onChanged={async () => window.location.reload()}
+      />
+
       <Section title={d.brief}>
         {b ? (
           <>
@@ -426,7 +433,10 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
 
       {b ? (
         <Section title={d.budget}>
-          <span>{b.budget_usd ? d.clientBudget.replace("{n}", b.budget_usd.toLocaleString("en-US")) : l.noBudget}{range(b.estimate_low, b.estimate_high) ? ` · ${l.estimate.replace("{range}", range(b.estimate_low, b.estimate_high)!)}` : ""}</span>
+          <span>
+            {b.budget_usd ? d.clientBudget.replace("{cur}", lead.currency === "PKR" ? "Rs" : "USD").replace("{n}", b.budget_usd.toLocaleString("en-US")) : l.noBudget}
+            {range(b.estimate_low, b.estimate_high, lead.currency) ? ` · ${l.estimate.replace("{range}", range(b.estimate_low, b.estimate_high, lead.currency)!)}` : ""}
+          </span>
           {belowEstimate(lead) ? (
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#8a5a00] dark:text-[#e0b04a]">
               <span aria-hidden className="size-1.5 rounded-full bg-[#d89a00]" />

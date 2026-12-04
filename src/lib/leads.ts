@@ -5,7 +5,7 @@ export type Stage = (typeof STAGES)[number];
 
 /** What the page asks the database for. Row level security decides which leads come back. */
 export const LEAD_COLUMNS =
-  "id, contact_name, contact_email, contact_phone, source, stage, stage_changed_at, lost_reason, next_step, next_step_at, respond_by, created_at, lead_briefs(project_name, services, length_seconds, wanted_by, budget_usd, estimate_low, estimate_high), quotes(status)";
+  "id, contact_name, contact_email, contact_phone, source, currency, region_signals, region_check, stage, stage_changed_at, lost_reason, next_step, next_step_at, respond_by, created_at, lead_briefs(project_name, services, length_seconds, wanted_by, budget_usd, estimate_low, estimate_high), quotes(status)";
 
 type BriefRow = {
   project_name: string;
@@ -23,6 +23,11 @@ export type LeadRow = {
   contact_email: string | null;
   contact_phone: string | null;
   source: "brief" | "quote_request" | "chat" | "invite";
+  /** Price list: PKR for Pakistan, USD for the rest. */
+  currency?: "PKR" | "USD";
+  region_signals?: Record<string, string | boolean> | null;
+  /** The region guess was unsure: the Salesperson should check. */
+  region_check?: boolean;
   stage: Stage;
   stage_changed_at: string;
   lost_reason: string | null;
@@ -105,8 +110,9 @@ export const isUrgent = (step: NextStep) => step.kind === "approval" || step.kin
 export const shortDate = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso));
 
-export const money = (n: number) => `USD ${n.toLocaleString("en-US")}`;
-export const range = (low: number | null, high: number | null) => (low == null || high == null ? null : `${money(low)} to ${high.toLocaleString("en-US")}`);
+export const money = (n: number, currency: "PKR" | "USD" = "USD") => `${currency === "PKR" ? "Rs" : "USD"} ${n.toLocaleString("en-US")}`;
+export const range = (low: number | null, high: number | null, currency: "PKR" | "USD" = "USD") =>
+  low == null || high == null ? null : `${money(low, currency)} to ${high.toLocaleString("en-US")}`;
 
 type Errors = Dictionary["leads"]["errors"];
 export const actionError = (error: { code?: string; message?: string }): keyof Errors => {

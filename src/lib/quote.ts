@@ -50,9 +50,10 @@ export type SavedQuote = {
   discount_pct?: number;
   earliest_date?: string | null;
   needs_owner?: boolean;
+  currency?: "PKR" | "USD";
 };
 export const QUOTE_COLUMNS =
-  "id, version, status, target_total, client_total, rush, deadline, free_revisions, note_to_client, discount_reason, decision_note, valid_until, default_total, final_total, rush_amount, discount_amount, discount_pct, earliest_date, needs_owner";
+  "id, version, currency, status, target_total, client_total, rush, deadline, free_revisions, note_to_client, discount_reason, decision_note, valid_until, default_total, final_total, rush_amount, discount_amount, discount_pct, earliest_date, needs_owner";
 
 /** How to deliver when the client wants it sooner than we can. */
 export type DeliveryChoice = "earliest" | "rush" | "ask";

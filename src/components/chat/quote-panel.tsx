@@ -7,6 +7,8 @@ import { QuoteApproval, type ApprovalRow } from "@/components/chat/quote-approva
 import { useCurrentUser } from "@/components/current-user";
 import type { ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
+import { CurrencyContext, useCur, useMoney } from "@/lib/money";
+import type { Currency } from "@/lib/order";
 import {
   DISCOUNT_REASONS,
   QUOTE_COLUMNS,
@@ -14,7 +16,6 @@ import {
   deliveryDate,
   linesArg,
   linesFromBrief,
-  money,
   needsApproval,
   parsePrice,
   parseQty,
@@ -35,7 +36,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Section = "items" | "delivery" | "message";
 type Numbers = { rush: number; validDays: number; maxPct: number };
-type Loaded = { saved: SavedQuote | null; lines: QuoteLine[]; rows: ApprovalRow[]; units: Record<string, Unit>; order: string[]; numbers: Numbers };
+type Loaded = { currency: Currency; saved: SavedQuote | null; lines: QuoteLine[]; rows: ApprovalRow[]; units: Record<string, Unit>; order: string[]; numbers: Numbers };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -47,12 +48,13 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const [quote, types, nums] = await Promise.all([
+    const [quote, types, nums, lead] = await Promise.all([
       supabase.from("quotes").select(QUOTE_COLUMNS).eq("lead_id", leadId).neq("status", "superseded").order("version", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("service_types").select("key, unit").eq("is_active", true).order("sort"),
       supabase.from("studio_numbers").select("key, value"),
+      supabase.from("leads").select("currency").eq("id", leadId).maybeSingle(),
     ]);
-    if (quote.error || types.error || nums.error) return setLoaded("error");
+    if (quote.error || types.error || nums.error || lead.error) return setLoaded("error");
     const saved = (quote.data as SavedQuote | null) ?? null;
     let lines: QuoteLine[] = [];
     let rows: ApprovalRow[] = [];
@@ -69,6 +71,8 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
     const units = Object.fromEntries((types.data ?? []).map((r) => [r.key, r.unit as Unit]));
     const value = (key: string, fallback: number) => Number((nums.data ?? []).find((r) => r.key === key)?.value ?? fallback);
     setLoaded({
+      // A quote keeps the currency it was made in; a new one uses the lead's.
+      currency: saved?.currency ?? (lead.data?.currency as Currency | undefined) ?? "USD",
       saved,
       lines,
       rows,
@@ -92,10 +96,15 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
         <button type="button" className="btn-ghost" onClick={() => void load()}>{t.chat.retry}</button>
       </div>
     );
-  return <QuoteBody key={`${loaded.saved?.id ?? "new"}-${loaded.saved?.status ?? ""}`} leadId={leadId} brief={brief} leadOpen={leadOpen} data={loaded} reload={load} onPill={onPill} />;
+  return (
+    <CurrencyContext.Provider value={loaded.currency}>
+      <QuoteBody key={`${loaded.saved?.id ?? "new"}-${loaded.saved?.status ?? ""}`} leadId={leadId} brief={brief} leadOpen={leadOpen} data={loaded} reload={load} onPill={onPill} />
+    </CurrencyContext.Provider>
+  );
 }
 
 function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: string; brief: ChatBrief | null; leadOpen: boolean; data: Loaded; reload: () => Promise<void>; onPill: (text: string | null) => void }) {
+  const money = useMoney();
   const { t } = useLanguage();
   const q = t.quote;
   const { saved, units, numbers } = data;
@@ -600,6 +609,7 @@ function Items(props: {
   onReason: (reason: DiscountReason) => void;
   onRemoveDiscount: () => void;
 }) {
+  const money = useMoney();
   const { t } = useLanguage();
   const q = t.quote;
   const { lines, preview, units, name } = props;
@@ -719,6 +729,7 @@ function BudgetCard(props: {
   onTarget: (total: number, reason: DiscountReason) => void;
   onQty: (index: number, qty: number) => void;
 }) {
+  const money = useMoney();
   const { t } = useLanguage();
   const q = t.quote;
   const { budget, preview } = props;
@@ -810,6 +821,8 @@ function BudgetCard(props: {
 }
 
 function LineEditor({ line, title, unit, normal, onDone, onRemove }: { line: QuoteLine; title: string; unit: Unit; normal: number | null; onDone: (line: QuoteLine) => void; onRemove?: () => void }) {
+  const cur = useCur();
+  const money = useMoney();
   const { t } = useLanguage();
   const q = t.quote;
   const [qty, setQty] = useState(String(line.qty));
@@ -855,7 +868,7 @@ function LineEditor({ line, title, unit, normal, onDone, onRemove }: { line: Quo
           </div>
         </div>
         <label className="ml-auto flex w-32 flex-col gap-1.5 text-xs text-muted">
-          {q.priceEach}
+          {cur(q.priceEach)}
           <input
             className="field !min-h-10 bg-card text-right text-text tabular-nums"
             inputMode="decimal"
@@ -889,6 +902,7 @@ function LineEditor({ line, title, unit, normal, onDone, onRemove }: { line: Quo
 }
 
 function MatchBudget({ budget, defaultTotal, maxPct, reason, onApply }: { budget: number; defaultTotal: number; maxPct: number; reason: DiscountReason | null; onApply: (total: number, why: DiscountReason) => void }) {
+  const cur = useCur();
   const { t } = useLanguage();
   const q = t.quote;
   const [total, setTotal] = useState(budget.toFixed(2));
@@ -900,7 +914,7 @@ function MatchBudget({ budget, defaultTotal, maxPct, reason, onApply }: { budget
   return (
     <div className="enter flex flex-col gap-3">
       <label className="flex flex-col gap-1.5 text-muted">
-        {q.targetLabel}
+        {cur(q.targetLabel)}
         <input className="field text-text tabular-nums" inputMode="decimal" value={total} aria-invalid={n === null || n <= 0} onChange={(e) => setTotal(e.target.value)} />
       </label>
       <ReasonSelect value={why} onChange={setWhy} />
@@ -913,6 +927,7 @@ function MatchBudget({ budget, defaultTotal, maxPct, reason, onApply }: { budget
 }
 
 function OffNote({ off, pct, maxPct }: { off: number; pct: number; maxPct: number }) {
+  const money = useMoney();
   const { t } = useLanguage();
   const q = t.quote;
   const over = pct > maxPct;
@@ -972,6 +987,7 @@ function Stepper({ label, value, min, max, less, more, onChange }: { label: stri
 
 /** After the client accepts: where the order stands, for the Salesperson, Sale Lead and Owner. */
 function StaffOrder({ leadId }: { leadId: string }) {
+  const money = useMoney();
   const { t } = useLanguage();
   const o = t.staffOrder;
   const { order } = useOrder(leadId, true);

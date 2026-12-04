@@ -5,7 +5,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { ChatErrorKey } from "@/components/chat/lead-chat";
 import { ClientOrder } from "@/components/chat/client-order";
 import { ClientQuote, type ClientQuoteData } from "@/components/chat/client-quote";
-import type { OrderData } from "@/lib/order";
+import type { Currency, OrderData } from "@/lib/order";
+import { RegionBox, type LeadRegion } from "@/components/chat/region-box";
 import { QuotePanel } from "@/components/chat/quote-panel";
 import { SERVICE_KEYS, formatEstimate, type ServiceKey } from "@/lib/brief";
 import { briefArgs, briefComplete, formFrom, type BriefForm, type BriefItem, type ChatBrief } from "@/lib/chat";
@@ -17,6 +18,8 @@ type Act = (call: () => PromiseLike<{ error: { code?: string; message?: string }
 type Props = {
   leadId: string;
   side: "staff" | "client";
+  /** Which price list the lead is on (null while loading). */
+  region?: LeadRegion | null;
   brief: ChatBrief | null;
   items: BriefItem[];
   editable: boolean;
@@ -35,7 +38,7 @@ type Props = {
 };
 
 /** Staff build and send the brief here. The client reads it and confirms or asks for changes. */
-export function BriefPanel({ leadId, side, brief, items, editable, onClose, act, onChanged, error, leadOpen, sent = null, order = null, onOrderChange, focusQuote = 0, className = "" }: Props) {
+export function BriefPanel({ leadId, side, region = null, brief, items, editable, onClose, act, onChanged, error, leadOpen, sent = null, order = null, onOrderChange, focusQuote = 0, className = "" }: Props) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const [editing, setEditing] = useState(false);
@@ -122,6 +125,7 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
 
           {editing ? (
             <EditForm
+              currency={region?.currency ?? "USD"}
               brief={brief}
               busy={busy === "save"}
               onCancel={() => setEditing(false)}
@@ -133,7 +137,10 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
               }}
             />
           ) : (
-            <Summary brief={brief} side={side} />
+            <>
+              {side === "staff" && region ? <RegionBox leadId={leadId} region={region} onChanged={onChanged} /> : null}
+              <Summary brief={brief} side={side} currency={region?.currency ?? "USD"} />
+            </>
           )}
 
           {side === "staff" ? (
@@ -234,7 +241,7 @@ export function BriefPanel({ leadId, side, brief, items, editable, onClose, act,
   );
 }
 
-function Summary({ brief, side }: { brief: ChatBrief | null; side: "staff" | "client" }) {
+function Summary({ brief, side, currency }: { brief: ChatBrief | null; side: "staff" | "client"; currency: Currency }) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const dash = <span className="text-muted">{p.empty}</span>;
@@ -245,7 +252,7 @@ function Summary({ brief, side }: { brief: ChatBrief | null; side: "staff" | "cl
     brief?.characters ? `${p.characters}: ${brief.characters}` : null,
     brief?.wanted_by ? `${p.wantedBy}: ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(brief.wanted_by))}` : null,
   ].filter(Boolean).join(" · ");
-  const estimate = brief?.estimate_low != null && brief.estimate_high != null ? formatEstimate(Number(brief.estimate_low), Number(brief.estimate_high)) : null;
+  const estimate = brief?.estimate_low != null && brief.estimate_high != null ? formatEstimate(Number(brief.estimate_low), Number(brief.estimate_high), currency) : null;
   const below = side === "staff" && brief?.budget_usd != null && brief.estimate_low != null && Number(brief.budget_usd) < Number(brief.estimate_low);
 
   return (
@@ -265,8 +272,8 @@ function Summary({ brief, side }: { brief: ChatBrief | null; side: "staff" | "cl
           </ul>
         </Section>
       ) : null}
-      <Section title={p.budget}>
-        <span>{brief?.budget_usd != null ? p.clientBudget.replace("{n}", Number(brief.budget_usd).toLocaleString("en-US")) : <span className="text-muted">{p.noBudget}</span>}</span>
+      <Section title={p.budget.replace("{cur}", currency)}>
+        <span>{brief?.budget_usd != null ? p.clientBudget.replace("{cur}", currency === "PKR" ? "Rs" : "USD").replace("{n}", Number(brief.budget_usd).toLocaleString("en-US")) : <span className="text-muted">{p.noBudget}</span>}</span>
         {estimate ? <span className="text-muted">{p.estimate.replace("{range}", estimate)}</span> : null}
         {below ? (
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#8a5a00] dark:text-[#e0b04a]">
@@ -279,7 +286,7 @@ function Summary({ brief, side }: { brief: ChatBrief | null; side: "staff" | "cl
   );
 }
 
-function EditForm({ brief, busy, onCancel, onSave }: { brief: ChatBrief | null; busy: boolean; onCancel: () => void; onSave: (form: BriefForm) => boolean }) {
+function EditForm({ brief, busy, onCancel, onSave, currency }: { currency: Currency; brief: ChatBrief | null; busy: boolean; onCancel: () => void; onSave: (form: BriefForm) => boolean }) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const [form, setForm] = useState(() => formFrom(brief));
@@ -322,7 +329,7 @@ function EditForm({ brief, busy, onCancel, onSave }: { brief: ChatBrief | null; 
       </div>
       <div className="grid grid-cols-2 gap-2">
         {field(p.wantedBy, <input className="field font-normal" type="date" value={form.wantedBy} onChange={(e) => set({ wantedBy: e.target.value })} />)}
-        {field(p.budget, <input className="field font-normal" inputMode="decimal" value={form.budget} onChange={(e) => set({ budget: e.target.value })} />)}
+        {field(p.budget.replace("{cur}", currency), <input className="field font-normal" inputMode="decimal" value={form.budget} onChange={(e) => set({ budget: e.target.value })} />)}
       </div>
       {bad ? (
         <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">

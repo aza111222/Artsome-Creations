@@ -52,6 +52,10 @@ const METHODS0 = () => [
 ];
 let methods = METHODS0();
 let hours = { work_start_hour: 10, work_end_hour: 19, work_days: 63 };
+// Price list of the lead on screen. PKR rates: [default, minimum].
+let region = { currency: "USD", region_signals: { country: "US", network: "Comcast", tz: "America/New_York", lang: "en-US" }, region_check: false };
+const PKR_RATES = { rigged_character: [900, 700], animated_emotes: [1500, 1200], stream_overlay: [6000, 5000] };
+const PK_SIGNALS = { country: "PK", network: "PTCL", tz: "Asia/Karachi", lang: "en-PK" };
 
 const savedQuote = (status, extra = {}) => {
   quotes = [
@@ -130,6 +134,12 @@ const SCENES = {
     ];
   },
   accountant_empty: () => (role = "accountant"),
+  // Two price lists
+  pkr_sales: () => ((role = "salesperson"), (region = { currency: "PKR", region_signals: PK_SIGNALS, region_check: false }), (state.brief = brief("confirmed", { budget_usd: 18000, estimate_low: 16800, estimate_high: 32400 }))),
+  pkr_check: () => ((role = "salesperson"), (region = { currency: "USD", region_signals: { country: "PK", network: "PTCL", tz: "Europe/London", lang: "en-GB" }, region_check: true }), (state.brief = brief("confirmed"))),
+  pkr_lead: () => (SCENES.pkr_check(), (role = "sales_lead")),
+  client_brief_pk: () => ((role = "client"), (region = { currency: "PKR", region_signals: PK_SIGNALS, region_check: false })),
+  accountant_pkr: () => (SCENES.accountant(), (toCheck = toCheck.map((x) => ({ ...x, from_abroad: x.code === "AC-1043" })))),
   sent: () => ((state.brief = brief("confirmed")), savedQuote("sent")),
   rejected: () => ((state.brief = brief("confirmed")), savedQuote("rejected", { decision_note: "Too much off. Try fewer emotes instead." })),
 };
@@ -151,7 +161,7 @@ function priceQuote(pLines, target, rush, deadline) {
   if (!Array.isArray(pLines) || pLines.length < 1 || pLines.length > 20) throw new Error("invalid_lines");
   let def = 0, tot = 0, hours = 0;
   const out = pLines.map((l, i) => {
-    const [d, min] = RATES[l.service] ?? (() => { throw new Error("service_not_found"); })();
+    const [d, min] = (region.currency === "PKR" ? PKR_RATES : RATES)[l.service] ?? (() => { throw new Error("service_not_found"); })();
     const price = l.price ?? d;
     if (!(l.qty > 0) || price < 0) throw new Error("invalid_lines");
     def += r2(l.qty * d);
@@ -186,7 +196,7 @@ const tables = () => ({
     {
       id: LEAD, client_id: CLIENT, contact_name: "Maya Khan", contact_email: "maya@example.com", contact_phone: null, source: "chat", stage: order?.status === "started" ? "won" : "interested",
       assigned_to: USER, stage_changed_at: "2026-12-03T09:00:00Z", lost_reason: null, next_step: null, next_step_at: null, respond_by: null,
-      created_at: "2026-12-02T10:00:00Z", lead_briefs: { ...state.brief, project_name: "Wolf stream package", estimate_low: 80, estimate_high: 140 },
+      created_at: "2026-12-02T10:00:00Z", ...region, lead_briefs: { ...state.brief, project_name: "Wolf stream package" },
       quotes: quotes.map((q) => ({ status: q.status })),
     },
     {
@@ -222,8 +232,8 @@ const tables = () => ({
   quote_lines: lines,
   service_types: Object.keys(UNITS).map((key, i) => ({ key, unit: UNITS[key], sort: i, is_active: true })),
   studio_numbers: [...Object.entries(NUMBERS), ...Object.entries(hours)].map(([key, value]) => ({ key, value })),
-  service_rates: Object.keys(UNITS).map((k) => ({ service_key: k, price_low: 4, price_high: 8 })),
-  service_rate_floors: Object.keys(UNITS).map((k) => ({ service_key: k, price_min: 3 })),
+  service_rates: Object.keys(UNITS).map((k, i) => ({ service_key: k, price_low: 4, price_high: 8, price_low_pkr: k === "gif" ? null : 900 + i * 300, price_high_pkr: k === "gif" ? null : 1800 + i * 600 })),
+  service_rate_floors: Object.keys(UNITS).map((k, i) => ({ service_key: k, price_min: 3, price_min_pkr: k === "gif" ? null : 700 + i * 200 })),
   studio_settings: [{ key: "sales_lead_sees_min", enabled: true }, { key: "admin_sees_min", enabled: false }],
   payment_methods: methods,
   orders: order ? [{ id: order.id, lead_id: LEAD }] : [],
@@ -250,6 +260,19 @@ function select(table, params) {
 }
 
 function rpc(name, a) {
+  if (name === "brief_setup") return { currency: region.currency, missing: region.currency === "PKR" ? ["gif"] : [] };
+  if (name === "estimate_brief") {
+    const table = a.p_currency === "PKR" ? { rigged_character: [900, 1800], animated_emotes: [1500, 3000], stream_overlay: [6000, 12000] } : { rigged_character: [4, 7], animated_emotes: [12, 25], stream_overlay: [40, 90], gif: [15, 30] };
+    let lo = 0, hi = 0;
+    for (const sv of a.p_services ?? []) {
+      const [l, h] = table[sv] ?? [0, 0];
+      const n = UNITS[sv] === "second" ? Math.max(a.p_length ?? 5, 1) * Math.max(a.p_characters ?? 1, 1) : Math.max(a.p_scenes ?? 1, 1);
+      lo += l * n; hi += h * n;
+    }
+    return [{ low: lo, high: hi }];
+  }
+  if (name === "set_lead_currency") return (region = { ...region, currency: a.p_currency, region_check: false }), null;
+  if (name === "mark_paid_abroad") return null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
   if (name === "save_quote") {
     const calc = priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
@@ -262,7 +285,7 @@ function rpc(name, a) {
       quotes.unshift(q);
     }
     Object.assign(q, {
-      status: "draft", target_total: a.p_target, client_total: calc.client_total, rush: a.p_rush, deadline: a.p_deadline,
+      status: "draft", currency: region.currency, target_total: a.p_target, client_total: calc.client_total, rush: a.p_rush, deadline: a.p_deadline,
       free_revisions: a.p_free_revisions, note_to_client: a.p_note, discount_reason: calc.discount > 0 ? a.p_reason : null,
     });
     lines = lines.filter((l) => l.quote_id !== q.id).concat(

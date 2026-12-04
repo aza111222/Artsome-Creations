@@ -14,8 +14,8 @@ export default async function Page() {
 
   const [types, rates, floors, settings, methods, numbers] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort").order("sort"),
-    supabase.from("service_rates").select("service_key, price_low, price_high"),
-    supabase.from("service_rate_floors").select("service_key, price_min"),
+    supabase.from("service_rates").select("service_key, price_low, price_high, price_low_pkr, price_high_pkr"),
+    supabase.from("service_rate_floors").select("service_key, price_min, price_min_pkr"),
     supabase.from("studio_settings").select("key, enabled"),
     supabase
       .from("payment_methods")
@@ -27,13 +27,17 @@ export default async function Page() {
     return <SettingsPage rows={null} settings={null} methods={null} hours={null} />;
 
   const rate = new Map(rates.data.map((r) => [r.service_key, r]));
-  const floor = new Map(floors.data.map((f) => [f.service_key, Number(f.price_min)]));
+  const floor = new Map(floors.data.map((f) => [f.service_key, f]));
   const rows: RateRow[] = types.data.map((t) => ({
     key: t.key,
     unit: t.unit as RateRow["unit"],
     low: Number(rate.get(t.key)?.price_low ?? 0),
     high: Number(rate.get(t.key)?.price_high ?? 0),
-    min: floor.get(t.key) ?? 0,
+    min: Number(floor.get(t.key)?.price_min ?? 0),
+    pkr:
+      rate.get(t.key)?.price_low_pkr != null
+        ? { low: Number(rate.get(t.key)!.price_low_pkr), high: Number(rate.get(t.key)!.price_high_pkr), min: Number(floor.get(t.key)?.price_min_pkr ?? 0) }
+        : null,
   }));
   const n = (key: string, fallback: number) => Number(numbers.data.find((x) => x.key === key)?.value ?? fallback);
   return (

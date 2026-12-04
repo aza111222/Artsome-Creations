@@ -20,6 +20,7 @@ import {
   type ChatBrief,
   type Message,
 } from "@/lib/chat";
+import { type LeadRegion } from "@/components/chat/region-box";
 import { useLanguage } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 
@@ -73,18 +74,36 @@ export function LeadChat(props: LeadChatProps) {
   };
   const [menu, setMenu] = useState<{ id: number; x: number; y: number } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const [region, setRegion] = useState<LeadRegion | null>(null);
   const showPanel = side === "staff" || brief !== null;
   useCompactMenu(true);
 
   const refreshBrief = useCallback(async () => {
     const supabase = createClient();
-    const [b, i] = await Promise.all([
+    const [b, i, l] = await Promise.all([
       supabase.from("lead_briefs").select(BRIEF_COLUMNS).eq("lead_id", leadId).maybeSingle(),
       supabase.from("lead_brief_items").select("id, message_id, body").eq("lead_id", leadId).order("id"),
+      // The client only needs the currency (their budget is in it), not what the guess saw.
+      supabase.from("leads").select(side === "staff" ? "currency, region_signals, region_check" : "currency").eq("id", leadId).maybeSingle(),
     ]);
+    if (!l.error && l.data) setRegion(l.data as unknown as LeadRegion);
     if (!b.error) setBrief((b.data as ChatBrief | null) ?? null);
     if (!i.error) setItems((i.data as BriefItem[]) ?? []);
-  }, [leadId]);
+  }, [leadId, side]);
+
+  // Staff see which price list the lead is on and what the guess saw; the client only the currency.
+  useEffect(() => {
+    let live = true;
+    void createClient()
+      .from("leads")
+      .select(side === "staff" ? "currency, region_signals, region_check" : "currency")
+      .eq("id", leadId)
+      .maybeSingle()
+      .then(({ data }) => live && data && setRegion(data as unknown as LeadRegion));
+    return () => {
+      live = false;
+    };
+  }, [leadId, side]);
 
   const refreshMessages = useCallback(async () => {
     const { data, error: failed } = await createClient().from("lead_messages").select(MESSAGE_COLUMNS).eq("lead_id", leadId).order("id").limit(500);
@@ -287,6 +306,7 @@ export function LeadChat(props: LeadChatProps) {
           className={`${panelOpen ? "lg:flex" : "lg:hidden"} ${phonePanel ? "max-lg:flex" : "max-lg:hidden"}`}
           leadId={leadId}
           side={side}
+          region={region}
           brief={brief}
           items={items}
           editable={editable}

@@ -3,12 +3,14 @@
 import { CalendarDays, Check, ReceiptText, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { money, shortDate } from "@/lib/quote";
+import { formatMoney } from "@/lib/money";
+import { shortDate } from "@/lib/quote";
 import { orderError, type OrderErrorKey } from "@/lib/order";
 import { createClient } from "@/lib/supabase/client";
 
 /** What client_quote returns. No minimums, discount reasons or internal notes. */
 export type ClientQuoteData = {
+  currency?: "PKR" | "USD";
   id: string;
   version: number;
   status?: "sent" | "accepted";
@@ -41,6 +43,7 @@ export function useClientQuote(leadId: string, enabled: boolean) {
 }
 
 export function ClientQuote({ quote, onAccepted }: { quote: ClientQuoteData; onAccepted?: () => Promise<void> }) {
+  const money = (n: number) => formatMoney(n, quote.currency ?? "USD");
   const { t } = useLanguage();
   const c = t.quote.client;
   const units = t.quote.unit;
@@ -120,6 +123,7 @@ export function ClientQuote({ quote, onAccepted }: { quote: ClientQuoteData; onA
 
 /** Accept lives only in the side panel, after the client has seen the whole quote. One check first, so a stray tap does not accept. */
 function Accept({ quote, onAccepted }: { quote: ClientQuoteData; onAccepted: () => Promise<void> }) {
+  const money = (n: number) => formatMoney(n, quote.currency ?? "USD");
   const { t } = useLanguage();
   const c = t.quote.client;
   const [asking, setAsking] = useState(false);
@@ -165,6 +169,7 @@ function Accept({ quote, onAccepted }: { quote: ClientQuoteData; onAccepted: () 
 
 /** Short quote card in the chat. Details open in the side panel. */
 export function QuoteChatCard({ quote, onView }: { quote: ClientQuoteData; onView: () => void }) {
+  const money = (n: number) => formatMoney(n, quote.currency ?? "USD");
   const { t } = useLanguage();
   const c = t.quote.client;
   return (

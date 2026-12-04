@@ -18,6 +18,8 @@ export type PaymentRow = {
   submitted_at: string;
   checked_at: string | null;
   note: string | null;
+  /** The Accountant saw that this PKR money came from outside Pakistan. */
+  from_abroad?: boolean;
   method: string | null;
   method_kind: string | null;
   method_number: string | null;
@@ -252,6 +254,44 @@ function ProofLink({ path }: { path: string | null }) {
   );
 }
 
+/** PKR payment that came from outside Pakistan (Wise, remittance): two taps, then the client moves to USD. */
+function AbroadMark({ row }: { row: PaymentRow }) {
+  const { t } = useLanguage();
+  const r = t.region;
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [marked, setMarked] = useState(Boolean(row.from_abroad));
+  if (row.currency !== "PKR") return null;
+  if (marked) return <span className="mt-0.5 inline-flex rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn-text">{r.abroadTag}</span>;
+  return asking ? (
+    <span className="mt-1 flex max-w-60 flex-col gap-1 text-xs">
+      <span className="text-muted">{r.fromAbroadHint}</span>
+      <span className="flex gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          className="font-semibold text-accent underline underline-offset-2"
+          onClick={async () => {
+            setBusy(true);
+            const { error } = await createClient().rpc("mark_paid_abroad", { p_payment: row.id });
+            setBusy(false);
+            if (!error) setMarked(true);
+          }}
+        >
+          {r.fromAbroad}
+        </button>
+        <button type="button" className="text-muted" onClick={() => setAsking(false)}>
+          {t.quote.approve.cancel}
+        </button>
+      </span>
+    </span>
+  ) : (
+    <button type="button" className="mt-0.5 text-xs text-muted underline underline-offset-2 hover:text-accent" onClick={() => setAsking(true)}>
+      {r.fromAbroad}?
+    </button>
+  );
+}
+
 /** Rows: who on the left; method, TID and amount right next to the buttons (what you compare with the bank). */
 function ListMode({
   rows,
@@ -408,7 +448,10 @@ function ListMode({
                 <td>
                   <ProofLink path={x.proof_path} />
                 </td>
-                <td className="bg-inset/60">{x.method ?? "—"}</td>
+                <td className="bg-inset/60">
+                  <span className="block">{x.method ?? "—"}</span>
+                  <AbroadMark row={x} />
+                </td>
                 <td className="bg-inset/60 font-semibold tabular-nums">{x.tid ?? "—"}</td>
                 <td className="bg-inset/60 font-semibold whitespace-nowrap tabular-nums">{cash(x.amount, x.currency)}</td>
                 <td className="bg-inset/60">{actionable ? buttons(x) : <span className={x.note ? "text-accent" : "text-ok"}>{p.tabs[x.note ? "rejected" : "received"]}</span>}</td>
@@ -432,6 +475,7 @@ function ListMode({
               <div className="min-w-0">
                 <span className="text-xs text-muted">{x.method ?? "—"} · TID</span>
                 <b className="block truncate text-base tabular-nums">{x.tid ?? "—"}</b>
+                <AbroadMark row={x} />
               </div>
               <b className="text-lg whitespace-nowrap tabular-nums">{cash(x.amount, x.currency)}</b>
             </div>
