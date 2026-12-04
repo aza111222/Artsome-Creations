@@ -14,8 +14,10 @@ export type ClientQuoteData = {
   id: string;
   version: number;
   status?: "sent" | "accepted";
-  lines: { service: string; unit: "second" | "each"; qty: number; amount: number }[];
+  lines: { service: string; unit: "second" | "each" | "minute"; qty: number; amount: number }[];
   regular_total: number;
+  /** Saved by the Owner's package steps (bigger order, lower rate). */
+  package_saving?: number;
   discount: number;
   rush_amount: number;
   total: number;
@@ -24,6 +26,12 @@ export type ClientQuoteData = {
   note: string | null;
   valid_until: string | null;
   advance_pct: number;
+};
+
+/** Whole percent of a saving (one decimal when under 1%). */
+const pctOf = (part: number, of: number) => {
+  const pct = of > 0 ? (part * 100) / of : 0;
+  return pct < 1 ? Math.round(pct * 10) / 10 : Math.round(pct);
 };
 
 /** The client's latest sent quote, or null. Loaded once per lead and again when asked. */
@@ -73,16 +81,24 @@ export function ClientQuote({ quote, onAccepted }: { quote: ClientQuoteData; onA
       </ul>
 
       <div className="flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
-        {Number(quote.discount) > 0 ? (
+        {Number(quote.discount) > 0 || Number(quote.package_saving ?? 0) > 0 ? (
           <>
             <p className="flex justify-between text-muted">
               {c.regular}
               <span className="tabular-nums line-through">{money(Number(quote.regular_total))}</span>
             </p>
-            <p className="flex justify-between font-semibold text-ok">
-              {c.saving}
-              <span className="tabular-nums">- {money(Number(quote.discount))}</span>
-            </p>
+            {Number(quote.package_saving ?? 0) > 0 ? (
+              <p className="flex justify-between font-semibold text-ok">
+                {`${c.packageSaving} (${pctOf(Number(quote.package_saving), Number(quote.regular_total))}%)`}
+                <span className="tabular-nums">- {money(Number(quote.package_saving))}</span>
+              </p>
+            ) : null}
+            {Number(quote.discount) > 0 ? (
+              <p className="flex justify-between font-semibold text-ok">
+                {`${c.saving} (${pctOf(Number(quote.discount), Number(quote.regular_total) - Number(quote.package_saving ?? 0))}%)`}
+                <span className="tabular-nums">- {money(Number(quote.discount))}</span>
+              </p>
+            ) : null}
           </>
         ) : null}
         {Number(quote.rush_amount) > 0 ? (
@@ -188,7 +204,9 @@ export function QuoteChatCard({ quote, onView }: { quote: ClientQuoteData; onVie
         <div className="flex items-end justify-between gap-3">
           <div className="flex flex-col">
             <span className="font-display text-2xl font-semibold tabular-nums">{money(Number(quote.total))}</span>
-            {Number(quote.discount) > 0 ? <span className="text-sm font-semibold text-ok">{c.save.replace("{amount}", money(Number(quote.discount)))}</span> : null}
+            {Number(quote.discount) + Number(quote.package_saving ?? 0) > 0 ? (
+              <span className="text-sm font-semibold text-ok">{c.save.replace("{amount}", money(Number(quote.discount) + Number(quote.package_saving ?? 0)))}</span>
+            ) : null}
           </div>
           {quote.deadline ? (
             <span className="flex items-center gap-1.5 text-sm text-muted">

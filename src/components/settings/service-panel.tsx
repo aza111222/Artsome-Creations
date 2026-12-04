@@ -1,0 +1,377 @@
+"use client";
+
+import { Plus, TriangleAlert, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/lib/i18n";
+import { parseMoney } from "@/lib/rates";
+import {
+  checkForm,
+  profit,
+  serviceError,
+  stepPrice,
+  stepsBelowMin,
+  toPayload,
+  type Costs,
+  type ServiceForm,
+  type Unit,
+} from "@/lib/service-form";
+import { createClient } from "@/lib/supabase/client";
+
+const rs = (n: number) => `Rs ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const usd = (n: number) => `$${n.toLocaleString("en-US", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/**
+ * Add / Edit service, as a side panel from the right (full screen on a phone).
+ * A native modal dialog keeps focus inside and closes on Escape.
+ */
+export function ServicePanel({
+  form: start,
+  costs,
+  onClose,
+  onSaved,
+  onDelete,
+}: {
+  form: ServiceForm;
+  costs: Costs;
+  onClose: () => void;
+  onSaved: () => void;
+  onDelete?: () => void;
+}) {
+  const { t } = useLanguage();
+  const p = t.rates.panel;
+  const ref = useRef<HTMLDialogElement>(null);
+  const [form, setForm] = useState(start);
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<keyof typeof p.errors | null>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+
+  const set = (patch: Partial<ServiceForm>) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setFailed(null);
+  };
+  const errors = checkForm(form);
+  const shown = tried ? errors : {};
+  const below = new Set(stepsBelowMin(form));
+  const gain = profit(form, costs);
+  const unitWord = p.units[form.unit].replace("per ", "");
+  const [newFile, setNewFile] = useState("");
+  function addFile() {
+    const text = newFile.trim();
+    if (text && form.outputs.length < 20 && !form.outputs.some((o) => o.toLowerCase() === text.toLowerCase())) set({ outputs: [...form.outputs, text] });
+    setNewFile("");
+  }
+
+  async function save() {
+    setTried(true);
+    if (Object.keys(errors).length > 0) {
+      // Show the first problem: it may be far up the panel.
+      requestAnimationFrame(() => ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { error } = await createClient().rpc("save_service", { p: toPayload(form) });
+      if (error) setFailed(serviceError(error));
+      else onSaved();
+    } catch {
+      setFailed("unknown");
+    }
+    setBusy(false);
+  }
+
+  const box = (cur: "usd" | "pkr", field: "price" | "min", label: string, invalid: boolean) => (
+    <label className="flex min-w-0 flex-col gap-1">
+      <span className="sr-only">{`${cur.toUpperCase()} ${label}`}</span>
+      <span className="relative">
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{cur === "pkr" ? "Rs" : "$"}</span>
+        <input
+          inputMode="decimal"
+          autoComplete="off"
+          className={`field w-full !bg-card tabular-nums ${cur === "pkr" ? "!pl-9" : "pl-7"}`}
+          value={form[cur][field]}
+          aria-invalid={invalid}
+          onChange={(e) => set({ [cur]: { ...form[cur], [field]: e.target.value } } as Partial<ServiceForm>)}
+        />
+      </span>
+    </label>
+  );
+
+  const fieldError = (key: keyof typeof p.errors) => (shown[key as keyof typeof shown] ? <p className="text-sm font-bold text-accent">{p.errors[key]}</p> : null);
+
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      aria-labelledby="service-panel-title"
+      onClose={onClose}
+      onClick={(event) => event.target === ref.current && ref.current?.close()}
+    >
+      <form
+        className="flex min-h-full flex-col gap-5 p-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="service-panel-title" className="text-xl">{form.key ? p.editTitle : p.addTitle}</h2>
+          <button type="button" className="btn-icon min-h-11 text-muted" aria-label={p.close} onClick={() => ref.current?.close()}>
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{p.name}</span>
+          <input className="field !bg-card" value={form.name} maxLength={60} aria-invalid={Boolean(shown.name)} onChange={(e) => set({ name: e.target.value })} />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{p.nameUr}</span>
+          <input className="field !bg-card" value={form.nameUr} maxLength={60} placeholder={form.name} onChange={(e) => set({ nameUr: e.target.value })} />
+          <span className="text-xs text-muted">{p.nameUrHint}</span>
+        </label>
+        {fieldError("name")}
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{p.hint}</span>
+          <input className="field !bg-card" value={form.hint} maxLength={120} placeholder={p.hintPh} onChange={(e) => set({ hint: e.target.value })} />
+        </label>
+
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 text-sm font-semibold">{p.sold}</legend>
+          <div className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
+            {(["second", "each", "minute"] as Unit[]).map((u) => (
+              <button
+                key={u}
+                type="button"
+                aria-pressed={form.unit === u}
+                onClick={() => set({ unit: u })}
+                className={`inline-flex min-h-9 items-center rounded-lg px-3 text-sm whitespace-nowrap ${form.unit === u ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+              >
+                {p.units[u]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{p.hours[form.unit]}</span>
+          <input
+            className="field w-32 !bg-card tabular-nums"
+            inputMode="decimal"
+            value={form.hours}
+            aria-invalid={Boolean(shown.hours)}
+            onChange={(e) => set({ hours: e.target.value })}
+          />
+          <span className="text-xs text-muted">{p.hoursHint}</span>
+        </label>
+        {fieldError("hours")}
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-semibold">{p.prices}</legend>
+          <div className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2.5">
+            <span />
+            <span className="text-xs text-muted">{p.price}</span>
+            <span className="text-xs text-muted">{p.min}</span>
+            <span className="text-sm font-bold">PKR</span>
+            {box("pkr", "price", p.price, Boolean(shown.pkr))}
+            {box("pkr", "min", p.min, Boolean(shown.pkr))}
+            <span className="text-sm font-bold">USD</span>
+            {box("usd", "price", p.price, Boolean(shown.usd))}
+            {box("usd", "min", p.min, Boolean(shown.usd))}
+          </div>
+          <span className="text-xs text-muted">{p.pkrEmpty}</span>
+          {fieldError("usd")}
+          {fieldError("pkr")}
+
+          <div className="mt-1 flex flex-col gap-1 rounded-[10px] bg-inset px-3 py-2.5 text-[13.5px]">
+            {costs.perHour == null ? (
+              <span className="text-muted">{p.noCost}</span>
+            ) : gain.cost === null ? (
+              <span className="text-muted">{p.noHours}</span>
+            ) : (
+              <>
+                <span>
+                  {p.costLine
+                    .replace("{unit}", unitWord)
+                    .replace("{cost}", rs(gain.cost))
+                    .replace("{hours}", form.hours.trim())
+                    .replace("{rate}", rs(costs.perHour ?? 0))}
+                </span>
+                {gain.pkr && gain.pkr.gain >= 0 ? (
+                  <span className="font-semibold text-ok">{p.profitPkr.replace("{min}", rs(gain.pkr.min)).replace("{gain}", rs(gain.pkr.gain)).replace("{pct}", String(gain.pkr.pct))}</span>
+                ) : null}
+                {gain.usd && gain.usd.gain >= 0 ? (
+                  <span className="font-semibold text-ok">
+                    {p.profitUsd.replace("{min}", usd(gain.usd.min)).replace("{inRs}", rs(gain.usd.inRs)).replace("{gain}", rs(gain.usd.gain)).replace("{pct}", String(gain.usd.pct))}
+                  </span>
+                ) : null}
+                {costs.usdRate == null ? <span className="text-muted">{p.noRate}</span> : null}
+              </>
+            )}
+          </div>
+          {gain.pkr && gain.pkr.gain < 0 ? (
+            <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
+              {p.lossPkr.replace("{min}", rs(gain.pkr.min)).replace("{loss}", rs(-gain.pkr.gain))}
+            </p>
+          ) : null}
+          {gain.usd && gain.usd.gain < 0 ? (
+            <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
+              {p.lossUsd.replace("{min}", usd(gain.usd.min)).replace("{inRs}", rs(gain.usd.inRs)).replace("{loss}", rs(-gain.usd.gain))}
+            </p>
+          ) : null}
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-semibold">{p.packages}</legend>
+          <span className="-mt-1 text-xs text-muted">{p.packagesHint}</span>
+          {form.steps.length > 0 ? (
+            <div className="grid grid-cols-[4.5rem_4.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2.5 gap-y-2">
+              <span className="text-xs text-muted">{p.fromQty}</span>
+              <span className="text-xs text-muted">{p.discount}</span>
+              <span className="text-xs text-muted">{p.priceEach}</span>
+              <span />
+              {form.steps.map((step, i) => {
+                const pct = parseMoney(step.pct);
+                const ok = pct !== null && pct > 0 && pct < 100;
+                const pkr = parseMoney(form.pkr.price);
+                const dollar = parseMoney(form.usd.price);
+                const bad = below.has(i);
+                const edit = (patch: Partial<typeof step>) => set({ steps: form.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+                return (
+                  <div key={i} className="contents">
+                    <input
+                      className="field w-full !bg-card tabular-nums"
+                      inputMode="numeric"
+                      aria-label={`${p.fromQty} ${i + 1}`}
+                      value={step.qty}
+                      aria-invalid={Boolean(shown.step)}
+                      onChange={(e) => edit({ qty: e.target.value })}
+                    />
+                    <span className="relative">
+                      <input
+                        className="field w-full !bg-card pr-7 tabular-nums"
+                        inputMode="decimal"
+                        aria-label={`${p.discount} ${i + 1}`}
+                        value={step.pct}
+                        aria-invalid={bad || Boolean(shown.step)}
+                        onChange={(e) => edit({ pct: e.target.value })}
+                      />
+                      <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted">%</span>
+                    </span>
+                    <span className={`text-[13px] leading-snug tabular-nums ${bad ? "font-semibold text-accent" : ""}`}>
+                      {ok && pkr !== null && form.pkr.price.trim() ? (
+                        <span className="block">
+                          <s className="text-muted">{rs(pkr)}</s> <b>{rs(stepPrice(pkr, pct))}</b>
+                        </span>
+                      ) : null}
+                      {ok && dollar !== null ? (
+                        <span className="block">
+                          <s className="text-muted">{usd(dollar)}</s> <b>{usd(stepPrice(dollar, pct))}</b>
+                        </span>
+                      ) : null}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-icon min-h-11 text-muted"
+                      aria-label={`${p.removeStep} ${i + 1}`}
+                      onClick={() => set({ steps: form.steps.filter((_, j) => j !== i) })}
+                    >
+                      <X aria-hidden className="size-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+          {form.steps.length < 10 ? (
+            <button
+              type="button"
+              className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent"
+              onClick={() => set({ steps: [...form.steps, { qty: "", pct: "" }] })}
+            >
+              <Plus aria-hidden className="size-4" />
+              {p.addStep}
+            </button>
+          ) : null}
+          <span className={`text-xs ${below.size > 0 ? "font-semibold text-accent" : "text-muted"}`}>{below.size > 0 ? p.errors.stepBelowMin : p.stepRule}</span>
+          {fieldError("step")}
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-semibold">{p.files}</legend>
+          <span className="-mt-1 text-xs text-muted">{p.filesHint}</span>
+          {form.outputs.length > 0 ? (
+            <ul className="flex flex-wrap gap-1.5">
+              {form.outputs.map((o) => (
+                <li key={o} className="inline-flex items-center gap-1 rounded-full bg-soft py-0.5 pr-1 pl-3 text-sm">
+                  {o}
+                  <button
+                    type="button"
+                    className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:text-accent"
+                    aria-label={p.removeFile.replace("{name}", o)}
+                    onClick={() => set({ outputs: form.outputs.filter((x) => x !== o) })}
+                  >
+                    <X aria-hidden className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="flex gap-2">
+            <input
+              className="field min-w-0 flex-1 !bg-card"
+              value={newFile}
+              maxLength={40}
+              placeholder={p.filePh}
+              aria-label={p.files}
+              onChange={(e) => setNewFile(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addFile();
+                }
+              }}
+            />
+            <button type="button" className="btn-ghost btn-compact flex-none" disabled={!newFile.trim()} onClick={addFile}>
+              <Plus aria-hidden className="size-4" />
+              {p.addFile}
+            </button>
+          </div>
+        </fieldset>
+
+        <div className="flex items-center justify-between gap-3">
+          <span>
+            <span className="block font-semibold">{p.showNew}</span>
+            <span className="text-xs text-muted">{p.showNewHint}</span>
+          </span>
+          <button type="button" role="switch" className="switch" aria-checked={form.active} aria-label={p.showNew} onClick={() => set({ active: !form.active })}>
+            <span />
+          </button>
+        </div>
+
+        <div role="status" className="empty:hidden">
+          {failed ? <p className="rounded-[10px] bg-soft p-3 text-sm font-semibold">{p.errors[failed]}</p> : null}
+        </div>
+
+        <div className="mt-auto flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
+          {onDelete ? (
+            <button type="button" className="mr-auto min-h-11 text-sm font-semibold text-danger underline underline-offset-2" onClick={onDelete}>
+              {t.rates.deleteService}
+            </button>
+          ) : (
+            <span className="mr-auto" />
+          )}
+          <button type="button" className="btn-ghost btn-compact" onClick={() => ref.current?.close()}>{p.cancel}</button>
+          <button type="submit" className="btn btn-compact" disabled={busy} aria-busy={busy}>{p.save}</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}

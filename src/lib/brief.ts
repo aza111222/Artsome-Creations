@@ -11,10 +11,11 @@ export const SERVICE_KEYS = [
   "video_editing",
   "other",
 ] as const;
-export type ServiceKey = (typeof SERVICE_KEYS)[number];
+/** Built-in services. The Owner can add more; those keys come from the database. */
+export type ServiceKey = string;
 
-/** File types a client can ask for, per service. */
-export const OUTPUTS: Record<ServiceKey, string[]> = {
+/** File types a client can ask for, per built-in service (the database has the same lists). */
+export const OUTPUTS: Record<string, string[]> = {
   frame_by_frame: ["MP4 video", "GIF", "PNG sequence", "WebM with transparency"],
   rigged_character: ["MP4 video", "GIF", "WebM with transparency"],
   gif: ["GIF", "WebM", "MP4 video"],
@@ -57,8 +58,10 @@ export const emptyDraft = (): Draft => ({
 });
 
 /** Output choices for the services picked, without repeats, in a steady order. */
-export function outputsFor(services: ServiceKey[]): string[] {
-  return [...new Set(SERVICE_KEYS.filter((key) => services.includes(key)).flatMap((key) => OUTPUTS[key]))];
+export function outputsFor(services: ServiceKey[], list?: { key: string; outputs: string[] }[] | null): string[] {
+  const order = list ? list.map((s) => s.key) : [...SERVICE_KEYS];
+  const outs = (key: string) => list?.find((s) => s.key === key)?.outputs ?? OUTPUTS[key] ?? [];
+  return [...new Set(order.filter((key) => services.includes(key)).flatMap(outs))];
 }
 
 export type FieldError = keyof Dictionary["brief"]["errors"];

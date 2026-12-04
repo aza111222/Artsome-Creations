@@ -7,7 +7,22 @@ export type Prices = { low: number; high: number; min: number };
  * Service rates as the Owner edits them on the Rates page: the USD list (low, high, min) and the
  * PKR list (null until the Owner sets it; such a service is not offered to PKR clients).
  */
-export type RateRow = { key: string; unit: "second" | "each"; low: number; high: number; min: number; pkr?: Prices | null };
+export type RateRow = {
+  key: string;
+  unit: "second" | "each" | "minute";
+  low: number;
+  high: number;
+  min: number;
+  pkr?: Prices | null;
+  /** Service details the Owner edits in the side panel. */
+  label?: string;
+  nameUr?: string | null;
+  hint?: string | null;
+  active?: boolean;
+  hours?: number;
+  steps?: { qty: number; pct: number }[];
+  outputs?: string[];
+};
 
 /** What the person typed (Price and Minimum), kept as text so a half typed number is not lost. */
 export type RateDraft = { low: string; min: string };

@@ -28,7 +28,7 @@ import { RegionBox } from "@/components/chat/region-box";
 import { useLanguage } from "@/lib/i18n";
 import { PREFERENCE_KEYS, usePreference, writePreference } from "@/lib/preferences";
 import { createClient } from "@/lib/supabase/client";
-import type { ServiceKey } from "@/lib/brief";
+import { useServiceName } from "@/lib/services";
 
 const LOCALE = "en-GB";
 
@@ -191,8 +191,8 @@ function StageLabel({ stage }: { stage: Stage }) {
 }
 
 function useServiceNames() {
-  const { t } = useLanguage();
-  return (lead: Lead) => (lead.brief?.services ?? []).map((key) => t.brief.services[key as ServiceKey]?.name ?? key).join(", ");
+  const name = useServiceName();
+  return (lead: Lead) => (lead.brief?.services ?? []).map(name).join(", ");
 }
 
 function NextStepText({ lead, now }: { lead: Lead; now: number }) {

@@ -9,11 +9,25 @@ const USER = "11111111-1111-4111-8111-111111111111";
 const CLIENT = "22222222-2222-4222-8222-222222222222";
 export const LEAD = "33333333-3333-4333-8333-333333333333";
 
-const RATES = { rigged_character: [4, 3], animated_emotes: [12, 10], stream_overlay: [40, 32], gif: [15, 12] };
+const RATES = { rigged_character: [4, 3], animated_emotes: [12, 10], stream_overlay: [40, 32], gif: [15, 12], reel_editing: [25, 20] };
 const UNITS = { rigged_character: "second", animated_emotes: "each", stream_overlay: "each", gif: "each" };
-const HOURS = { rigged_character: 2, animated_emotes: 6, stream_overlay: 10, gif: 4 };
+const HOURS = { rigged_character: 2, animated_emotes: 6, stream_overlay: 10, gif: 4, reel_editing: 1.5 };
 const NUMBERS = { rush_fee_pct: 30, quote_valid_days: 3, advance_pct: 50, max_discount_pct: 15, team_hours_per_day: 16 };
 const BUSY_UNTIL = "2027-01-06";
+// Services the Owner added on the Rates page, and package steps.
+let extraServices = [
+  { key: "reel_editing", label: "Reel editing", name_ur: null, hint_en: "Short videos for social", hint_ur: null, unit: "each", outputs: ["MP4 video"], is_active: true, deleted_at: null },
+  { key: "printed_stickers", label: "Printed stickers", name_ur: null, hint_en: "Vinyl stickers, posted", hint_ur: null, unit: "each", outputs: [], is_active: false, deleted_at: null },
+];
+let packageSteps = [
+  { service_key: "animated_emotes", min_qty: 5, pct: 10 },
+  { service_key: "animated_emotes", min_qty: 10, pct: 15 },
+  { service_key: "reel_editing", min_qty: 10, pct: 10 },
+  { service_key: "reel_editing", min_qty: 30, pct: 20 },
+];
+const serviceOutputs = { rigged_character: ["MP4 video", "GIF", "WebM with transparency"], animated_emotes: ["GIF at 112, 56 and 28 px", "APNG", "WebP"] };
+let studioCosts = { cost_per_hour_pkr: 500, usd_rate: 280 };
+const pkgPct = (svc, qty) => packageSteps.filter((s) => s.service_key === svc && s.min_qty <= qty).reduce((m, s) => Math.max(m, s.pct), 0);
 
 const brief = (status, extra = {}) => ({
   lead_id: LEAD,
@@ -25,6 +39,7 @@ const brief = (status, extra = {}) => ({
   characters: 1,
   wanted_by: "2027-01-10",
   links: [],
+  output_formats: ["MP4 video", "Prores 422"],
   budget_usd: 70,
   estimate_low: 84,
   estimate_high: 135,
@@ -54,7 +69,7 @@ let methods = METHODS0();
 let hours = { work_start_hour: 10, work_end_hour: 19, work_days: 63 };
 // Price list of the lead on screen. PKR rates: [default, minimum].
 let region = { currency: "USD", region_signals: { country: "US", network: "Comcast", tz: "America/New_York", lang: "en-US" }, region_check: false };
-const PKR_RATES = { rigged_character: [900, 700], animated_emotes: [1500, 1200], stream_overlay: [6000, 5000] };
+const PKR_RATES = { rigged_character: [900, 700], animated_emotes: [1500, 1200], stream_overlay: [6000, 5000], reel_editing: [2500, 2000] };
 const PK_SIGNALS = { country: "PK", network: "PTCL", tz: "Asia/Karachi", lang: "en-PK" };
 
 const savedQuote = (status, extra = {}) => {
@@ -96,6 +111,17 @@ const SCENES = {
     quotes.push({ ...quotes[0], id: "44444444-4444-4444-8444-444444444441", version: 1, status: "superseded" });
   },
   owner: () => (role = "owner"),
+  brief_draft: () => ((role = "salesperson"), (state.brief = brief("draft")), (quotes = []), (lines = [])),
+  // 10 emotes: the Owner's 10+ step lowers the rate without approval.
+  pkg_sales: () => ((role = "salesperson"), (state.brief = brief("confirmed", { scenes: 10, budget_usd: 200 })), (quotes = []), (lines = [])),
+  pkg_client: () => {
+    SCENES.client_sent();
+    Object.assign(quotes[0], { client_total: 150, final_total: 150 });
+    lines = [
+      { quote_id: quotes[0].id, sort: 1, service_key: "rigged_character", qty: 12, unit_price: 4, default_price: 4, list_price: 4 },
+      { quote_id: quotes[0].id, sort: 2, service_key: "animated_emotes", qty: 10, unit_price: 10.2, default_price: 10.2, list_price: 12 },
+    ];
+  },
   owner_empty: () => ((role = "owner"), (bank = { account_title: "", bank_name: "", iban: "" })),
   client_pay_pkr: () => (SCENES.client_sent(), makeOrder("awaiting_advance", null, "PKR")),
   client_checking_auto: () => (SCENES.client_sent(), makeOrder("checking", proof("submitted", null, { method: "Meezan Bank", auto: true, proof_path: null }), "PKR")),
@@ -162,13 +188,15 @@ function priceQuote(pLines, target, rush, deadline) {
   if (!Array.isArray(pLines) || pLines.length < 1 || pLines.length > 20) throw new Error("invalid_lines");
   let def = 0, tot = 0, hours = 0;
   const out = pLines.map((l, i) => {
-    const [d, min] = (region.currency === "PKR" ? PKR_RATES : RATES)[l.service] ?? (() => { throw new Error("service_not_found"); })();
+    const [list, min] = (region.currency === "PKR" ? PKR_RATES : RATES)[l.service] ?? (() => { throw new Error("service_not_found"); })();
+    const pkg = pkgPct(l.service, l.qty);
+    const d = pkg ? Math.max(r2((list * (100 - pkg)) / 100), min) : list;
     const price = l.price ?? d;
     if (!(l.qty > 0) || price < 0) throw new Error("invalid_lines");
     def += r2(l.qty * d);
     tot += r2(l.qty * price);
     hours += l.qty * HOURS[l.service];
-    return { sort: i + 1, service: l.service, qty: l.qty, price, default: d, min };
+    return { sort: i + 1, service: l.service, qty: l.qty, price, default: d, min, list, package_pct: pkg };
   });
   if (target != null && target <= 0) throw new Error("invalid_total");
   const final = target ?? tot;
@@ -181,7 +209,7 @@ function priceQuote(pLines, target, rush, deadline) {
   const today = new Date().toISOString().slice(0, 10);
   const earliest = addWorkDays(BUSY_UNTIL > today ? BUSY_UNTIL : today, Math.ceil(hours / NUMBERS.team_hours_per_day));
   return {
-    lines: out.map((l) => ({ sort: l.sort, service: l.service, qty: l.qty, price: l.price, default: l.default, final: r2(l.price * factor) })),
+    lines: out.map((l) => ({ sort: l.sort, service: l.service, qty: l.qty, price: l.price, default: l.default, final: r2(l.price * factor), list: l.list, package_pct: l.package_pct })),
     default_total: r2(def), lines_total: r2(tot), final_total: final, discount, discount_pct: pct,
     max_discount_pct: NUMBERS.max_discount_pct, over_max: pct > NUMBERS.max_discount_pct, below_min: below,
     rush_pct: rushPct, rush_amount: rushAmount, client_total: r2(final + rushAmount), work_hours: hours,
@@ -231,10 +259,24 @@ const tables = () => ({
   lead_brief_items: [],
   quotes,
   quote_lines: lines,
-  service_types: Object.keys(UNITS).map((key, i) => ({ key, unit: UNITS[key], sort: i, is_active: true })),
+  service_types: [
+    ...Object.keys(UNITS).map((key, i) => ({ key, label: { rigged_character: "Rigged character animation", animated_emotes: "Animated emotes", stream_overlay: "Stream overlay", gif: "GIF" }[key], name_ur: null, hint_en: null, hint_ur: null, outputs: serviceOutputs[key] ?? [], unit: UNITS[key], sort: i, is_active: true, deleted_at: null })),
+    ...extraServices.map((sv, i) => ({ ...sv, sort: 10 + i })),
+  ],
+  service_production_hours: [...Object.entries(HOURS).map(([k, v]) => ({ service_key: k, hours_per_unit: v }))],
+  service_package_steps: packageSteps,
+  studio_costs: Object.entries(studioCosts).map(([key, value]) => ({ key, value })),
   studio_numbers: [...Object.entries(NUMBERS), ...Object.entries(hours)].map(([key, value]) => ({ key, value })),
-  service_rates: Object.keys(UNITS).map((k, i) => ({ service_key: k, price_low: 4, price_high: 8, price_low_pkr: k === "gif" ? null : 900 + i * 300, price_high_pkr: k === "gif" ? null : 1800 + i * 600 })),
-  service_rate_floors: Object.keys(UNITS).map((k, i) => ({ service_key: k, price_min: 3, price_min_pkr: k === "gif" ? null : 700 + i * 200 })),
+  service_rates: [
+    ...Object.keys(UNITS).map((k) => ({ service_key: k, price_low: RATES[k][0], price_high: RATES[k][0], price_low_pkr: PKR_RATES[k]?.[0] ?? null, price_high_pkr: PKR_RATES[k]?.[0] ?? null })),
+    { service_key: "reel_editing", price_low: 25, price_high: 25, price_low_pkr: 2500, price_high_pkr: 2500 },
+    { service_key: "printed_stickers", price_low: 4, price_high: 4, price_low_pkr: 400, price_high_pkr: 400 },
+  ],
+  service_rate_floors: [
+    ...Object.keys(UNITS).map((k) => ({ service_key: k, price_min: RATES[k][1], price_min_pkr: PKR_RATES[k]?.[1] ?? null })),
+    { service_key: "reel_editing", price_min: 20, price_min_pkr: 2000 },
+    { service_key: "printed_stickers", price_min: 3, price_min_pkr: 300 },
+  ],
   studio_settings: [{ key: "sales_lead_sees_min", enabled: true }, { key: "admin_sees_min", enabled: false }],
   payment_methods: methods,
   orders: order ? [{ id: order.id, lead_id: LEAD }] : [],
@@ -249,6 +291,7 @@ function select(table, params) {
     const val = rest.join(".");
     if (op === "eq") rows = rows.filter((r) => String(r[k]) === val);
     if (op === "neq") rows = rows.filter((r) => String(r[k]) !== val);
+    if (op === "is") rows = rows.filter((r) => (val === "null" ? r[k] == null : String(r[k]) === val));
     if (op === "in") rows = rows.filter((r) => val.replace(/^\(|\)$/g, "").split(",").map((x) => x.replace(/"/g, "")).includes(String(r[k])));
   }
   const order = params.get("order");
@@ -276,6 +319,19 @@ function rpc(name, a) {
   if (name === "request_lead_currency") return Object.assign(region, { region_request: a.p_currency, region_request_note: a.p_note }), null;
   if (name === "decide_region_request") return Object.assign(region, a.p_approve ? { currency: region.region_request, region_request: null } : { region_request: null, region_decision_note: a.p_note }), null;
   if (name === "mark_paid_abroad") return null;
+  if (name === "save_service") {
+    const key = a.p.key ?? a.p.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const row = extraServices.find((x) => x.key === key);
+    if (row) Object.assign(row, { label: a.p.name, unit: a.p.unit, is_active: a.p.active });
+    else extraServices.push({ key, label: a.p.name, name_ur: a.p.name_ur, hint_en: a.p.hint, hint_ur: null, unit: a.p.unit, outputs: [], is_active: a.p.active, deleted_at: null });
+    packageSteps = packageSteps.filter((x) => x.service_key !== key).concat(a.p.steps.map((x) => ({ service_key: key, min_qty: x.qty, pct: x.pct })));
+    return key;
+  }
+  if (name === "service_usage") return a.p_key === "reel_editing" ? { leads: 2, projects: 1 } : { leads: 0, projects: 0 };
+  if (name === "set_service_active") return (extraServices.find((x) => x.key === a.p_key) ?? {}).is_active = a.p_active, null;
+  if (name === "delete_service") return (extraServices = extraServices.filter((x) => x.key !== a.p_key)), null;
+  if (name === "add_service_output") return (serviceOutputs[a.p_key] = [...(serviceOutputs[a.p_key] ?? []), a.p_text]), null;
+  if (name === "save_studio_costs") return (studioCosts = { cost_per_hour_pkr: a.p_cost, usd_rate: a.p_rate }), null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
   if (name === "save_quote") {
     const calc = priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
@@ -362,11 +418,14 @@ function rpc(name, a) {
     if (!q) return null;
     const LABELS = { rigged_character: "Rigged character animation", animated_emotes: "Animated emotes" };
     const ls = lines.filter((l) => l.quote_id === q.id);
-    const regular = ls.reduce((s, l) => s + l.qty * Math.max(l.unit_price, l.default_price), 0);
+    const listOf = (l) => l.list_price ?? l.default_price;
+    const regular = ls.reduce((s, l) => s + l.qty * Math.max(l.unit_price, listOf(l)), 0);
+    const pkgSaving = ls.reduce((s, l) => s + l.qty * Math.max(listOf(l) - l.default_price, 0), 0);
+    const normal = ls.reduce((s, l) => s + l.qty * Math.max(l.unit_price, l.default_price), 0);
     return {
       id: q.id, version: q.version,
-      lines: ls.map((l) => ({ service: LABELS[l.service_key] ?? l.service_key, unit: UNITS[l.service_key], qty: l.qty, amount: l.qty * Math.max(l.unit_price, l.default_price) })),
-      regular_total: regular, discount: Math.max(regular - (q.final_total ?? q.client_total), 0), rush_amount: q.rush_amount ?? 0,
+      lines: ls.map((l) => ({ service: LABELS[l.service_key] ?? l.service_key, unit: UNITS[l.service_key], qty: l.qty, amount: l.qty * Math.max(l.unit_price, listOf(l)) })),
+      regular_total: regular, package_saving: r2(pkgSaving), discount: Math.max(r2(normal - (q.final_total ?? q.client_total)), 0), rush_amount: q.rush_amount ?? 0,
       status: q.status, total: q.client_total, deadline: q.deadline, free_revisions: q.free_revisions, note: q.note_to_client, valid_until: q.valid_until, advance_pct: 50,
     };
   }
