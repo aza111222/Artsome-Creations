@@ -112,8 +112,9 @@ export const shortDate = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso));
 
 export const money = (n: number, currency: "PKR" | "USD" = "USD") => `${currency === "PKR" ? "Rs" : "USD"} ${n.toLocaleString("en-US")}`;
-export const range = (low: number | null, high: number | null, currency: "PKR" | "USD" = "USD") =>
-  low == null || high == null ? null : `${money(low, currency)} to ${high.toLocaleString("en-US")}`;
+/** The starting price of a brief (one price per service now; the high end is not shown). */
+export const range = (low: number | null, _high: number | null, currency: "PKR" | "USD" = "USD") =>
+  low == null ? null : money(low, currency);
 
 type Errors = Dictionary["leads"]["errors"];
 export const actionError = (error: { code?: string; message?: string }): keyof Errors => {

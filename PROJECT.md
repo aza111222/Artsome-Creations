@@ -146,6 +146,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 10. [ ] Phase 2 se 5 (plan dekho)
 
 ## Agli chat ke liye (4 Dec)
+- **Rates: ek Price + Minimum (4 Dec, owner ka faisla).** "To" hata diya. Settings mein sirf Price aur Minimum; client ko "Starting price Rs X", Leads par "from X". Database nahi badla: `price_high` column rehta hai, app usay Price ke barabar bhejti hai aur dikhati nahi (purani value bhi koi asar nahi).
 - Branch `claude/6b-2-quote` → `main` merge (owner ne kaha, 4 Dec). `main` khud Cloudflare par deploy hota hai. Is session mein Cloudflare token nahi, `npm run cf:deploy` nahi chalta.
 - Owner ke kaam: Settings → Rates → Pakistan · PKR bharna; Settings → Payments mein methods daalna (online abhi khali).
 - **Finance idea (baad mein, jab data aa jaye):** kharche (salary, bills, rent, software) **Accountant** daale; Owner ko sirf khulasa: mahine ki aamdani (Received payments se khud) − kharcha = profit, margin %, aur kitna discount safe hai. PKR+USD ke liye exchange rate chahiye. Baad mein har project ka profit (artist ghante × rate). Abhi shuru nahi, owner ne kaha data aane do.

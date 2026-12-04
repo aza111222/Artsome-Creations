@@ -106,10 +106,9 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
       </div>
 
       <div className="rounded-[14px] border border-line bg-card">
-        <div className="hidden grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid">
+        <div className="hidden grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))] gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid">
           <span>{r.service}</span>
           <span>{r.from}</span>
-          <span>{r.to}</span>
           <span className="flex items-center gap-1.5" title={r.hidden}>
             {r.min}
             <EyeOff aria-hidden className="size-4" />
@@ -125,17 +124,16 @@ export function RatesTab({ rows }: { rows: RateRow[] }) {
             return (
               <li
                 key={row.key}
-                className={`grid grid-cols-2 gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] md:items-center ${isChanged(row, draft, cur) ? "bg-soft/40" : ""}`}
+                className={`grid grid-cols-2 gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))] md:items-center ${isChanged(row, draft, cur) ? "bg-soft/40" : ""}`}
               >
                 <div className="col-span-2 md:col-span-1">
                   <p className="font-bold">{name}</p>
                   <p className="text-sm text-muted">{row.unit === "second" ? r.perSecond : r.each}</p>
                 </div>
                 {input(row, "low", r.from, bad.includes("low"))}
-                {input(row, "high", r.to, bad.includes("high"))}
-                <div className="col-span-2 md:col-span-1">{input(row, "min", `${r.min} (${r.hidden})`, bad.includes("min"))}</div>
+                {input(row, "min", r.min, bad.includes("min"))}
                 {problem ? (
-                  <p id={`${row.key}-error`} className="col-span-2 text-sm font-bold text-accent md:col-span-4">{r.fieldErrors[problem]}</p>
+                  <p id={`${row.key}-error`} className="col-span-2 text-sm font-bold text-accent md:col-span-3">{r.fieldErrors[problem]}</p>
                 ) : null}
               </li>
             );

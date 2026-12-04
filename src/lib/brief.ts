@@ -156,10 +156,8 @@ const SEND_ERRORS: Record<string, FieldError> = {
 
 export const sendError = (error: { message?: string }): FieldError => SEND_ERRORS[error.message ?? ""] ?? "unknown";
 
-/** "USD 180 to 320" or "Rs 6,000 to 12,000", or null when the answer is empty. */
-export function formatEstimate(low: number, high: number, currency: "PKR" | "USD" = "USD") {
-  if (high <= 0) return null;
-  const money = (n: number) => n.toLocaleString("en-US");
-  const unit = currency === "PKR" ? "Rs" : "USD";
-  return low === high ? `${unit} ${money(low)}` : `${unit} ${money(low)} to ${money(high)}`;
+/** The starting price, "USD 180" or "Rs 6,000", or null when the answer is empty. The high end is no longer shown. */
+export function formatEstimate(low: number, _high?: number, currency: "PKR" | "USD" = "USD") {
+  if (!(low > 0)) return null;
+  return `${currency === "PKR" ? "Rs" : "USD"} ${low.toLocaleString("en-US")}`;
 }
