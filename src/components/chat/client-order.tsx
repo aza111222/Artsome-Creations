@@ -26,7 +26,7 @@ export function useOrder(leadId: string, enabled: boolean) {
 /** Quote, Accepted, Advance, Project starts: tick when done, an icon for now, empty for later. */
 export function OrderSteps({ step }: { step: number }) {
   const { t } = useLanguage();
-  const icons: ComponentType<{ className?: string }>[] = [Check, Check, Clock, Play];
+  const icons: ComponentType<{ className?: string; strokeWidth?: number }>[] = [Check, Check, Clock, Play];
   return (
     <ol aria-label={t.chat.progress} className="flex">
       {t.order.steps.map((label, i) => {
@@ -36,14 +36,19 @@ export function OrderSteps({ step }: { step: number }) {
         return (
           <li key={label} aria-current={now ? "step" : undefined} className="relative flex flex-1 flex-col items-center gap-1 text-center">
             {i > 0 ? <span aria-hidden className={`absolute top-[13px] right-1/2 h-0.5 w-full ${i <= step ? "bg-btn" : "bg-line"}`} /> : null}
-            <span
-              aria-hidden
-              className={`relative z-[1] flex size-7 items-center justify-center rounded-full border-2 ${
-                done ? "border-btn bg-btn text-on" : now ? "border-btn bg-soft text-accent" : "border-line bg-card"
-              }`}
-            >
-              {done ? <Check className="size-4" /> : now ? <Icon className="size-4" /> : null}
-            </span>
+            {now ? (
+              // The step in progress is the icon itself, circle-sized (not a small icon inside a circle).
+              <span aria-hidden className="relative z-[1] flex size-7 items-center justify-center rounded-full bg-card text-btn">
+                <Icon className="size-7" strokeWidth={1.5} />
+              </span>
+            ) : (
+              <span
+                aria-hidden
+                className={`relative z-[1] flex size-7 items-center justify-center rounded-full border-2 ${done ? "border-btn bg-btn text-on" : "border-line bg-card"}`}
+              >
+                {done ? <Check className="size-4" /> : null}
+              </span>
+            )}
             <span className={`text-[11px] ${now ? "font-bold" : done ? "" : "text-muted"}`}>{label}</span>
           </li>
         );

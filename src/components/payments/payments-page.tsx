@@ -210,18 +210,19 @@ function ListMode({
   const late = (x: PaymentRow) => actionable && waited(x.submitted_at, now) > LATE_MINUTES;
   const waitText = (x: PaymentRow) => (actionable ? minutesText(waited(x.submitted_at, now)) : when(x.checked_at ?? x.submitted_at));
 
+  // Received is the main action (app's orange button); "not received" is a quiet icon next to it.
   const buttons = (x: PaymentRow, big = false) =>
     actionable ? (
-      <span className="flex flex-none gap-1.5">
+      <span className={`flex flex-none items-center gap-1.5 ${big ? "w-full" : ""}`}>
         <button
           type="button"
           disabled={busy}
           onClick={() => void onDecide([x.id], true)}
           aria-label={p.receivedFor.replace("{client}", x.client)}
-          title={p.received}
-          className={`flex items-center justify-center rounded-[10px] border border-ok/30 bg-ok/10 text-ok transition-colors hover:bg-ok/20 disabled:opacity-50 ${big ? "size-12" : "size-9"}`}
+          className={`btn btn-compact ${big ? "flex-1" : ""}`}
         >
-          <Check aria-hidden className="size-5" />
+          <Check aria-hidden className="size-4" />
+          {p.received}
         </button>
         <button
           type="button"
@@ -232,7 +233,7 @@ function ListMode({
           }}
           aria-label={p.notReceivedFor.replace("{client}", x.client)}
           title={p.notReceived}
-          className={`flex items-center justify-center rounded-[10px] border border-line text-accent transition-colors hover:bg-soft disabled:opacity-50 ${big ? "size-12" : "size-9"}`}
+          className="btn-icon text-muted hover:text-accent"
         >
           <X aria-hidden className="size-5" />
         </button>
@@ -333,17 +334,17 @@ function ListMode({
               </span>
               <span className={`flex-none text-xs ${late(x) ? "font-bold text-accent" : "text-muted"}`}>{waitText(x)}</span>
             </div>
-            <div className="flex items-end gap-3">
-              <div className="min-w-0 flex-1">
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
                 <span className="text-xs text-muted">{x.method ?? "—"} · TID</span>
                 <b className="block truncate text-base tabular-nums">{x.tid ?? "—"}</b>
-                <b className="block text-lg tabular-nums">{cash(x.amount, x.currency)}</b>
-                <span className="text-xs">
-                  <ProofLink path={x.proof_path} />
-                </span>
               </div>
-              {buttons(x, true)}
+              <b className="text-lg whitespace-nowrap tabular-nums">{cash(x.amount, x.currency)}</b>
             </div>
+            <span className="text-xs">
+              <ProofLink path={x.proof_path} />
+            </span>
+            {buttons(x, true)}
             {noteBox(x)}
           </li>
         ))}
