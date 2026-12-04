@@ -1,72 +1,356 @@
 "use client";
 
+import { Pencil, Plus, QrCode, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
+import type { Currency, MethodKind } from "@/lib/order";
+import { PK_BANKS, PK_WALLETS, searchProviders } from "@/lib/pk-providers";
 import { createClient } from "@/lib/supabase/client";
 
-export type Bank = { title: string; bank: string; iban: string };
-type Message = { ok: true } | { error: "invalid" | "not_allowed" | "unknown" } | null;
+export type MethodRow = {
+  id: string;
+  kind: MethodKind;
+  provider: string;
+  account_title: string;
+  account_number: string;
+  currency: Currency;
+  auto_confirm: boolean;
+  qr_path: string | null;
+  enabled: boolean;
+};
+export type Hours = { start: number; end: number; days: number };
 
 const IBAN = /^[A-Z]{2}[0-9]{2}[A-Z0-9]{8,30}$/;
-export const cleanIban = (text: string) => text.replace(/\s/g, "").toUpperCase();
+const clean = (text: string) => text.replace(/\s/g, "").toUpperCase();
+// Long numbers are shortened in the list; an email or ID shows as it is.
+const masked = (m: MethodRow) =>
+  m.kind === "bank"
+    ? `${m.account_number.slice(0, 4)} •••• ${m.account_number.slice(-4)}`
+    : /^[0-9+ -]{8,}$/.test(m.account_number)
+      ? m.account_number.replace(/^(.{4}).*(.{3})$/, "$1 •••• $2")
+      : m.account_number;
 
-/** Studio bank account that clients see when they pay the advance. */
-export function PaymentsTab({ bank }: { bank: Bank }) {
+/** Owner: the ways clients can pay, and the accounts team's working hours. */
+export function PaymentsTab({ methods, hours }: { methods: MethodRow[]; hours: Hours }) {
   const { t } = useLanguage();
   const s = t.settings;
-  const [form, setForm] = useState(bank);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<Message>(null);
-  const ibanOk = IBAN.test(cleanIban(form.iban));
-  const ready = form.title.trim() && form.bank.trim() && ibanOk;
+  const router = useRouter();
+  const [editing, setEditing] = useState<MethodRow | "new" | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function toggle(m: MethodRow) {
+    setBusy(m.id);
+    const { error } = await createClient().rpc("save_payment_method", {
+      p_id: m.id, p_kind: m.kind, p_provider: m.provider, p_title: m.account_title, p_number: m.account_number,
+      p_currency: m.currency, p_auto: m.auto_confirm, p_qr: m.qr_path, p_enabled: !m.enabled,
+    });
+    setBusy(null);
+    if (error) setMessage(s.methodErrors.unknown);
+    else router.refresh();
+  }
+
+  return (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <p className="max-w-prose text-muted">{s.paymentsIntro}</p>
+      <div role="status" className="empty:hidden">
+        {message ? <p className="enter rounded-[10px] bg-soft p-3.5">{message}</p> : null}
+      </div>
+
+      <section className="flex flex-col gap-2.5">
+        {methods.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{s.noMethods}</p> : null}
+        {methods.map((m) => (
+          <div key={m.id} className={`flex items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 ${m.enabled ? "" : "opacity-60"}`}>
+            <span aria-hidden className="flex size-9 flex-none items-center justify-center rounded-lg bg-soft text-xs font-bold text-accent">
+              {m.provider.slice(0, 2).toUpperCase()}
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block truncate">
+                {m.provider} <span className="font-normal text-muted">· {m.currency}</span>
+              </b>
+              <span className="block truncate text-sm text-muted">
+                {m.account_title} · {masked(m)}
+                {m.qr_path ? ` · ${s.qrAdded}` : ""}
+                {m.auto_confirm ? ` · ${s.autoShort}` : ""}
+              </span>
+            </span>
+            <button type="button" className="btn-icon" aria-label={s.editMethod.replace("{name}", m.provider)} title={s.editMethod.replace("{name}", m.provider)} onClick={() => setEditing(m)}>
+              <Pencil aria-hidden className="size-4" />
+            </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={m.enabled}
+              aria-label={s.methodOn.replace("{name}", m.provider)}
+              disabled={busy === m.id}
+              onClick={() => void toggle(m)}
+              className="switch flex-none"
+            >
+              <span aria-hidden />
+            </button>
+          </div>
+        ))}
+        {editing ? (
+          <MethodForm
+            row={editing === "new" ? null : editing}
+            onDone={(text) => {
+              setEditing(null);
+              setMessage(text);
+              router.refresh();
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        ) : (
+          <button type="button" className="btn-ghost self-start" onClick={() => setEditing("new")}>
+            <Plus aria-hidden className="size-4" />
+            {s.addMethod}
+          </button>
+        )}
+      </section>
+
+      <div className="flex flex-col gap-1 rounded-[14px] bg-inset px-5 py-4 text-sm">
+        <b>{s.onlineTitle}</b>
+        <span className="text-muted">{s.onlineLater}</span>
+      </div>
+
+      <WorkHoursForm hours={hours} onSaved={() => setMessage(s.saved)} />
+    </div>
+  );
+}
+
+function MethodForm({ row, onDone, onCancel }: { row: MethodRow | null; onDone: (message: string) => void; onCancel: () => void }) {
+  const { t } = useLanguage();
+  const s = t.settings;
+  const [kind, setKind] = useState<MethodKind>(row?.kind ?? "bank");
+  const [provider, setProvider] = useState(row?.provider ?? "");
+  const [title, setTitle] = useState(row?.account_title ?? "");
+  const [number, setNumber] = useState(row?.account_number ?? "");
+  const [currency, setCurrency] = useState<Currency>(row?.currency ?? (row?.kind === "payoneer" ? "USD" : "PKR"));
+  const [auto, setAuto] = useState(row?.auto_confirm ?? kind === "bank");
+  const [qr, setQr] = useState<string | null>(row?.qr_path ?? null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const list = kind === "bank" ? PK_BANKS : kind === "wallet" ? PK_WALLETS : [];
+  const matches = open && list.length ? searchProviders(list, provider) : [];
+  const ibanBad = kind === "bank" && number.trim() !== "" && !IBAN.test(clean(number));
+  const ready = provider.trim() && title.trim() && number.trim().length >= 3 && !ibanBad;
+
+  function pickKind(next: MethodKind) {
+    setKind(next);
+    if (next === "payoneer") {
+      setProvider("Payoneer");
+      setCurrency("USD");
+    } else if (provider === "Payoneer") setProvider("");
+    if (next !== "payoneer") setCurrency("PKR");
+    setAuto(next === "bank");
+  }
+
+  async function uploadQr(file: File | undefined) {
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      setError(s.methodErrors.qr);
+      return;
+    }
+    const path = `qr/${Date.now()}-${file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-60)}`;
+    const { error: failed } = await createClient().storage.from("payment-qr").upload(path, file, { contentType: file.type });
+    if (failed) setError(s.methodErrors.qr);
+    else {
+      setError(null);
+      setQr(path);
+    }
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!ready || saving) return;
-    setSaving(true);
-    setMessage(null);
-    try {
-      const { error } = await createClient().rpc("save_bank_details", { p_title: form.title, p_bank: form.bank, p_iban: form.iban });
-      if (!error) {
-        setForm((f) => ({ ...f, iban: cleanIban(f.iban) }));
-        setMessage({ ok: true });
-      } else setMessage({ error: error.message?.includes("not_allowed") ? "not_allowed" : error.message?.includes("invalid_bank") ? "invalid" : "unknown" });
-    } catch {
-      setMessage({ error: "unknown" });
-    }
-    setSaving(false);
+    if (!ready || busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: failed } = await createClient().rpc("save_payment_method", {
+      p_id: row?.id ?? null, p_kind: kind, p_provider: provider.trim(), p_title: title.trim(), p_number: number.trim(),
+      p_currency: currency, p_auto: kind === "bank" && auto, p_qr: qr, p_enabled: row?.enabled ?? true,
+    });
+    setBusy(false);
+    if (!failed) onDone(row ? s.methodSaved : s.methodAdded.replace("{name}", provider.trim()));
+    else setError(failed.message?.includes("invalid_iban") ? s.bankErrors.invalid : failed.code === "42501" ? s.bankErrors.not_allowed : s.methodErrors.unknown);
   }
 
-  const field = (key: keyof Bank, label: string, hint?: string) => (
-    <label className="flex flex-col gap-1.5 font-bold">
-      {label}
-      <input
-        className="field font-normal"
-        value={form[key]}
-        maxLength={key === "iban" ? 44 : 120}
-        aria-invalid={key === "iban" && form.iban.trim() !== "" && !ibanOk}
-        onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-      />
-      {hint ? <span className="text-sm font-normal text-muted">{hint}</span> : null}
-    </label>
-  );
+  async function remove() {
+    if (!row || busy) return;
+    setBusy(true);
+    const { error: failed } = await createClient().rpc("delete_payment_method", { p_id: row.id });
+    setBusy(false);
+    if (failed) setError(s.methodErrors.unknown);
+    else onDone(s.methodRemoved.replace("{name}", row.provider));
+  }
 
+  const kinds: MethodKind[] = ["bank", "wallet", "payoneer", "other"];
   return (
-    <form onSubmit={save} className="flex max-w-xl flex-col gap-4">
-      <p className="max-w-prose text-muted">{s.paymentsIntro}</p>
-      <div role="status" className="empty:hidden">
-        {message ? <p className="enter rounded-[10px] bg-soft p-3.5">{"ok" in message ? s.saved : s.bankErrors[message.error]}</p> : null}
+    <form onSubmit={save} className="enter flex flex-col gap-4 rounded-[14px] border border-btn bg-card p-5">
+      <b>{row ? s.editTitle : s.addMethod}</b>
+      <div role="radiogroup" aria-label={s.kindLabel} className="flex flex-wrap gap-2">
+        {kinds.map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={kind === k}
+            onClick={() => pickKind(k)}
+            className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ${kind === k ? "border-btn bg-soft text-accent" : "border-line hover:border-muted"}`}
+          >
+            {s.kinds[k]}
+          </button>
+        ))}
       </div>
-      <div className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
-        {field("title", s.accountTitle)}
-        {field("bank", s.bankName)}
-        {field("iban", s.iban, s.ibanHint)}
-        {form.iban.trim() !== "" && !ibanOk ? <p className="text-sm font-semibold text-accent">{s.bankErrors.invalid}</p> : null}
+
+      {kind !== "payoneer" ? (
+        <label className="relative flex flex-col gap-1.5 font-bold">
+          {kind === "bank" ? s.bankName : kind === "wallet" ? s.walletName : s.providerName}
+          <input
+            className="field font-normal"
+            value={provider}
+            maxLength={80}
+            role={list.length ? "combobox" : undefined}
+            aria-expanded={matches.length > 0}
+            aria-autocomplete="list"
+            placeholder={kind === "bank" ? s.searchBank : kind === "wallet" ? s.searchWallet : ""}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 150)}
+            onChange={(e) => {
+              setProvider(e.target.value);
+              setOpen(true);
+            }}
+          />
+          {matches.length ? (
+            <ul role="listbox" className="absolute top-full right-0 left-0 z-10 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-card font-normal shadow-lg">
+              {matches.map((m) => (
+                <li key={m} role="option" aria-selected={m === provider}>
+                  <button type="button" className="w-full px-3.5 py-2.5 text-left text-sm hover:bg-soft" onMouseDown={(e) => e.preventDefault()} onClick={() => { setProvider(m); setOpen(false); }}>
+                    {m}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </label>
+      ) : null}
+
+      <label className="flex flex-col gap-1.5 font-bold">
+        {s.accountTitle}
+        <input className="field font-normal" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1.5 font-bold">
+        {kind === "bank" ? s.iban : kind === "wallet" ? s.walletNumber : kind === "payoneer" ? s.payoneerId : s.accountNumber}
+        <input className="field font-normal" value={number} maxLength={60} aria-invalid={ibanBad} onChange={(e) => setNumber(e.target.value)} />
+        {kind === "bank" ? <span className="text-sm font-normal text-muted">{s.ibanHint}</span> : null}
+      </label>
+      {ibanBad ? <p className="text-sm font-semibold text-accent">{s.bankErrors.invalid}</p> : null}
+
+      {kind === "other" ? (
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 font-bold">{s.currencyLabel}</legend>
+          <div className="flex gap-2">
+            {(["PKR", "USD"] as const).map((c) => (
+              <label key={c} className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 ${currency === c ? "border-btn bg-soft" : "border-line"}`}>
+                <input type="radio" name="currency" className="size-4 accent-[var(--btn)]" checked={currency === c} onChange={() => setCurrency(c)} />
+                {c}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <p className="text-sm text-muted">{s.currencyIs.replace("{c}", currency)}</p>
+      )}
+
+      {kind === "bank" ? (
+        <label className="flex items-start gap-2.5 text-sm">
+          <input type="checkbox" className="mt-0.5 size-4 accent-[var(--btn)]" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+          <span>
+            <b>{s.autoLabel}</b>
+            <span className="block text-muted">{s.autoHint}</span>
+          </span>
+        </label>
+      ) : null}
+
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-dashed border-line px-4 py-3 text-sm text-muted hover:border-muted">
+        <QrCode aria-hidden className="size-5 text-accent" />
+        <span className="flex-1">{qr ? s.qrAdded : s.qrUpload}</span>
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void uploadQr(e.target.files?.[0])} />
+      </label>
+
+      {error ? (
+        <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+          <TriangleAlert aria-hidden className="size-4" />
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className="btn" disabled={!ready || busy}>{row ? s.saveMethod : s.addMethod}</button>
+        <button type="button" className="btn-ghost" onClick={onCancel}>{t.quote.approve.cancel}</button>
+        {row ? <button type="button" className="btn-ghost ml-auto text-accent" disabled={busy} onClick={() => void remove()}>{s.removeMethod}</button> : null}
       </div>
-      <p className="text-sm text-muted">{s.onlineLater}</p>
-      <button type="submit" className="btn self-start" disabled={!ready || saving}>
-        {s.saveBank}
-      </button>
+    </form>
+  );
+}
+
+const DAYS = [0, 1, 2, 3, 4, 5, 6];
+function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }) {
+  const { t } = useLanguage();
+  const s = t.settings;
+  const [start, setStart] = useState(Number(hours.start));
+  const [end, setEnd] = useState(Number(hours.end));
+  const [days, setDays] = useState(Number(hours.days));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const ok = end > start && days > 0;
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!ok || busy) return;
+    setBusy(true);
+    const { error: failed } = await createClient().rpc("save_work_hours", { p_start: start, p_end: end, p_days: days });
+    setBusy(false);
+    setError(Boolean(failed));
+    if (!failed) onSaved();
+  }
+
+  const hourOptions = Array.from({ length: 25 }, (_, h) => h);
+  return (
+    <form onSubmit={save} className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
+      <div>
+        <b>{s.hoursTitle}</b>
+        <p className="text-sm text-muted">{s.hoursHint}</p>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={s.hoursDays}>
+        {DAYS.map((d) => {
+          const on = (days & (1 << d)) !== 0;
+          return (
+            <button key={d} type="button" aria-pressed={on} onClick={() => setDays(days ^ (1 << d))}
+              className={`min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold ${on ? "border-btn bg-soft text-accent" : "border-line text-muted"}`}>
+              {s.dayNames[d]}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm">
+          {s.hoursFrom}
+          <select className="field !min-h-10 !w-auto" value={start} onChange={(e) => setStart(Number(e.target.value))}>
+            {hourOptions.slice(0, 24).map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          {s.hoursTo}
+          <select className="field !min-h-10 !w-auto" value={end} onChange={(e) => setEnd(Number(e.target.value))}>
+            {hourOptions.slice(1).map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+          </select>
+        </label>
+        <span className="text-sm text-muted">PKT</span>
+      </div>
+      {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
+      <button type="submit" className="btn-ghost self-start" disabled={!ok || busy}>{s.saveHours}</button>
     </form>
   );
 }

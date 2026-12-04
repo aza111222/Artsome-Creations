@@ -3,7 +3,6 @@
 import { Clapperboard, Hammer, MessageSquare, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { useCurrentUser } from "@/components/current-user";
-import { NeedsPm } from "@/components/projects/needs-pm";
 import { useLanguage } from "@/lib/i18n";
 
 export function DashboardHome() {
@@ -62,7 +61,6 @@ function StaffHome() {
         </h2>
         <p className="text-muted">{s.intro}</p>
       </div>
-      {user.role === "owner" ? <NeedsPm /> : null}
       <section className="flex flex-col items-start gap-2 rounded-[14px] border border-line bg-card p-5">
         {managesUsers ? <Users aria-hidden className="size-8 text-btn" /> : <Hammer aria-hidden className="size-8 text-btn" />}
         <h3 className="text-2xl">{managesUsers ? t.nav.users : s.emptyTitle}</h3>

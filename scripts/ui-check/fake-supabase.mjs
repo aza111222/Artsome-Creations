@@ -39,10 +39,19 @@ let state = { brief: brief("confirmed") };
 let role = "salesperson";
 let order = null;
 let toCheck = [];
+let received = [];
 let needPm = [];
 const PROOF_PNG = (await import("node:fs")).readFileSync(new URL("./proof.png", import.meta.url));
 const ORDER = "66666666-6666-4666-8666-666666666666";
-let bank = { account_title: "Artsome Creations", bank_name: "Meezan Bank", iban: "PK36MEZN0000001123456702" };
+const METHODS0 = () => [
+  { id: "m1", kind: "bank", provider: "Meezan Bank", account_title: "Artsome Creations", account_number: "PK36MEZN0000001123456702", currency: "PKR", auto_confirm: true, qr_path: null, enabled: true },
+  { id: "m2", kind: "bank", provider: "Allied Bank", account_title: "Artsome Creations", account_number: "PK12ABPA0010000123450091", currency: "PKR", auto_confirm: true, qr_path: null, enabled: true },
+  { id: "m3", kind: "wallet", provider: "JazzCash", account_title: "Azadar Hussain", account_number: "03001234567", currency: "PKR", auto_confirm: false, qr_path: "qr/jazz.png", enabled: true },
+  { id: "m4", kind: "wallet", provider: "Easypaisa", account_title: "Azadar Hussain", account_number: "03451234210", currency: "PKR", auto_confirm: false, qr_path: null, enabled: false },
+  { id: "m5", kind: "payoneer", provider: "Payoneer", account_title: "Artsome Creations", account_number: "pay@artsome.studio", currency: "USD", auto_confirm: false, qr_path: null, enabled: true },
+];
+let methods = METHODS0();
+let hours = { work_start_hour: 10, work_end_hour: 19, work_days: 63 };
 
 const savedQuote = (status, extra = {}) => {
   quotes = [
@@ -59,12 +68,12 @@ const savedQuote = (status, extra = {}) => {
 };
 
 const asking = { target_total: 70, client_total: 70, default_total: 84, final_total: 70, discount_amount: 14, discount_pct: 16.67, discount_reason: "client_budget", earliest_date: "2027-01-11", needs_owner: false };
-const makeOrder = (status, payment = null) => {
+const makeOrder = (status, payment = null, currency = "USD") => {
   quotes[0].status = "accepted";
-  const total = quotes[0].client_total;
-  order = { id: ORDER, code: "AC-1042", status, total, advance_pct: 50, advance_amount: Math.round(total * 50) / 100, started_at: status === "started" ? "2026-12-04T09:00:00Z" : null, pm_name: status === "started" ? "Usman" : null, payment };
+  const total = currency === "PKR" ? 21800 : quotes[0].client_total;
+  order = { id: ORDER, code: "AC-1042", currency, invoice_no: status === "started" ? "INV-2026-0042" : null, status, total, advance_pct: 50, advance_amount: Math.round(total * 50) / 100, started_at: status === "started" ? "2026-12-04T09:00:00Z" : null, pm_name: status === "started" ? "Usman" : null, payment };
 };
-const proof = (status, note = null) => ({ id: "77777777-7777-4777-8777-777777777777", status, note, proof_path: `${ORDER}/1764800000-proof.png`, submitted_at: "2026-12-04T05:20:00Z" });
+const proof = (status, note = null, extra = {}) => ({ id: "77777777-7777-4777-8777-777777777777", status, note, proof_path: `${ORDER}/1764800000-proof.png`, tid: "48213977561", method: "JazzCash", auto: false, submitted_at: "2026-12-04T05:20:00Z", checked_at: null, ...extra });
 const SCENES = {
   unconfirmed: () => ((state.brief = brief("sent")), (quotes = []), (lines = [])),
   fresh: () => ((state.brief = brief("confirmed")), (quotes = []), (lines = [])),
@@ -84,6 +93,9 @@ const SCENES = {
   },
   owner: () => (role = "owner"),
   owner_empty: () => ((role = "owner"), (bank = { account_title: "", bank_name: "", iban: "" })),
+  client_pay_pkr: () => (SCENES.client_sent(), makeOrder("awaiting_advance", null, "PKR")),
+  client_checking_auto: () => (SCENES.client_sent(), makeOrder("checking", proof("submitted", null, { method: "Meezan Bank", auto: true, proof_path: null }), "PKR")),
+  client_started_pkr: () => (SCENES.client_sent(), makeOrder("started", proof("received", null, { method: "Meezan Bank" }), "PKR")),
   client_pay: () => (SCENES.client_sent(), makeOrder("awaiting_advance")),
   client_checking: () => (SCENES.client_sent(), makeOrder("checking", proof("submitted"))),
   client_rejected: () => (SCENES.client_sent(), makeOrder("advance_rejected", proof("rejected", "Only USD 30 arrived. Please send the rest."))),
@@ -95,8 +107,9 @@ const SCENES = {
   accountant: () => {
     role = "accountant";
     toCheck = [
-      { id: "77777777-7777-4777-8777-777777777777", order_id: ORDER, code: "AC-1042", amount: 39, advance_pct: 50, proof_path: `${ORDER}/1764800000-proof.png`, submitted_at: "2026-12-04T05:20:00Z", client: "Maya Khan", project: "Wolf stream package" },
-      { id: "77777777-7777-4777-8777-777777777778", order_id: "66666666-6666-4666-8666-666666666667", code: "AC-1043", amount: 30, advance_pct: 50, proof_path: "66666666-6666-4666-8666-666666666667/1764810000-receipt.pdf", submitted_at: "2026-12-04T08:02:00Z", client: "Bilal Ahmed", project: "Fox logo GIF" },
+      { id: "77777777-7777-4777-8777-777777777777", order_id: ORDER, code: "AC-1042", amount: 10900, currency: "PKR", advance_pct: 50, tid: "48213977561", proof_path: `${ORDER}/1764800000-proof.png`, submitted_at: new Date(Date.now() - 40 * 60000).toISOString(), method: "JazzCash", method_number: "03001234567", client: "Maya Khan", project: "Wolf stream package" },
+      { id: "77777777-7777-4777-8777-777777777778", order_id: "66666666-6666-4666-8666-666666666667", code: "AC-1043", amount: 8400, currency: "PKR", advance_pct: 50, tid: "77201844", proof_path: null, submitted_at: new Date(Date.now() - 5 * 3600000).toISOString(), method: "Easypaisa", method_number: "03451234210", client: "Bilal Ahmed", project: "Fox logo GIF" },
+      { id: "77777777-7777-4777-8777-777777777779", order_id: "66666666-6666-4666-8666-666666666668", code: "AC-1044", amount: 60, currency: "USD", advance_pct: 50, tid: "PY-55120", proof_path: "66666666-6666-4666-8666-666666666668/1764810000-receipt.pdf", submitted_at: new Date(Date.now() - 2 * 3600000).toISOString(), method: "Payoneer", method_number: "pay@artsome.studio", client: "Kyle R.", project: "Dragon starting soon" },
     ];
   },
   owner_pm: () => {
@@ -198,11 +211,13 @@ const tables = () => ({
   quotes,
   quote_lines: lines,
   service_types: Object.keys(UNITS).map((key, i) => ({ key, unit: UNITS[key], sort: i, is_active: true })),
-  studio_numbers: Object.entries(NUMBERS).map(([key, value]) => ({ key, value })),
+  studio_numbers: [...Object.entries(NUMBERS), ...Object.entries(hours)].map(([key, value]) => ({ key, value })),
   service_rates: Object.keys(UNITS).map((k) => ({ service_key: k, price_low: 4, price_high: 8 })),
   service_rate_floors: Object.keys(UNITS).map((k) => ({ service_key: k, price_min: 3 })),
   studio_settings: [{ key: "sales_lead_sees_min", enabled: true }, { key: "admin_sees_min", enabled: false }],
-  studio_bank: [bank],
+  payment_methods: methods,
+  orders: order ? [{ id: order.id, lead_id: LEAD }] : [],
+  studio_numbers_hours: [],
 });
 
 function select(table, params) {
@@ -213,6 +228,7 @@ function select(table, params) {
     const val = rest.join(".");
     if (op === "eq") rows = rows.filter((r) => String(r[k]) === val);
     if (op === "neq") rows = rows.filter((r) => String(r[k]) !== val);
+    if (op === "in") rows = rows.filter((r) => val.replace(/^\(|\)$/g, "").split(",").map((x) => x.replace(/"/g, "")).includes(String(r[k])));
   }
   const order = params.get("order");
   if (order) {
@@ -255,11 +271,15 @@ function rpc(name, a) {
     q.valid_until = "2026-12-06T12:00:00Z";
     return "sent";
   }
-  if (name === "save_bank_details") {
-    bank = { account_title: a.p_title, bank_name: a.p_bank, iban: a.p_iban.replace(/\s/g, "").toUpperCase() };
-    return null;
+  if (name === "save_payment_method") {
+    const row = { id: a.p_id ?? `m${Date.now()}`, kind: a.p_kind, provider: a.p_provider, account_title: a.p_title, account_number: a.p_kind === "bank" ? a.p_number.replace(/\s/g, "").toUpperCase() : a.p_number, currency: a.p_currency, auto_confirm: a.p_auto, qr_path: a.p_qr, enabled: a.p_enabled };
+    methods = a.p_id ? methods.map((m) => (m.id === a.p_id ? row : m)) : [...methods, row];
+    return row.id;
   }
-  if (name === "payments_to_check") return toCheck;
+  if (name === "delete_payment_method") return (methods = methods.filter((m) => m.id !== a.p_id)), null;
+  if (name === "save_work_hours") return (hours = { work_start_hour: a.p_start, work_end_hour: a.p_end, work_days: a.p_days }), null;
+  if (name === "attach_proof") return (order.payment.proof_path = a.p_path), null;
+  if (name === "payments_list") return a.p_status === "submitted" ? toCheck : a.p_status === "received" ? received : [];
   if (name === "projects_needing_pm") return { projects: needPm, pms: [{ id: "88888888-8888-4888-8888-888888888881", name: "Areeba" }, { id: "88888888-8888-4888-8888-888888888882", name: "Usman" }] };
   if (name === "assign_pm") {
     needPm = needPm.filter((x) => x.order_id !== a.p_order);
@@ -275,17 +295,30 @@ function rpc(name, a) {
     };
   if (name === "decide_advance") {
     if (!a.p_received && !a.p_note) throw new Error("note_needed");
+    const hit = toCheck.find((x) => x.id === a.p_payment);
     toCheck = toCheck.filter((x) => x.id !== a.p_payment);
+    if (hit && a.p_received) received = [{ ...hit, checked_at: new Date().toISOString() }, ...received];
     return null;
   }
   if (name === "accept_quote") {
     makeOrder("awaiting_advance");
     return ORDER;
   }
-  if (name === "order_status") return order && { ...order, bank: order.status === "started" ? null : { title: bank.account_title, bank: bank.bank_name, iban: bank.iban } };
+  if (name === "order_status") {
+    if (!order) return null;
+    const cur = order.currency;
+    const lines = [{ service: "Rigged character animation", unit: "second", qty: 12, amount: cur === "PKR" ? 13200 : 48 }, { service: "Animated emotes", unit: "each", qty: 3, amount: cur === "PKR" ? 9900 : 36 }];
+    return {
+      ...order,
+      methods: order.status === "started" ? null : methods.filter((m) => m.enabled && m.currency === cur).sort((x, y) => y.auto_confirm - x.auto_confirm).map((m) => ({ id: m.id, kind: m.kind, provider: m.provider, title: m.account_title, number: m.account_number, auto: m.auto_confirm, qr_path: m.qr_path })),
+      hours: { start: hours.work_start_hour, end: hours.work_end_hour, days: hours.work_days, avg_minutes: 110 },
+      invoice: order.status === "started" ? { no: "INV-2026-0042", date: "2026-12-04T09:00:00Z", lines, discount: cur === "PKR" ? 1300 : 6, rush: 0, paid: [{ amount: order.advance_amount, date: "2026-12-04T09:00:00Z", method: order.payment?.method ?? "Meezan Bank", tid: order.payment?.tid ?? "48213977561" }], balance: order.total - order.advance_amount } : null,
+    };
+  }
   if (name === "submit_advance") {
+    const m = methods.find((x) => x.id === a.p_method);
     order.status = "checking";
-    order.payment = { ...proof("submitted"), proof_path: a.p_path, submitted_at: new Date().toISOString() };
+    order.payment = { ...proof("submitted"), proof_path: a.p_path, tid: a.p_tid, method: m.provider, auto: m.auto_confirm, submitted_at: new Date().toISOString() };
     return order.payment.id;
   }
   if (name === "client_quote") {
@@ -346,6 +379,8 @@ createServer(async (req, res) => {
       role = "salesperson";
       order = null;
       toCheck = [];
+      received = [];
+      methods = METHODS0();
       needPm = [];
       SCENES[url.pathname.slice(9)]();
       return send(200, { ok: true });

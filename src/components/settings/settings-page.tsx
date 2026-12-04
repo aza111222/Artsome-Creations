@@ -5,14 +5,24 @@ import { useLanguage } from "@/lib/i18n";
 import type { RateRow } from "@/lib/rates";
 import type { SettingKey } from "@/lib/settings";
 import { AccessTab } from "./access-tab";
-import { PaymentsTab, type Bank } from "./payments-tab";
+import { PaymentsTab, type Hours, type MethodRow } from "./payments-tab";
 import { RatesTab } from "./rates-tab";
 
-export function SettingsPage({ rows, settings, bank }: { rows: RateRow[] | null; settings: Record<SettingKey, boolean> | null; bank: Bank | null }) {
+export function SettingsPage({
+  rows,
+  settings,
+  methods,
+  hours,
+}: {
+  rows: RateRow[] | null;
+  settings: Record<SettingKey, boolean> | null;
+  methods: MethodRow[] | null;
+  hours: Hours | null;
+}) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<"rates" | "payments" | "access">("rates");
 
-  if (!rows || !settings || !bank) return <p role="alert" className="text-muted">{t.rates.loadFailed}</p>;
+  if (!rows || !settings || !methods || !hours) return <p role="alert" className="text-muted">{t.rates.loadFailed}</p>;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -34,7 +44,7 @@ export function SettingsPage({ rows, settings, bank }: { rows: RateRow[] | null;
         <RatesTab rows={rows} />
       </div>
       <div hidden={tab !== "payments"}>
-        <PaymentsTab bank={bank} />
+        <PaymentsTab methods={methods} hours={hours} />
       </div>
       <div hidden={tab !== "access"}>
         <AccessTab settings={settings} />

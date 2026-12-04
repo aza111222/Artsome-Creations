@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import type { MethodRow } from "@/components/settings/payments-tab";
 import { SettingsPage } from "@/components/settings/settings-page";
 import type { RateRow } from "@/lib/rates";
 import { toSettings } from "@/lib/settings";
@@ -11,15 +12,19 @@ export default async function Page() {
   // Only the Owner opens Studio settings. The database refuses anyone else too.
   if (session?.role_key !== "owner") redirect("/dashboard");
 
-  const [types, rates, floors, settings, bank] = await Promise.all([
+  const [types, rates, floors, settings, methods, numbers] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort").order("sort"),
     supabase.from("service_rates").select("service_key, price_low, price_high"),
     supabase.from("service_rate_floors").select("service_key, price_min"),
     supabase.from("studio_settings").select("key, enabled"),
-    supabase.from("studio_bank").select("account_title, bank_name, iban").maybeSingle(),
+    supabase
+      .from("payment_methods")
+      .select("id, kind, provider, account_title, account_number, currency, auto_confirm, qr_path, enabled")
+      .order("sort"),
+    supabase.from("studio_numbers").select("key, value").in("key", ["work_start_hour", "work_end_hour", "work_days"]),
   ]);
-  if (types.error || rates.error || floors.error || settings.error || bank.error)
-    return <SettingsPage rows={null} settings={null} bank={null} />;
+  if (types.error || rates.error || floors.error || settings.error || methods.error || numbers.error)
+    return <SettingsPage rows={null} settings={null} methods={null} hours={null} />;
 
   const rate = new Map(rates.data.map((r) => [r.service_key, r]));
   const floor = new Map(floors.data.map((f) => [f.service_key, Number(f.price_min)]));
@@ -30,12 +35,13 @@ export default async function Page() {
     high: Number(rate.get(t.key)?.price_high ?? 0),
     min: floor.get(t.key) ?? 0,
   }));
-  const b = bank.data;
+  const n = (key: string, fallback: number) => Number(numbers.data.find((x) => x.key === key)?.value ?? fallback);
   return (
     <SettingsPage
       rows={rows}
       settings={toSettings(settings.data)}
-      bank={{ title: b?.account_title ?? "", bank: b?.bank_name ?? "", iban: b?.iban ?? "" }}
+      methods={methods.data as MethodRow[]}
+      hours={{ start: n("work_start_hour", 10), end: n("work_end_hour", 19), days: n("work_days", 63) }}
     />
   );
 }

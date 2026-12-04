@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, Clock, Copy, FileUp, Play, TriangleAlert } from "lucide-react";
+import { Check, Clock, Copy, Download, FileUp, Play, TriangleAlert, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { groupIban, orderError, proofPath, proofProblem, PROOF_TYPES, type OrderData, type OrderErrorKey } from "@/lib/order";
-import { money, shortDate } from "@/lib/quote";
+import { atWork, cash, cleanTid, groupIban, minutesText, orderError, proofPath, proofProblem, PROOF_TYPES, tidOk, type OrderData, type OrderErrorKey, type PayMethod } from "@/lib/order";
+import { shortDate } from "@/lib/quote";
 import { createClient } from "@/lib/supabase/client";
 
 /** The client's order, or null before they accept. */
@@ -55,31 +55,53 @@ export function OrderSteps({ step }: { step: number }) {
 export function ClientOrder({ order, reload }: { order: OrderData; reload: () => Promise<void> }) {
   const { t } = useLanguage();
   const o = t.order;
-  const [file, setFile] = useState<File | null>(null);
+  const started = order.status === "started";
+  const checking = order.status === "checking";
   const [replacing, setReplacing] = useState(false);
+
+  if (started && order.invoice) return <InvoiceView order={order} />;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <OrderSteps step={started ? 4 : 2} />
+      <p className="flex items-baseline justify-between">
+        <span>{o.advance.replace("{pct}", String(Number(order.advance_pct)))}</span>
+        <span className="font-display text-2xl font-semibold tabular-nums">{cash(order.advance_amount, order.currency)}</span>
+      </p>
+      <p className="-mt-3 flex justify-between text-sm text-muted">
+        <span>{o.total}</span>
+        <span className="tabular-nums">{cash(order.total, order.currency)}</span>
+      </p>
+
+      {order.status === "advance_rejected" && order.payment?.note ? (
+        <div role="alert" className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-text">
+          <b className="block">{o.notFound}</b>
+          {order.payment.note}
+        </div>
+      ) : null}
+
+      {checking && !replacing && order.payment ? (
+        <Checking order={order} onReplace={() => setReplacing(true)} reload={reload} />
+      ) : (
+        <PayForm order={order} reload={reload} onCancel={replacing ? () => setReplacing(false) : undefined} />
+      )}
+    </div>
+  );
+}
+
+/** Pick a method, see where to pay, give the TID; the screenshot is optional. */
+function PayForm({ order, reload, onCancel }: { order: OrderData; reload: () => Promise<void>; onCancel?: () => void }) {
+  const { t } = useLanguage();
+  const o = t.order;
+  const methods = order.methods ?? [];
+  const [methodId, setMethodId] = useState(methods[0]?.id ?? null);
+  const [tid, setTid] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<OrderErrorKey | "type" | "size" | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-
-  const pay = order.payment;
-  const checking = order.status === "checking";
-  const started = order.status === "started";
-  const step = started ? 4 : 2;
-
-  // A short-lived link to the uploaded screenshot, so the client sees what they sent.
-  useEffect(() => {
-    if (!checking || !pay || pay.proof_path.endsWith(".pdf")) return;
-    let live = true;
-    void createClient()
-      .storage.from("payment-proofs")
-      .createSignedUrl(pay.proof_path, 600)
-      .then(({ data }) => live && setPreview(data?.signedUrl ?? null));
-    return () => {
-      live = false;
-    };
-  }, [checking, pay]);
+  const method = methods.find((m) => m.id === methodId) ?? null;
+  const usual = order.hours.avg_minutes ? minutesText(order.hours.avg_minutes) : null;
 
   function pick(next: File | undefined) {
     if (!next) return;
@@ -89,29 +111,111 @@ export function ClientOrder({ order, reload }: { order: OrderData; reload: () =>
   }
 
   async function send() {
-    if (!file || busy) return;
+    if (!method || !tidOk(tid) || busy) return;
     setBusy(true);
     setError(null);
     try {
       const supabase = createClient();
-      const path = proofPath(order.id, file.name);
-      const up = await supabase.storage.from("payment-proofs").upload(path, file, { contentType: file.type, upsert: false });
-      if (up.error) setError("upload");
-      else {
-        const { error: failed } = await supabase.rpc("submit_advance", { p_order: order.id, p_path: path });
-        if (failed) setError(orderError(failed));
-        else {
-          setFile(null);
-          setReplacing(false);
-          await reload();
+      let path: string | null = null;
+      if (file) {
+        path = proofPath(order.id, file.name);
+        const up = await supabase.storage.from("payment-proofs").upload(path, file, { contentType: file.type, upsert: false });
+        if (up.error) {
+          setError("upload");
+          setBusy(false);
+          return;
         }
       }
+      const { error: failed } = await supabase.rpc("submit_advance", { p_order: order.id, p_method: method.id, p_tid: cleanTid(tid), p_path: path });
+      if (failed) setError(orderError(failed));
+      else await reload();
     } catch {
       setError(navigator.onLine ? "unknown" : "offline");
     }
     setBusy(false);
   }
 
+  if (methods.length === 0) return <p className="rounded-xl bg-inset px-4 py-3 text-sm">{o.noBank}</p>;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-semibold">{o.howPay}</legend>
+        {methods.map((m) => (
+          <label key={m.id} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border px-3.5 py-3 transition-colors ${methodId === m.id ? "border-btn bg-soft" : "border-line hover:border-muted"}`}>
+            <input type="radio" name="method" className="mt-1 size-4 flex-none accent-[var(--btn)]" checked={methodId === m.id} onChange={() => setMethodId(m.id)} />
+            <span className="min-w-0 flex-1">
+              <b className="block">{m.kind === "bank" && m.auto ? o.raastBank.replace("{bank}", m.provider) : m.provider}</b>
+              <Speed auto={m.auto} usual={usual} />
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      {method ? <MethodDetails method={method} code={order.code} /> : null}
+
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
+        {o.tid}
+        <input
+          className="field font-normal tabular-nums"
+          value={tid}
+          inputMode="text"
+          autoComplete="off"
+          maxLength={70}
+          aria-invalid={tid.trim() !== "" && !tidOk(tid)}
+          aria-describedby="tid-hint"
+          onChange={(e) => setTid(e.target.value)}
+        />
+        <span id="tid-hint" className="font-normal text-muted">{o.tidHint}</span>
+      </label>
+
+      <input ref={input} type="file" className="sr-only" accept={PROOF_TYPES.join(",")} aria-label={o.upload} onChange={(e) => pick(e.target.files?.[0])} />
+      <button type="button" onClick={() => input.current?.click()} className="flex items-center gap-2 self-start text-sm text-muted">
+        <FileUp aria-hidden className="size-4 text-accent" />
+        {file ? <span className="font-semibold text-text">{file.name}</span> : <span><b className="text-accent">{o.addScreenshot}</b> {o.optional}</span>}
+      </button>
+
+      {error ? (
+        <p role="alert" className="flex items-start gap-1.5 text-sm font-semibold text-accent">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
+          {o.errors[error]}
+        </p>
+      ) : null}
+      <button type="button" className="btn" disabled={!method || !tidOk(tid) || busy} onClick={() => void send()}>
+        {busy ? o.sending : o.paid}
+      </button>
+      {onCancel ? <button type="button" className="btn-ghost" onClick={onCancel}>{t.quote.approve.cancel}</button> : null}
+    </div>
+  );
+}
+
+function Speed({ auto, usual }: { auto: boolean; usual: string | null }) {
+  const { t } = useLanguage();
+  return auto ? (
+    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-ok/10 px-2 py-0.5 text-xs font-bold text-ok">
+      <Zap aria-hidden className="size-3" />
+      {t.order.fast}
+    </span>
+  ) : (
+    <span className="mt-1 inline-block rounded-full bg-inset px-2 py-0.5 text-xs font-semibold text-muted">
+      {usual ? t.order.slowUsual.replace("{time}", usual) : t.order.slow}
+    </span>
+  );
+}
+
+function MethodDetails({ method, code }: { method: PayMethod; code: string }) {
+  const { t } = useLanguage();
+  const o = t.order;
+  const [copied, setCopied] = useState<string | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!method.qr_path) return;
+    let live = true;
+    void createClient().storage.from("payment-qr").createSignedUrl(method.qr_path, 600).then(({ data }) => live && setQr(data?.signedUrl ?? null));
+    return () => {
+      live = false;
+    };
+  }, [method.qr_path]);
   async function copy(text: string, key: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -121,121 +225,148 @@ export function ClientOrder({ order, reload }: { order: OrderData; reload: () =>
       /* Copy is a convenience; the text stays on screen. */
     }
   }
-
-  const alert = error ? (
-    <p role="alert" className="flex items-start gap-1.5 text-sm font-semibold text-accent">
-      <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-      {o.errors[error]}
-    </p>
-  ) : null;
-
-  const uploader = (
-    <div className="flex flex-col gap-3">
-      <input
-        ref={input}
-        type="file"
-        className="sr-only"
-        accept={PROOF_TYPES.join(",")}
-        aria-label={o.upload}
-        onChange={(e) => pick(e.target.files?.[0])}
-      />
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          pick(e.dataTransfer.files[0]);
-        }}
-        className="flex flex-col items-center gap-1 rounded-xl border-[1.5px] border-dashed border-line px-4 py-5 text-sm text-muted transition-colors hover:border-muted"
-      >
-        <FileUp aria-hidden className="size-5 text-accent" />
-        <span className="font-semibold text-text">{file ? file.name : o.upload}</span>
-        <span className="text-xs">{file ? o.changeFile : o.uploadHint}</span>
-      </button>
-      {alert}
-      <button type="button" className="btn" disabled={!file || busy} onClick={() => void send()}>
-        {busy ? o.sending : o.paid}
-      </button>
+  const numberLabel = method.kind === "bank" ? o.iban : method.kind === "wallet" ? o.walletNumber : method.kind === "payoneer" ? o.payoneerTo : o.accountNumber;
+  return (
+    <div className="flex flex-col gap-3 rounded-xl bg-inset px-4 py-3 text-sm">
+      {qr ? (
+        // Private, short-lived link; a plain img is fine.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={qr} alt={o.qrAlt.replace("{name}", method.provider)} className="size-36 self-center rounded-lg border border-line bg-white object-contain p-1" />
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        {qr ? <span className="text-center text-xs text-muted">{o.scanOr}</span> : null}
+        <Row label={o.accountTitle} value={method.title} />
+        <Row label={numberLabel} value={method.kind === "bank" ? groupIban(method.number) : method.number} stack onCopy={() => void copy(method.number, "n")} copied={copied === "n"} />
+        <Row label={o.reference} value={code} strong onCopy={() => void copy(code, "code")} copied={copied === "code"} />
+        <span className="text-xs text-muted">{o.referenceHint}</span>
+      </div>
     </div>
   );
+}
 
-  if (started)
-    return (
-      <div className="flex flex-col gap-4">
-        <OrderSteps step={step} />
-        <div className="flex flex-col gap-1 rounded-xl bg-soft px-4 py-3 text-sm">
-          <b className="flex items-center gap-2">
-            <Check aria-hidden className="size-4 text-accent" />
-            {o.started}
-          </b>
-          <span>{order.pm_name ? o.yourPm.replace("{name}", order.pm_name) : o.pmSoon}</span>
-        </div>
-        <p className="flex justify-between text-sm">
-          <span className="text-muted">{o.paidSoFar}</span>
-          <b className="tabular-nums">{money(Number(order.advance_amount))}</b>
-        </p>
-      </div>
-    );
+/** After "I have paid": auto methods check by themselves; others wait for working hours. */
+function Checking({ order, onReplace, reload }: { order: OrderData; onReplace: () => void; reload: () => Promise<void> }) {
+  const { t } = useLanguage();
+  const o = t.order;
+  const pay = order.payment!;
+  const [preview, setPreview] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<OrderErrorKey | "type" | "size" | null>(null);
+  const open = atWork(order.hours);
+  const usual = order.hours.avg_minutes ? minutesText(order.hours.avg_minutes) : null;
 
+  useEffect(() => {
+    if (!pay.proof_path || pay.proof_path.endsWith(".pdf")) return;
+    let live = true;
+    void createClient().storage.from("payment-proofs").createSignedUrl(pay.proof_path, 600).then(({ data }) => live && setPreview(data?.signedUrl ?? null));
+    return () => {
+      live = false;
+    };
+  }, [pay.proof_path]);
+
+  async function attach(file: File | undefined) {
+    if (!file) return;
+    const problem = proofProblem(file);
+    if (problem) return setError(problem);
+    const supabase = createClient();
+    const path = proofPath(order.id, file.name);
+    const up = await supabase.storage.from("payment-proofs").upload(path, file, { contentType: file.type });
+    if (up.error) return setError("upload");
+    const { error: failed } = await supabase.rpc("attach_proof", { p_payment: pay.id, p_path: path });
+    if (failed) setError(orderError(failed));
+    else await reload();
+  }
+
+  const hours = o.hours
+    .replace("{start}", `${String(order.hours.start).padStart(2, "0")}:00`)
+    .replace("{end}", `${String(order.hours.end).padStart(2, "0")}:00`);
   return (
-    <div className="flex flex-col gap-4">
-      <OrderSteps step={step} />
-      <p className="rounded-xl bg-soft px-4 py-3 text-sm">
-        <b>{t.quote.next}</b> {checking ? o.nextChecking : o.nextPay}
-      </p>
-
+    <div className="flex flex-col gap-3">
+      <div className="rounded-xl bg-soft px-4 py-3 text-sm">
+        {pay.auto ? (
+          <>
+            <b className="block">{o.autoTitle}</b>
+            {o.autoBody}
+          </>
+        ) : (
+          <>
+            <b className="block">{o.thanks}</b>
+            {open ? (usual ? o.openUsual.replace("{time}", usual) : o.openSoon) : o.closed.replace("{hours}", hours)}
+          </>
+        )}
+      </div>
       <p className="flex justify-between text-sm">
-        <span className="text-muted">{o.total}</span>
-        <span className="tabular-nums">{money(Number(order.total))}</span>
+        <span className="text-muted">{o.sentWith.replace("{method}", pay.method ?? "")}</span>
+        <span>{shortDate(pay.submitted_at.slice(0, 10))}</span>
       </p>
-      <p className="flex items-baseline justify-between">
-        <span>{o.advance.replace("{pct}", String(Number(order.advance_pct)))}</span>
-        <span className="font-display text-2xl font-semibold tabular-nums">{money(Number(order.advance_amount))}</span>
+      <p className="flex justify-between text-sm">
+        <span className="text-muted">TID</span>
+        <b className="tabular-nums">{pay.tid}</b>
       </p>
-
-      {order.status === "advance_rejected" && pay?.note ? (
-        <div role="alert" className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-text">
-          <b className="block">{o.notFound}</b>
-          {pay.note}
-        </div>
-      ) : null}
-
-      {checking && !replacing ? (
-        <>
-          {preview ? (
-            // The link is short-lived and private, so a plain img is fine here.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt={o.yourProof} className="max-h-44 w-full rounded-xl border border-line object-contain" />
-          ) : (
-            <p className="rounded-xl bg-inset px-4 py-3 text-sm">{o.proofSent.replace("{date}", pay ? shortDate(pay.submitted_at.slice(0, 10)) : "")}</p>
-          )}
-          <button type="button" className="btn-ghost" onClick={() => setReplacing(true)}>
-            {o.replace}
-          </button>
-        </>
+      {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={preview} alt={o.yourProof} className="max-h-44 w-full rounded-xl border border-line object-contain" />
       ) : (
         <>
-          {order.bank && order.bank.iban ? (
-            <div className="flex flex-col gap-1.5 rounded-xl bg-inset px-4 py-3 text-sm">
-              <b>{o.bankTransfer}</b>
-              <Row label={o.accountTitle} value={order.bank.title} />
-              <Row label={o.bank} value={order.bank.bank} />
-              <Row label={o.iban} value={groupIban(order.bank.iban)} stack onCopy={() => void copy(order.bank!.iban, "iban")} copied={copied === "iban"} />
-              <Row label={o.reference} value={order.code} strong onCopy={() => void copy(order.code, "code")} copied={copied === "code"} />
-              <span className="text-xs text-muted">{o.referenceHint}</span>
-            </div>
-          ) : (
-            <p className="rounded-xl bg-inset px-4 py-3 text-sm">{o.noBank}</p>
-          )}
-          {uploader}
-          {replacing ? (
-            <button type="button" className="btn-ghost" onClick={() => setReplacing(false)}>
-              {t.quote.approve.cancel}
-            </button>
-          ) : null}
+          <input ref={input} type="file" className="sr-only" accept={PROOF_TYPES.join(",")} aria-label={o.upload} onChange={(e) => void attach(e.target.files?.[0])} />
+          <button type="button" onClick={() => input.current?.click()} className="flex items-center gap-2 self-start text-sm text-muted">
+            <FileUp aria-hidden className="size-4 text-accent" />
+            <span><b className="text-accent">{o.addScreenshot}</b> {o.optional}</span>
+          </button>
         </>
       )}
+      {error ? <p role="alert" className="text-sm font-semibold text-accent">{o.errors[error]}</p> : null}
+      <button type="button" className="btn-ghost" onClick={onReplace}>{o.changeDetails}</button>
+    </div>
+  );
+}
+
+/** After the advance: the whole invoice, and one button to save it as a PDF. */
+function InvoiceView({ order }: { order: OrderData }) {
+  const { t } = useLanguage();
+  const o = t.order;
+  const inv = order.invoice!;
+  const c = order.currency;
+  return (
+    <div className="flex flex-col gap-4">
+      <OrderSteps step={4} />
+      <div className="flex flex-col gap-1 rounded-xl bg-soft px-4 py-3 text-sm">
+        <b className="flex items-center gap-2">
+          <Check aria-hidden className="size-4 text-accent" />
+          {o.started}
+        </b>
+        <span>{order.pm_name ? o.yourPm.replace("{name}", order.pm_name) : o.pmSoon}</span>
+      </div>
+      <div className="flex items-baseline justify-between">
+        <b className="font-display text-lg">{o.invoice.replace("{no}", inv.no)}</b>
+        <span className="text-sm text-muted">{shortDate(inv.date.slice(0, 10))}</span>
+      </div>
+      <table className="w-full text-sm">
+        <tbody className="[&_td]:border-b [&_td]:border-line [&_td]:py-2">
+          {inv.lines.map((l, i) => (
+            <tr key={i}>
+              <td>{l.service} · {l.qty} {Number(l.qty) === 1 ? t.quote.unitOne[l.unit] : t.quote.unit[l.unit]}</td>
+              <td className="text-right whitespace-nowrap tabular-nums">{cash(l.amount, c)}</td>
+            </tr>
+          ))}
+          {Number(inv.discount) > 0 ? (
+            <tr className="text-ok"><td>{o.discount}</td><td className="text-right whitespace-nowrap tabular-nums">− {cash(inv.discount, c)}</td></tr>
+          ) : null}
+          {Number(inv.rush) > 0 ? <tr><td>{o.rush}</td><td className="text-right whitespace-nowrap tabular-nums">{cash(inv.rush, c)}</td></tr> : null}
+          <tr className="font-semibold"><td>{o.total}</td><td className="text-right whitespace-nowrap tabular-nums">{cash(order.total, c)}</td></tr>
+          {inv.paid.map((p, i) => (
+            <tr key={`p${i}`}>
+              <td>{o.paidLine.replace("{date}", shortDate(p.date.slice(0, 10))).replace("{method}", p.method ?? "").replace("{tid}", p.tid ?? "")}</td>
+              <td className="text-right whitespace-nowrap tabular-nums">{cash(p.amount, c)}</td>
+            </tr>
+          ))}
+          <tr className="font-semibold"><td>{o.balance}</td><td className="text-right whitespace-nowrap tabular-nums">{cash(inv.balance, c)}</td></tr>
+        </tbody>
+      </table>
+      <a href={`/invoice/${order.id}`} target="_blank" rel="noreferrer" className="btn-ghost">
+        <Download aria-hidden className="size-4" />
+        {o.downloadPdf}
+      </a>
     </div>
   );
 }
