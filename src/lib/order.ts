@@ -52,12 +52,17 @@ export function cash(amount: number, currency: Currency = "USD"): string {
 export const cleanTid = (text: string) => text.replace(/\s/g, "").toUpperCase();
 export const tidOk = (text: string) => /^[A-Z0-9-]{3,60}$/.test(cleanTid(text));
 
-/** Is the accounts team at work at this moment (Pakistan time)? days: Mon = 1, Tue = 2 ... Sun = 64. */
+/** Is the accounts team at work at this moment (Pakistan time)? days: Mon = 1, Tue = 2 ... Sun = 64.
+ * Hours may pass midnight (21 to 6): the day ticked is the day the shift starts. */
 export function atWork(hours: Pick<WorkHours, "start" | "end" | "days">, now = new Date()): boolean {
   const pkt = new Date(now.getTime() + (5 * 60 + now.getTimezoneOffset()) * 60000);
   const day = (pkt.getDay() + 6) % 7; // Mon = 0
   const h = pkt.getHours();
-  return (Number(hours.days) & (1 << day)) !== 0 && h >= Number(hours.start) && h < Number(hours.end);
+  const s = Number(hours.start);
+  const e = Number(hours.end);
+  const on = (d: number) => (Number(hours.days) & (1 << d)) !== 0;
+  if (e > s) return on(day) && h >= s && h < e;
+  return (on(day) && h >= s) || (on((day + 6) % 7) && h < e);
 }
 
 /** "2 h" or "40 min" from minutes. */

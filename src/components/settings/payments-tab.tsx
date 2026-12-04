@@ -304,7 +304,7 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
   const [days, setDays] = useState(Number(hours.days));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const ok = end > start && days > 0;
+  const ok = end !== start && days > 0;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -344,7 +344,7 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
         <label className="flex items-center gap-2 text-sm">
           {s.hoursTo}
           <select className="field !min-h-10 !w-auto" value={end} onChange={(e) => setEnd(Number(e.target.value))}>
-            {hourOptions.slice(1).map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+            {hourOptions.map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
           </select>
         </label>
         <span className="text-sm text-muted">PKT</span>
