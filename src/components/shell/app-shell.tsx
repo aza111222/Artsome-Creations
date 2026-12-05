@@ -42,20 +42,20 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   }, [list, collapsed]);
   // The second sidebar stays in the page (width 0) on other pages, so it slides in and out with the menu
   // instead of popping in. Its last rows stay visible while it closes.
-  // The title and toggle sit right after the menu, so they would slide left while it folds.
-  // They hide for the length of the fold and fade in at their new place (owner, 5 Dec).
-  const [folding, setFolding] = useState(false);
-  const [lastCompact, setLastCompact] = useState(compact);
-  if (compact !== lastCompact) {
-    setLastCompact(compact);
-    setFolding(true);
+  // Going to another page changes the menu and the second sidebar at once, under the new page's fade:
+  // sliding them would push the page sideways twice (menu folds, then the list opens). Only the toggle
+  // (same page) animates them (owner, 5 Dec).
+  const [instant, setInstant] = useState(false);
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setInstant(true);
   }
   useEffect(() => {
-    if (!folding) return;
-    const id = setTimeout(() => setFolding(false), 230);
-    return () => clearTimeout(id);
-  }, [folding]);
-  const headFade = folding ? "opacity-0 transition-none" : "opacity-100 transition-opacity duration-200";
+    if (!instant) return;
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));
+    return () => cancelAnimationFrame(id);
+  }, [instant]);
   const [lastList, setLastList] = useState(list);
   if (list && list !== lastList) setLastList(list);
   const shownList = list ?? lastList;
@@ -65,7 +65,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
     ? listHidden ? t.lists.show : t.lists.hide
     : collapsed ? t.common.expandSidebar : t.common.collapseSidebar;
   return (
-    <div className="fixed inset-0 flex overflow-hidden">
+    <div className="fixed inset-0 flex overflow-hidden" data-instant={instant || undefined}>
       <a href="#content" className="btn sr-only focus:not-sr-only focus:!absolute focus:!px-4 focus:top-2 focus:left-2 focus:z-30">
         {t.common.skipToContent}
       </a>
@@ -92,7 +92,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           {/* One toggle in one place: the second sidebar on list pages, the main sidebar elsewhere. */}
           <button
             type="button"
-            className={`btn-icon !hidden md:!inline-flex ${headFade}`}
+            className="btn-icon !hidden md:!inline-flex"
             onClick={() => writePreference(toggleKey, toggleClosed ? null : "yes")}
             aria-expanded={!toggleClosed}
             aria-label={toggleLabel}
@@ -100,7 +100,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           >
             {toggleClosed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
           </button>
-          <h1 className={`mr-auto text-xl ${headFade}`}>{current ? t.nav[current.key] : pathname === "/profile" ? t.nav.profile : pathname === "/projects/new" ? t.brief.title : t.brand}</h1>
+          <h1 className="mr-auto text-xl">{current ? t.nav[current.key] : pathname === "/profile" ? t.nav.profile : pathname === "/projects/new" ? t.brief.title : t.brand}</h1>
           <RoleSwitcher />
           <PreferenceControls />
         </header>
@@ -109,7 +109,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           <div
             aria-hidden={!list || undefined}
             inert={!list}
-            className={`sidebar overflow-hidden transition-[width,visibility] duration-[220ms] md:flex-none md:border-line ${
+            className={`shell-list sidebar overflow-hidden transition-[width,visibility] duration-[220ms] md:flex-none md:border-line ${
               list ? `w-full ${detail ? "max-md:hidden " : ""}` : "max-md:hidden "
             }${!list || listHidden ? "md:invisible md:w-0" : "md:w-[300px] md:border-r"}`}
           >

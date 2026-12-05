@@ -327,6 +327,9 @@
 /* Toggle pills keep one width whether chosen or not, so nothing shifts when they switch. */
 [data-slide="pill"] > button { font-weight: 600; transition: color 200ms ease; }
 
+/* A page change swaps the menu and second sidebar at once (see app-shell). */
+[data-instant] :is(nav.sidebar, nav.sidebar *, .shell-list, .shell-list *) { transition: none !important; }
+
 /* Motion (GSAP) helpers. Kept outside layers so they win over utility classes. */
 /* Fades with the same slow start as the panel sliding away (power2.in), so the dim never vanishes first. */
 dialog::backdrop { transition: opacity 220ms cubic-bezier(0.55, 0, 1, 0.45); }
