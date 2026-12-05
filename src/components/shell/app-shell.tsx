@@ -42,6 +42,20 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   }, [list, collapsed]);
   // The second sidebar stays in the page (width 0) on other pages, so it slides in and out with the menu
   // instead of popping in. Its last rows stay visible while it closes.
+  // The title and toggle sit right after the menu, so they would slide left while it folds.
+  // They hide for the length of the fold and fade in at their new place (owner, 5 Dec).
+  const [folding, setFolding] = useState(false);
+  const [lastCompact, setLastCompact] = useState(compact);
+  if (compact !== lastCompact) {
+    setLastCompact(compact);
+    setFolding(true);
+  }
+  useEffect(() => {
+    if (!folding) return;
+    const id = setTimeout(() => setFolding(false), 230);
+    return () => clearTimeout(id);
+  }, [folding]);
+  const headFade = folding ? "opacity-0 transition-none" : "opacity-100 transition-opacity duration-200";
   const [lastList, setLastList] = useState(list);
   if (list && list !== lastList) setLastList(list);
   const shownList = list ?? lastList;
@@ -78,7 +92,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           {/* One toggle in one place: the second sidebar on list pages, the main sidebar elsewhere. */}
           <button
             type="button"
-            className="btn-icon !hidden md:!inline-flex"
+            className={`btn-icon !hidden md:!inline-flex ${headFade}`}
             onClick={() => writePreference(toggleKey, toggleClosed ? null : "yes")}
             aria-expanded={!toggleClosed}
             aria-label={toggleLabel}
@@ -86,7 +100,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           >
             {toggleClosed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
           </button>
-          <h1 className="mr-auto text-xl">{current ? t.nav[current.key] : pathname === "/profile" ? t.nav.profile : pathname === "/projects/new" ? t.brief.title : t.brand}</h1>
+          <h1 className={`mr-auto text-xl ${headFade}`}>{current ? t.nav[current.key] : pathname === "/profile" ? t.nav.profile : pathname === "/projects/new" ? t.brief.title : t.brand}</h1>
           <RoleSwitcher />
           <PreferenceControls />
         </header>
