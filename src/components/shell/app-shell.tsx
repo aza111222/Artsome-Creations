@@ -35,6 +35,16 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const collapsed = usePreference(PREFERENCE_KEYS.sidebarCollapsed) === "yes";
   const [panelOpen, setPanelOpen] = useState(false);
   const compact = Boolean(list) || collapsed || panelOpen;
+  // A page with a second sidebar folds the menu to icons, and it stays folded after you leave:
+  // the menu only changes when you press the toggle, never jumps back open by itself (owner, 5 Dec).
+  useEffect(() => {
+    if (list && !collapsed) writePreference(PREFERENCE_KEYS.sidebarCollapsed, "yes");
+  }, [list, collapsed]);
+  // The second sidebar stays in the page (width 0) on other pages, so it slides in and out with the menu
+  // instead of popping in. Its last rows stay visible while it closes.
+  const [lastList, setLastList] = useState(list);
+  if (list && list !== lastList) setLastList(list);
+  const shownList = list ?? lastList;
   const toggleKey = list ? PREFERENCE_KEYS.listHidden : PREFERENCE_KEYS.sidebarCollapsed;
   const toggleClosed = list ? listHidden : collapsed;
   const toggleLabel = list
@@ -82,15 +92,18 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         </header>
 
         <div className="flex min-h-0 flex-1">
-          {list ? (
-            <div
-              className={`sidebar w-full overflow-hidden transition-[width,visibility] duration-[220ms] md:flex-none md:border-line ${detail ? "max-md:hidden " : ""}${
-                listHidden ? "md:invisible md:w-0" : "md:w-[300px] md:border-r"
-              }`}
-            >
-              <ListPane key={list} kind={list} />
+          <div
+            aria-hidden={!list || undefined}
+            inert={!list}
+            className={`sidebar overflow-hidden transition-[width,visibility] duration-[220ms] md:flex-none md:border-line ${
+              list ? `w-full ${detail ? "max-md:hidden " : ""}` : "max-md:hidden "
+            }${!list || listHidden ? "md:invisible md:w-0" : "md:w-[300px] md:border-r"}`}
+          >
+            {/* Fixed width inside, so the rows do not squeeze while the bar opens or closes. */}
+            <div className="h-full w-full md:w-[300px]">
+              {shownList ? <ListPane key={shownList} kind={shownList} /> : null}
             </div>
-          ) : null}
+          </div>
           <main id="content" tabIndex={-1} className={`min-w-0 flex-1 overflow-y-auto p-4 md:p-8 ${list && !detail ? "hidden md:block" : ""}`}>
             {/* A new key per page replays the short fade, so page changes do not snap.
                 Settings sections share one key: unsaved rates must survive a look at another section. */}

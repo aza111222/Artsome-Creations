@@ -206,8 +206,10 @@
     font-size: 13px;
     opacity: 0;
     visibility: hidden;
+    transition: opacity 120ms, visibility 0s 120ms;
   }
-  .nav-item:hover .tip, .nav-item:focus-visible .tip { opacity: 1; visibility: visible; }
+  /* Short wait before showing, so a name does not flash when the menu folds under a resting mouse. */
+  .nav-item:hover .tip, .nav-item:focus-visible .tip { opacity: 1; visibility: visible; transition: opacity 150ms 250ms, visibility 0s 250ms; }
 
   /* Phone menu: sheet from the bottom (owner's Version 2). Each level scrolls inside its own limit. */
   .menu-sheet {
@@ -222,6 +224,9 @@
     overscroll-behavior: contain;
   }
   .menu-sheet.sidebar { background: var(--side-raised); }
+  /* Dim area fades in with a panel and fades out while it slides away (closeDialog sets data-closing). */
+  /* Dim area fades in with a panel (the fade out is at the end of this file, with the motion helpers). */
+  :is(.sheet, .menu-sheet, .confirm)::backdrop { animation: backdrop-in 220ms ease-out; }
   .menu-sheet[open] { display: block; animation: sheet-up 280ms cubic-bezier(0.32, 0.72, 0, 1); }
   .menu-sheet::backdrop { background: rgb(0 0 0 / 0.4); }
   .menu-panel { max-height: calc(64dvh - 24px); overscroll-behavior: contain; }
@@ -281,6 +286,7 @@
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes backdrop-in { from { opacity: 0; } }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes sheet-in { from { transform: translateX(100%); } }
 
@@ -322,7 +328,8 @@
 [data-slide="pill"] > button { font-weight: 600; transition: color 200ms ease; }
 
 /* Motion (GSAP) helpers. Kept outside layers so they win over utility classes. */
-dialog::backdrop { transition: opacity 200ms; }
+/* Fades with the same slow start as the panel sliding away (power2.in), so the dim never vanishes first. */
+dialog::backdrop { transition: opacity 220ms cubic-bezier(0.55, 0, 1, 0.45); }
 dialog[data-closing]::backdrop { opacity: 0; }
 [data-slide] { position: relative; }
 [data-slide] > button { position: relative; z-index: 1; }
