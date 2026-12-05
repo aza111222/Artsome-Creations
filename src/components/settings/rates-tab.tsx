@@ -11,11 +11,15 @@ import { emptyForm, formFrom, toUsd, type Costs, type ServiceForm } from "@/lib/
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
-import { closeDialog, Collapse, onDialogCancel, reduced, rollNumbers, shake, SlideGroup, SlotText, toast } from "@/lib/motion";
+import { closeDialog, Collapse, onDialogCancel, reduced, ReelText, rollNumbers, shake, SlideGroup, SlotText, toast } from "@/lib/motion";
 
 type Message = { error: keyof Dictionary["rates"]["errors"] } | null;
 type Deleting = { row: RateRow; state: "checking" | "free" | "blocked"; leads: number; projects: number };
 type Field = keyof RateDraft;
+
+/** How prices change when the list switches: "count" (digit by digit) or "reels" (slot machine). */
+const ROLL_STYLE = "count" as "count" | "reels";
+const Roller = ROLL_STYLE === "reels" ? ReelText : SlotText;
 
 export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs: Costs; cur: Currency; setCur: (c: Currency) => void }) {
   // The toggle moves at once; the list follows a moment later so the slide never stutters.
@@ -176,8 +180,8 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
           <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{view === "PKR" ? "Rs" : "$"}</span>
           {spinning ? (
             // Only the number counts; the Rs / $ sign just switches.
-            <span aria-hidden className={`pointer-events-none absolute inset-y-0 flex translate-y-px items-center text-base ${view === "PKR" ? "left-[37px]" : "left-[29px]"}`}>
-              <SlotText
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-[37px] flex translate-y-px items-center text-base">
+              <Roller
                 key={roll}
                 from={drafts[other][row.key][field]}
                 to={drafts[view][row.key][field]}
@@ -192,7 +196,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full pl-7 tabular-nums ${view === "PKR" ? "!pl-9" : ""} ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
+            className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
             value={drafts[view][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}

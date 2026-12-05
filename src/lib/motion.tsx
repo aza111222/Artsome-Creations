@@ -394,3 +394,74 @@ export function SlotText({
     </span>
   );
 }
+
+/* ---------- Reels: every digit is its own reel, like a slot machine. ---------- */
+
+/**
+ * All reels start spinning together and stop one after another, left to right, with a small settle.
+ * Same `delay` / `wave` / `waveFrom` / `onDone` as SlotText.
+ */
+export function ReelText({
+  from,
+  to,
+  delay = 0,
+  wave = 0,
+  waveFrom,
+  onDone,
+  className = "",
+}: {
+  from: string;
+  to: string;
+  delay?: number;
+  wave?: number;
+  waveFrom?: () => number;
+  onDone?: () => void;
+  className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const len = Math.max(from.length, to.length);
+  const a = from.padEnd(len, " ");
+  const b = to.padEnd(len, " ");
+  useGSAP(
+    () => {
+      const el = ref.current;
+      if (!el) return;
+      const strips = el.querySelectorAll<HTMLElement>("[data-reel]");
+      const box = el.getBoundingClientRect();
+      const onScreen = box.bottom > 0 && box.top < window.innerHeight;
+      if (reduced() || from === to || !onScreen || strips.length === 0) {
+        strips.forEach((s) => gsap.set(s, { yPercent: (-100 * (s.children.length - 1)) / s.children.length }));
+        return void onDone?.();
+      }
+      const origin = Math.max(0, Math.min(window.innerHeight - 1, waveFrom?.() ?? 0));
+      const start = delay + wave * Math.min(1, Math.max(0, (box.top - origin) / (window.innerHeight - origin)));
+      const tl = gsap.timeline({ delay: start, onComplete: onDone });
+      strips.forEach((strip, i) => {
+        const n = strip.children.length;
+        tl.fromTo(strip, { yPercent: 0 }, { yPercent: (-100 * (n - 1)) / n, duration: 0.45 + i * 0.12, ease: "back.out(1.1)" }, 0);
+      });
+    },
+    { scope: ref },
+  );
+  return (
+    <span ref={ref} aria-hidden className={`inline-flex tabular-nums ${className}`}>
+      {Array.from(b, (target, i) => {
+        const start = a[i];
+        // Old digit, a run of spinning digits (longer for later reels), then the new digit.
+        const spin = Array.from({ length: 8 + i * 2 }, (_, k) => String((k * 7 + i * 3 + 1) % 10));
+        const cells = start === target && !/\d/.test(target) ? [target] : [start, ...spin, target];
+        return (
+          <span key={i} className="inline-block h-[1.25em] overflow-hidden leading-[1.25em]">
+            <span data-reel className="flex flex-col">
+              {cells.map((c, k) => (
+                <span key={k} className="h-[1.25em] whitespace-pre text-center">
+                  {c}
+                </span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
