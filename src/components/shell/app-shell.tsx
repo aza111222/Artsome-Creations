@@ -82,7 +82,9 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       </dialog>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 md:px-6">
+        {/* Top bar, menu and second sidebar share the light menu colour (one frame); only the work area is cream.
+            The menu line runs full height; this line stops at the menu, never under the logo. */}
+        <header className="sidebar flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 md:px-6">
           <button type="button" className="btn-icon md:!hidden" onClick={() => drawer.current?.showModal()} aria-label={t.common.openMenu}>
             <Menu aria-hidden className="size-5" />
           </button>
@@ -105,7 +107,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         <div className="flex min-h-0 flex-1">
           {list ? (
             <div
-              className={`w-full overflow-hidden transition-[width,visibility] duration-[220ms] md:flex-none md:border-line ${detail ? "max-md:hidden " : ""}${
+              className={`sidebar w-full overflow-hidden transition-[width,visibility] duration-[220ms] md:flex-none md:border-line ${detail ? "max-md:hidden " : ""}${
                 listHidden ? "md:invisible md:w-0" : "md:w-[300px] md:border-r"
               }`}
             >

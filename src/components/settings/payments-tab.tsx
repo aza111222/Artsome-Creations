@@ -363,60 +363,60 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
 
   const hourOptions = Array.from({ length: 25 }, (_, h) => h);
   return (
-    <form onSubmit={save} className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
-      <div>
-        <b>{s.hoursTitle}</b>
-        <p className="text-sm text-muted">{s.hoursHint}</p>
-      </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={s.hoursDays}>
-        {DAYS.map((d) => {
-          const on = (days & (1 << d)) !== 0;
-          return (
-            <button key={d} type="button" aria-pressed={on} onClick={() => setDays(days ^ (1 << d))}
-              className={`day-pill min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold ${on ? "border-btn bg-soft text-accent" : "border-line text-muted"}`}>
-              {s.dayNames[d]}
-            </button>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm">
-          {s.hoursFrom}
-          <select className="field !min-h-10 !w-auto" value={start} onChange={(e) => setStart(Number(e.target.value))}>
-            {hourOptions.slice(0, 24).map((h) => <option key={h} value={h}>{label(h)}</option>)}
-          </select>
-        </label>
-        <div className="flex items-center gap-2 text-sm">
-          <span id="shift-length">{s.hoursLength}</span>
-          <div role="group" aria-labelledby="shift-length" className="inline-flex items-center rounded-[10px] border border-line bg-card">
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
-              aria-label={s.hoursLess} disabled={length <= 1} onClick={() => step(-1)}>
-              <Minus aria-hidden className="size-4" />
-            </button>
-            <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
-              <Roll value={Math.min(length, maxLength)} dir={dir} />
-            </output>
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
-              aria-label={s.hoursMore} disabled={length >= maxLength} onClick={() => step(1)}>
-              <Plus aria-hidden className="size-4" />
-            </button>
-          </div>
+    // The section heading already says "Office hours", so the card has no title of its own.
+    <div className="flex flex-col gap-4">
+      <p className="max-w-prose text-muted">{s.hoursHint}</p>
+      <form onSubmit={save} className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={s.hoursDays}>
+          {DAYS.map((d) => {
+            const on = (days & (1 << d)) !== 0;
+            return (
+              <button key={d} type="button" aria-pressed={on} onClick={() => setDays(days ^ (1 << d))}
+                className={`day-pill min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold ${on ? "border-btn bg-soft text-accent" : "border-line text-muted"}`}>
+                {s.dayNames[d]}
+              </button>
+            );
+          })}
         </div>
-        <span className="text-sm">
-          {s.hoursEnds}{" "}
-          {/* Only the part that changes rolls: the hour, and AM/PM when it flips. */}
-          <b className="inline-flex items-baseline tabular-nums">
-            <Roll value={ends.hour} dir={dir} />
-            <span>:00&nbsp;</span>
-            <Roll value={ends.half} dir={dir} />
-          </b>
-          <NextDay show={nextDay || end === 24} text={s.nextDay} />
-        </span>
-        <span className="text-sm text-muted">PKT</span>
-      </div>
-      {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
-      <button type="submit" className="btn-ghost self-start" disabled={!ok || busy}>{s.saveHours}</button>
-    </form>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm">
+            {s.hoursFrom}
+            <select className="field !min-h-10 !w-auto" value={start} onChange={(e) => setStart(Number(e.target.value))}>
+              {hourOptions.slice(0, 24).map((h) => <option key={h} value={h}>{label(h)}</option>)}
+            </select>
+          </label>
+          <div className="flex items-center gap-2 text-sm">
+            <span id="shift-length">{s.hoursLength}</span>
+            <div role="group" aria-labelledby="shift-length" className="inline-flex items-center rounded-[10px] border border-line bg-card">
+              <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
+                aria-label={s.hoursLess} disabled={length <= 1} onClick={() => step(-1)}>
+                <Minus aria-hidden className="size-4" />
+              </button>
+              <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
+                <Roll value={Math.min(length, maxLength)} dir={dir} />
+              </output>
+              <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
+                aria-label={s.hoursMore} disabled={length >= maxLength} onClick={() => step(1)}>
+                <Plus aria-hidden className="size-4" />
+              </button>
+            </div>
+          </div>
+          <span className="text-sm">
+            {s.hoursEnds}{" "}
+            {/* Only the part that changes rolls: the hour, and AM/PM when it flips. */}
+            <b className="inline-flex items-baseline tabular-nums">
+              <Roll value={ends.hour} dir={dir} />
+              <span>:00&nbsp;</span>
+              <Roll value={ends.half} dir={dir} />
+            </b>
+            <NextDay show={nextDay || end === 24} text={s.nextDay} />
+          </span>
+          <span className="text-sm text-muted">PKT</span>
+        </div>
+        {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
+        <button type="submit" className="btn-ghost self-start" disabled={!ok || busy}>{s.saveHours}</button>
+      </form>
+    </div>
   );
 }
 

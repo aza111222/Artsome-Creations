@@ -161,18 +161,17 @@ function ServicesBones() {
   );
 }
 
-/** Office hours card (WorkHoursForm). Phone rows wrap, so they get extra lines. */
+/** Office hours (WorkHoursForm): intro text, then the card. Phone rows wrap, so they get extra lines. */
 function StudioBones() {
   return (
-    <div className="max-w-2xl">
+    <div className="flex max-w-2xl flex-col gap-4">
+      <div className="flex flex-col">
+        <Line w="w-full" className="!h-[22px]" />
+        <Line w="w-full" className="!h-[22px]" />
+        <Line w="w-2/3" className="!h-[22px]" />
+        <Line w="w-1/2" className="!h-[22px] md:hidden" />
+      </div>
       <div className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
-        <div className="flex flex-col">
-          <Line w="w-40" className="!h-[22px]" />
-          <Line w="w-full" size="sm" />
-          <Line w="w-1/2 max-md:w-full" size="sm" />
-          <Line w="w-full" size="sm" className="md:hidden" />
-          <Line w="w-1/2" size="sm" className="md:hidden" />
-        </div>
         <div className="flex flex-wrap gap-2">
           {Array.from({ length: 7 }, (_, i) => (
             <Bone key={i} className="h-9 w-[52px] rounded-full" />
