@@ -9,6 +9,8 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP);
+// A slow frame (the page is busy drawing) must not make a slide skip ahead: count it as one normal frame.
+gsap.ticker.lagSmoothing(33, 16);
 
 export { gsap, useGSAP };
 
@@ -31,30 +33,49 @@ export const d = (seconds: number) => (reduced() ? 0 : seconds);
  */
 export function useSlide(ref: RefObject<HTMLElement | null>, active: unknown) {
   const first = useRef(true);
+  // Where the marker should sit for the chosen button.
+  const target = (box: HTMLElement) => {
+    const on = box.querySelector<HTMLElement>(':scope > [aria-pressed="true"], :scope > [aria-selected="true"]');
+    if (!on) return null;
+    return box.dataset.slide === "line"
+      ? { x: on.offsetLeft, width: on.offsetWidth }
+      : { x: on.offsetLeft, y: on.offsetTop, width: on.offsetWidth, height: on.offsetHeight };
+  };
+
+  // Slide when the choice changes. The first time it is only placed, no motion.
   useGSAP(
     () => {
       const box = ref.current;
       const mark = box?.querySelector<HTMLElement>(":scope > .slide-mark");
       if (!box || !mark) return;
-      const line = box.dataset.slide === "line";
-      const place = (animate: boolean) => {
-        const on = box.querySelector<HTMLElement>(':scope > [aria-pressed="true"], :scope > [aria-selected="true"]');
-        if (!on) return void gsap.set(mark, { opacity: 0 });
-        const to = line
-          ? { x: on.offsetLeft, width: on.offsetWidth, opacity: 1 }
-          : { x: on.offsetLeft, y: on.offsetTop, width: on.offsetWidth, height: on.offsetHeight, opacity: 1 };
-        if (animate) gsap.to(mark, { ...to, duration: d(DUR.quick), ease: EASE, overwrite: true });
-        else gsap.set(mark, to);
+      const to = target(box);
+      if (!to) return void gsap.set(mark, { opacity: 0 });
+      if (first.current) {
+        first.current = false;
+        gsap.set(mark, { ...to, opacity: 1 });
         box.dataset.slideReady = "";
-      };
-      place(!first.current);
-      first.current = false;
-      const watch = new ResizeObserver(() => place(false));
-      watch.observe(box);
-      return () => watch.disconnect();
+        return;
+      }
+      gsap.to(mark, { ...to, opacity: 1, duration: d(0.28), ease: "power2.out", overwrite: true });
     },
-    { dependencies: [active], scope: ref },
+    { dependencies: [active] },
   );
+
+  // One size watcher for the life of the group: only real resizes move the marker, never a running slide.
+  useEffect(() => {
+    const box = ref.current;
+    const mark = box?.querySelector<HTMLElement>(":scope > .slide-mark");
+    if (!box || !mark) return;
+    let last = box.offsetWidth;
+    const watch = new ResizeObserver(() => {
+      if (box.offsetWidth === last) return;
+      last = box.offsetWidth;
+      const to = target(box);
+      if (to && !gsap.isTweening(mark)) gsap.set(mark, to);
+    });
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [ref]);
 }
 
 /**
@@ -281,5 +302,54 @@ export function Collapse({ show, children, className = "", gap = 0 }: { show: bo
     <div ref={ref} className={`overflow-hidden ${className}`} style={gap ? { marginTop: -gap } : undefined}>
       <div style={gap ? { paddingTop: gap } : undefined}>{show ? children : kept}</div>
     </div>
+  );
+}
+
+/* ---------- Slot roll: digits spin from the old text to the new one, like a slot machine. ---------- */
+
+const SPINS = 8;
+
+/**
+ * Slot machine: every column starts spinning at once (from the old character) and they stop one by one.
+ * `delay` is how much longer this reel spins than the first one, so rows can land top to bottom.
+ */
+export function SlotText({ from, to, delay = 0, onDone, className = "" }: { from: string; to: string; delay?: number; onDone?: () => void; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const len = Math.max(from.length, to.length);
+  const a = from.padEnd(len, " ");
+  const b = to.padEnd(len, " ");
+  useGSAP(
+    () => {
+      const strips = ref.current?.querySelectorAll<HTMLElement>("[data-strip]");
+      if (!strips?.length || reduced()) return void onDone?.();
+      const tl = gsap.timeline({ onComplete: onDone });
+      strips.forEach((strip, i) => {
+        const steps = strip.children.length - 1;
+        tl.fromTo(strip, { yPercent: 0 }, { yPercent: (-100 * steps) / (steps + 1), duration: 0.38 + delay + i * 0.03, ease: "power3.out" }, 0);
+      });
+    },
+    { scope: ref },
+  );
+  return (
+    <span ref={ref} aria-hidden className={`inline-flex tabular-nums ${className}`}>
+      {Array.from(b, (target, i) => {
+        const start = a[i];
+        const digit = (c: string) => /\d/.test(c);
+        if (start === target && !digit(target)) return <span key={i} className="whitespace-pre">{target}</span>;
+        // Old character, a few spinning digits, then the new character.
+        const seed = digit(target) ? Number(target) : digit(start) ? Number(start) : i;
+        const spin = Array.from({ length: SPINS }, (_, k) => String((seed + 3 * k + i + 1) % 10));
+        const cells = [start, ...spin, target];
+        return (
+          <span key={i} className="inline-block h-[1.25em] overflow-hidden leading-[1.25em]">
+            <span data-strip className="flex flex-col">
+              {cells.map((c, k) => (
+                <span key={k} className="h-[1.25em] whitespace-pre">{c}</span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
+    </span>
   );
 }

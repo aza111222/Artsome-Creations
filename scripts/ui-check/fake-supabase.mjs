@@ -331,6 +331,13 @@ function rpc(name, a) {
   if (name === "set_service_active") return (extraServices.find((x) => x.key === a.p_key) ?? {}).is_active = a.p_active, null;
   if (name === "delete_service") return (extraServices = extraServices.filter((x) => x.key !== a.p_key)), null;
   if (name === "add_service_output") return (serviceOutputs[a.p_key] = [...(serviceOutputs[a.p_key] ?? []), a.p_text]), null;
+  if (name === "admin_list_users")
+    return [
+      { id: "00000000-0000-0000-0000-0000000000a1", display_name: "Sara", email: "sara@example.com", status: "active", created_at: "2026-12-02T10:00:00Z", roles: ["owner"] },
+      { id: "u2", display_name: "Bilal Ahmed", email: "bilal@example.com", status: "active", created_at: "2026-12-03T10:00:00Z", roles: ["salesperson"] },
+      { id: "u3", display_name: "Hina Khan", email: "hina@example.com", status: "active", created_at: "2026-12-03T11:00:00Z", roles: ["pm", "artist"] },
+      { id: "u4", display_name: "Client One", email: "client@example.com", status: "disabled", created_at: "2026-12-04T10:00:00Z", roles: ["client"] },
+    ];
   if (name === "save_studio_costs") return (studioCosts = { ...studioCosts, cost_per_hour_pkr: a.p_cost, usd_rate: a.p_rate }), null;
   if (name === "save_abroad_markup") return (studioCosts = { ...studioCosts, abroad_markup_pct: a.p_pct }), null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
