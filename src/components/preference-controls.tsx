@@ -16,7 +16,7 @@ function applyTheme() {
   writePreference(PREFERENCE_KEYS.theme, stored);
 }
 
-/** Moon sets to the right, sun rises from the left (or the other way): both turn round a point under the button. */
+/** Old icon lifts up and fades; the new one rises from below and settles (small move, stays inside the top bar). */
 function swapIcons(button: HTMLButtonElement, wasDark: boolean) {
   const sun = button.querySelector<SVGElement>(".logo-dark");
   const moon = button.querySelector<SVGElement>(".logo-light");
@@ -24,14 +24,15 @@ function swapIcons(button: HTMLButtonElement, wasDark: boolean) {
   const leaving = wasDark ? sun : moon;
   const coming = wasDark ? moon : sun;
   gsap.killTweensOf([sun, moon]);
-  gsap.set(leaving, { display: "block", transformOrigin: "50% 260%" });
-  gsap.fromTo(leaving, { rotation: 0, opacity: 1 }, {
-    rotation: 75, opacity: 0, duration: 0.4, ease: "sine.in",
+  gsap.set(leaving, { display: "block" });
+  gsap.fromTo(leaving, { y: 0, opacity: 1 }, {
+    y: -14, opacity: 0, duration: 0.22, ease: "power2.in",
     onComplete: () => gsap.set(leaving, { clearProps: "all" }),
   });
-  gsap.fromTo(coming, { rotation: -75, opacity: 0, transformOrigin: "50% 260%" }, {
-    rotation: 0, opacity: 1, duration: 0.5, delay: 0.08, ease: "back.out(1.4)",
-    clearProps: "transform,opacity,transformOrigin",
+  // The sun straightens from a turn, the moon from a tilt.
+  gsap.fromTo(coming, { y: 14, opacity: 0, rotation: wasDark ? -25 : -45 }, {
+    y: 0, opacity: 1, rotation: 0, duration: 0.32, delay: 0.1, ease: "back.out(1.6)",
+    clearProps: "transform,opacity",
   });
 }
 
