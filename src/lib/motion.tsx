@@ -305,51 +305,74 @@ export function Collapse({ show, children, className = "", gap = 0 }: { show: bo
   );
 }
 
-/* ---------- Slot roll: digits spin from the old text to the new one, like a slot machine. ---------- */
+/* ---------- Slot roll: the whole number rolls like a counter, rows land one after another (a wave). ---------- */
 
-const SPINS = 8;
+const ROLL_STEPS = 7;
+
+/** Whole numbers from `from` to `to`, evenly spaced, ending exactly on `to`. Non-numbers just swap. */
+function rollCells(from: string, to: string): string[] {
+  const a = Number(from);
+  const b = Number(to);
+  if (from.trim() === "" || to.trim() === "" || !Number.isFinite(a) || !Number.isFinite(b) || a === b) return [from, to];
+  const cells = [from];
+  for (let k = 1; k < ROLL_STEPS; k++) {
+    const v = Math.round(a + ((b - a) * k) / ROLL_STEPS);
+    if (String(v) !== cells[cells.length - 1] && String(v) !== to) cells.push(String(v));
+  }
+  cells.push(to);
+  return cells;
+}
 
 /**
- * Slot machine: every column starts spinning at once (from the old character) and they stop one by one.
- * `delay` is how much longer this reel spins than the first one, so rows can land top to bottom.
+ * The whole value rolls as one piece from `from` to `to` (up when it grows, down when it shrinks).
+ * `delay` is when this one starts, so a list can roll top to bottom like a wave.
  */
-export function SlotText({ from, to, delay = 0, onDone, className = "" }: { from: string; to: string; delay?: number; onDone?: () => void; className?: string }) {
+export function SlotText({
+  from,
+  to,
+  delay = 0,
+  onDone,
+  className = "",
+  prefix,
+}: {
+  from: string;
+  to: string;
+  delay?: number;
+  onDone?: () => void;
+  className?: string;
+  /** A unit shown before the number (Rs / $), with the room it takes; the old one stays until this row rolls. */
+  prefix?: { from: string; to: string; fromPad: number; toPad: number };
+}) {
   const ref = useRef<HTMLSpanElement>(null);
-  const len = Math.max(from.length, to.length);
-  const a = from.padEnd(len, " ");
-  const b = to.padEnd(len, " ");
+  const up = !(Number(to) < Number(from));
+  const cells = rollCells(from, to);
+  const ordered = up ? cells : [...cells].reverse();
   useGSAP(
     () => {
-      const strips = ref.current?.querySelectorAll<HTMLElement>("[data-strip]");
-      if (!strips?.length || reduced()) return void onDone?.();
-      const tl = gsap.timeline({ onComplete: onDone });
-      strips.forEach((strip, i) => {
-        const steps = strip.children.length - 1;
-        tl.fromTo(strip, { yPercent: 0 }, { yPercent: (-100 * steps) / (steps + 1), duration: 0.38 + delay + i * 0.03, ease: "power3.out" }, 0);
-      });
+      const strip = ref.current?.querySelector<HTMLElement>("[data-strip]");
+      if (!strip || reduced()) return void onDone?.();
+      const end = (-100 * (ordered.length - 1)) / ordered.length;
+      gsap.fromTo(strip, { yPercent: up ? 0 : end }, { yPercent: up ? end : 0, duration: 0.5, delay, ease: "power3.out", onComplete: onDone });
     },
     { scope: ref },
   );
   return (
-    <span ref={ref} aria-hidden className={`inline-flex tabular-nums ${className}`}>
-      {Array.from(b, (target, i) => {
-        const start = a[i];
-        const digit = (c: string) => /\d/.test(c);
-        if (start === target && !digit(target)) return <span key={i} className="whitespace-pre">{target}</span>;
-        // Old character, a few spinning digits, then the new character.
-        const seed = digit(target) ? Number(target) : digit(start) ? Number(start) : i;
-        const spin = Array.from({ length: SPINS }, (_, k) => String((seed + 3 * k + i + 1) % 10));
-        const cells = [start, ...spin, target];
-        return (
-          <span key={i} className="inline-block h-[1.25em] overflow-hidden leading-[1.25em]">
-            <span data-strip className="flex flex-col">
-              {cells.map((c, k) => (
-                <span key={k} className="h-[1.25em] whitespace-pre">{c}</span>
-              ))}
+    <span ref={ref} aria-hidden className={`inline-block h-[1.25em] overflow-hidden leading-[1.25em] tabular-nums ${className}`}>
+      <span data-strip className="flex flex-col">
+        {ordered.map((c, k) => {
+          const old = c === from && k === (up ? 0 : ordered.length - 1);
+          return (
+            <span key={k} className="flex h-[1.25em] whitespace-pre">
+              {prefix ? (
+                <span className="text-muted" style={{ width: old ? prefix.fromPad : prefix.toPad }}>
+                  {old ? prefix.from : prefix.to}
+                </span>
+              ) : null}
+              {c}
             </span>
-          </span>
-        );
-      })}
+          );
+        })}
+      </span>
     </span>
   );
 }

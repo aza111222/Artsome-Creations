@@ -162,14 +162,18 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
       <label htmlFor={id} className="flex flex-col gap-1">
         <span className="text-sm text-muted md:sr-only">{label}</span>
         <span className="relative">
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{view === "PKR" ? "Rs" : "$"}</span>
+          {spinning ? null : (
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{view === "PKR" ? "Rs" : "$"}</span>
+          )}
           {spinning ? (
-            <span aria-hidden className={`pointer-events-none absolute inset-y-0 flex items-center text-base ${view === "PKR" ? "left-[37px]" : "left-[29px]"}`}>
+            // Unit and number roll together, so a row waiting its turn still reads "$ 12", never "Rs 12".
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-[13px] flex items-center text-base">
               <SlotText
                 key={roll}
+                prefix={{ from: other === "PKR" ? "Rs" : "$", to: view === "PKR" ? "Rs" : "$", fromPad: other === "PKR" ? 24 : 16, toPad: view === "PKR" ? 24 : 16 }}
                 from={drafts[other][row.key][field]}
                 to={drafts[view][row.key][field]}
-                delay={index * 0.04 + (field === "min" ? 0.02 : 0)}
+                delay={index * 0.07 + (field === "min" ? 0.035 : 0)}
                 onDone={last ? () => setRoll(0) : undefined}
               />
             </span>
@@ -178,7 +182,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full pl-7 tabular-nums ${view === "PKR" ? "!pl-9" : ""} ${view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
+            className={`field w-full pl-7 tabular-nums ${view === "PKR" ? "!pl-9" : ""} ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
             value={drafts[view][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
