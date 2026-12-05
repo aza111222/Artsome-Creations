@@ -970,7 +970,7 @@ const urLatn: Dictionary = {
   settings: {
     sections: {
       services: { title: "Services", hint: "Rates, packages, kaam ke steps" },
-      studio: { title: "Dafter ke ghante", hint: "Kaam ke din aur waqt" },
+      studio: { title: "Kaam ke ghante", hint: "Kaam ke din aur waqt" },
       payments: { title: "Payments", hint: "Advance lene ke tareeqe" },
       access: { title: "Access", hint: "Kaun kya dekh sakta hai" },
     },

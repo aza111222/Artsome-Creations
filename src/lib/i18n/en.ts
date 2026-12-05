@@ -968,7 +968,7 @@ const en = {
   settings: {
     sections: {
       services: { title: "Services", hint: "Rates, packages, work steps" },
-      studio: { title: "Office hours", hint: "Work days and timing" },
+      studio: { title: "Working hours", hint: "Work days and timing" },
       payments: { title: "Payments", hint: "Ways to take the advance" },
       access: { title: "Access", hint: "Who can see what" },
     },
