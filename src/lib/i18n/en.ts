@@ -832,7 +832,7 @@ const en = {
     lists: { PKR: "Pakistan · PKR", USD: "Abroad · USD" },
     listsIntro: "Clients in Pakistan see the PKR list, everyone else USD.",
     missingPkr: "No PKR price yet: {list}. Clients in Pakistan don't see these until you add one.",
-    intro: "Price is the normal price. Clients see it as the starting price, and quotes start from it. Minimum is the lowest price anyone may quote. Clients and Salespeople never see it. Others: see the Access tab.",
+    intro: "Price is the normal price. Clients see it as the starting price, and quotes start from it. Minimum is the lowest price anyone may quote. Clients and Salespeople never see it. Others: see Access.",
     service: "Service",
     from: "Price",
     min: "Minimum",
@@ -966,6 +966,12 @@ const en = {
     },
   },
   settings: {
+    sections: {
+      services: { title: "Services", hint: "Rates, packages, work steps" },
+      studio: { title: "Working hours", hint: "Work days and timing" },
+      payments: { title: "Payments", hint: "Ways to take the advance" },
+      access: { title: "Access", hint: "Who can see what" },
+    },
     tabRates: "Rates",
     tabAccess: "Access",
     tabPayments: "Payments",

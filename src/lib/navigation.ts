@@ -8,7 +8,7 @@ export type NavItem = {
   /** Missing href means the page is not built yet. */
   href?: string;
   /** Which searchable second sidebar the page uses. Pages without one get the full sidebar. */
-  list?: "projects" | "messages";
+  list?: "projects" | "messages" | "settings";
   /** Pages below this one (like /leads/123) keep this item lit. */
   nested?: boolean;
 };
@@ -34,5 +34,5 @@ export const navigation: Record<Role, NavItem[]> = {
   accountant: [dashboard, payments],
   hr: [dashboard],
   admin: userAdmin,
-  owner: [...userAdmin, payments, { key: "settings", icon: Settings, href: "/settings" }],
+  owner: [...userAdmin, payments, { key: "settings", icon: Settings, href: "/settings", list: "settings", nested: true }],
 };

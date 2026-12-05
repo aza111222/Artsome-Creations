@@ -1,10 +1,10 @@
 "use client";
 
-import { Minus, Pencil, Plus, QrCode, TriangleAlert } from "lucide-react";
+import { Minus, Pencil, Plus, QrCode, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { Collapse, d, gsap, Roll, toast, useGSAP } from "@/lib/motion";
+import { closeDialog, Collapse, d, gsap, onDialogCancel, Roll, toast, useGSAP } from "@/lib/motion";
 import { clock, shiftEnd, shiftLength, type Currency, type MethodKind } from "@/lib/order";
 import { PK_BANKS, PK_WALLETS, searchProviders } from "@/lib/pk-providers";
 import { createClient } from "@/lib/supabase/client";
@@ -32,8 +32,8 @@ const masked = (m: MethodRow) =>
       ? m.account_number.replace(/^(.{4}).*(.{3})$/, "$1 •••• $2")
       : m.account_number;
 
-/** Owner: the ways clients can pay, and the accounts team's working hours. */
-export function PaymentsTab({ methods, hours }: { methods: MethodRow[]; hours: Hours }) {
+/** Owner: the ways clients can pay the advance. */
+export function PaymentsTab({ methods }: { methods: MethodRow[] }) {
   const { t } = useLanguage();
   const s = t.settings;
   const router = useRouter();
@@ -92,23 +92,10 @@ export function PaymentsTab({ methods, hours }: { methods: MethodRow[]; hours: H
             </button>
           </div>
         ))}
-        {editing ? (
-          <MethodForm
-            row={editing === "new" ? null : editing}
-            onDone={(text) => {
-              setEditing(null);
-              setMessage(null);
-              toast(text);
-              router.refresh();
-            }}
-            onCancel={() => setEditing(null)}
-          />
-        ) : (
-          <button type="button" className="btn-ghost self-start" onClick={() => setEditing("new")}>
-            <Plus aria-hidden className="size-4" />
-            {s.addMethod}
-          </button>
-        )}
+        <button type="button" className="btn-ghost self-start" onClick={() => setEditing("new")}>
+          <Plus aria-hidden className="size-4" />
+          {s.addMethod}
+        </button>
       </section>
 
       <div className="flex flex-col gap-1 rounded-[14px] bg-inset px-5 py-4 text-sm">
@@ -116,12 +103,25 @@ export function PaymentsTab({ methods, hours }: { methods: MethodRow[]; hours: H
         <span className="text-muted">{s.onlineLater}</span>
       </div>
 
-      <WorkHoursForm hours={hours} onSaved={() => toast(s.saved)} />
+      {/* Add or change a method in a side sheet from the right, like a service. */}
+      {editing ? (
+        <MethodSheet
+          key={editing === "new" ? "new" : editing.id}
+          row={editing === "new" ? null : editing}
+          onDone={(text) => {
+            setEditing(null);
+            setMessage(null);
+            toast(text);
+            router.refresh();
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      ) : null}
     </div>
   );
 }
 
-function MethodForm({ row, onDone, onCancel }: { row: MethodRow | null; onDone: (message: string) => void; onCancel: () => void }) {
+function MethodSheet({ row, onDone, onCancel }: { row: MethodRow | null; onDone: (message: string) => void; onCancel: () => void }) {
   const { t } = useLanguage();
   const s = t.settings;
   const [kind, setKind] = useState<MethodKind>(row?.kind ?? "bank");
@@ -134,6 +134,17 @@ function MethodForm({ row, onDone, onCancel }: { row: MethodRow | null; onDone: 
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+  // Set when a save or remove worked; the sheet slides out first, then the list updates.
+  const done = useRef<string | null>(null);
+  useEffect(() => {
+    const dialog = sheet.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+  const finish = (text: string) => {
+    done.current = text;
+    closeDialog(sheet.current);
+  };
 
   const list = kind === "bank" ? PK_BANKS : kind === "wallet" ? PK_WALLETS : [];
   const matches = open && list.length ? searchProviders(list, provider) : [];
@@ -175,7 +186,7 @@ function MethodForm({ row, onDone, onCancel }: { row: MethodRow | null; onDone: 
       p_currency: currency, p_auto: kind === "bank" && auto, p_qr: qr, p_enabled: row?.enabled ?? true,
     });
     setBusy(false);
-    if (!failed) onDone(row ? s.methodSaved : s.methodAdded.replace("{name}", provider.trim()));
+    if (!failed) finish(row ? s.methodSaved : s.methodAdded.replace("{name}", provider.trim()));
     else setError(failed.message?.includes("invalid_iban") ? s.bankErrors.invalid : failed.code === "42501" ? s.bankErrors.not_allowed : s.methodErrors.unknown);
   }
 
@@ -185,120 +196,141 @@ function MethodForm({ row, onDone, onCancel }: { row: MethodRow | null; onDone: 
     const { error: failed } = await createClient().rpc("delete_payment_method", { p_id: row.id });
     setBusy(false);
     if (failed) setError(s.methodErrors.unknown);
-    else onDone(s.methodRemoved.replace("{name}", row.provider));
+    else finish(s.methodRemoved.replace("{name}", row.provider));
   }
 
   const kinds: MethodKind[] = ["bank", "wallet", "payoneer", "other"];
   return (
-    <form onSubmit={save} className="enter flex flex-col gap-4 rounded-[14px] border border-btn bg-card p-5">
-      <b>{row ? s.editTitle : s.addMethod}</b>
-      <div role="radiogroup" aria-label={s.kindLabel} className="flex flex-wrap gap-2">
-        {kinds.map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="radio"
-            aria-checked={kind === k}
-            onClick={() => pickKind(k)}
-            className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ${kind === k ? "border-btn bg-soft text-accent" : "border-line hover:border-muted"}`}
-          >
-            {s.kinds[k]}
+    <dialog
+      ref={sheet}
+      className="sheet"
+      aria-labelledby="method-sheet-title"
+      onCancel={onDialogCancel}
+      onClose={() => (done.current ? onDone(done.current) : onCancel())}
+      onClick={(event) => event.target === sheet.current && closeDialog(sheet.current)}
+    >
+      <form onSubmit={save} className="flex min-h-full flex-col gap-5 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="method-sheet-title" className="text-xl">{row ? s.editTitle : s.addMethod}</h2>
+          <button type="button" className="btn-icon min-h-11 text-muted" aria-label={t.common.close} onClick={() => closeDialog(sheet.current)}>
+            <X aria-hidden className="size-5" />
           </button>
-        ))}
-      </div>
+        </div>
+        <div role="radiogroup" aria-label={s.kindLabel} className="flex flex-wrap gap-2">
+          {kinds.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              onClick={() => pickKind(k)}
+              className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ${kind === k ? "border-btn bg-soft text-accent" : "border-line hover:border-muted"}`}
+            >
+              {s.kinds[k]}
+            </button>
+          ))}
+        </div>
 
-      {kind !== "payoneer" ? (
-        <label className="relative flex flex-col gap-1.5 font-bold">
-          {kind === "bank" ? s.bankName : kind === "wallet" ? s.walletName : s.providerName}
-          <input
-            className="field font-normal"
-            value={provider}
-            maxLength={80}
-            role={list.length ? "combobox" : undefined}
-            aria-expanded={matches.length > 0}
-            aria-autocomplete="list"
-            placeholder={kind === "bank" ? s.searchBank : kind === "wallet" ? s.searchWallet : ""}
-            onFocus={() => setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 150)}
-            onChange={(e) => {
-              setProvider(e.target.value);
-              setOpen(true);
-            }}
-          />
-          {matches.length ? (
-            <ul role="listbox" className="absolute top-full right-0 left-0 z-10 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-card font-normal shadow-lg">
-              {matches.map((m) => (
-                <li key={m} role="option" aria-selected={m === provider}>
-                  <button type="button" className="w-full px-3.5 py-2.5 text-left text-sm hover:bg-soft" onMouseDown={(e) => e.preventDefault()} onClick={() => { setProvider(m); setOpen(false); }}>
-                    {m}
-                  </button>
-                </li>
+        {kind !== "payoneer" ? (
+          <label className="relative flex flex-col gap-1.5 font-bold">
+            {kind === "bank" ? s.bankName : kind === "wallet" ? s.walletName : s.providerName}
+            <input
+              className="field font-normal"
+              value={provider}
+              maxLength={80}
+              role={list.length ? "combobox" : undefined}
+              aria-expanded={matches.length > 0}
+              aria-autocomplete="list"
+              placeholder={kind === "bank" ? s.searchBank : kind === "wallet" ? s.searchWallet : ""}
+              onFocus={() => setOpen(true)}
+              onBlur={() => setTimeout(() => setOpen(false), 150)}
+              onChange={(e) => {
+                setProvider(e.target.value);
+                setOpen(true);
+              }}
+            />
+            {matches.length ? (
+              <ul role="listbox" className="absolute top-full right-0 left-0 z-10 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-card font-normal shadow-lg">
+                {matches.map((m) => (
+                  <li key={m} role="option" aria-selected={m === provider}>
+                    <button type="button" className="w-full px-3.5 py-2.5 text-left text-sm hover:bg-soft" onMouseDown={(e) => e.preventDefault()} onClick={() => { setProvider(m); setOpen(false); }}>
+                      {m}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </label>
+        ) : null}
+
+        <label className="flex flex-col gap-1.5 font-bold">
+          {s.accountTitle}
+          <input className="field font-normal" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1.5 font-bold">
+          {kind === "bank" ? s.iban : kind === "wallet" ? s.walletNumber : kind === "payoneer" ? s.payoneerId : s.accountNumber}
+          <input className="field font-normal" value={number} maxLength={60} aria-invalid={ibanBad} onChange={(e) => setNumber(e.target.value)} />
+          {kind === "bank" ? <span className="text-sm font-normal text-muted">{s.ibanHint}</span> : null}
+        </label>
+        {ibanBad ? <p className="text-sm font-semibold text-accent">{s.bankErrors.invalid}</p> : null}
+
+        {kind === "other" ? (
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 font-bold">{s.currencyLabel}</legend>
+            <div className="flex gap-2">
+              {(["PKR", "USD"] as const).map((c) => (
+                <label key={c} className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 ${currency === c ? "border-btn bg-soft" : "border-line"}`}>
+                  <input type="radio" name="currency" className="size-4 accent-[var(--btn)]" checked={currency === c} onChange={() => setCurrency(c)} />
+                  {c}
+                </label>
               ))}
-            </ul>
-          ) : null}
+            </div>
+          </fieldset>
+        ) : (
+          <p className="text-sm text-muted">{s.currencyIs.replace("{c}", currency)}</p>
+        )}
+
+        {kind === "bank" ? (
+          <label className="flex items-start gap-2.5 text-sm">
+            <input type="checkbox" className="mt-0.5 size-4 accent-[var(--btn)]" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+            <span>
+              <b>{s.autoLabel}</b>
+              <span className="block text-muted">{s.autoHint}</span>
+            </span>
+          </label>
+        ) : null}
+
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-dashed border-line px-4 py-3 text-sm text-muted hover:border-muted">
+          <QrCode aria-hidden className="size-5 text-accent" />
+          <span className="flex-1">{qr ? s.qrAdded : s.qrUpload}</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void uploadQr(e.target.files?.[0])} />
         </label>
-      ) : null}
 
-      <label className="flex flex-col gap-1.5 font-bold">
-        {s.accountTitle}
-        <input className="field font-normal" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
-      </label>
-      <label className="flex flex-col gap-1.5 font-bold">
-        {kind === "bank" ? s.iban : kind === "wallet" ? s.walletNumber : kind === "payoneer" ? s.payoneerId : s.accountNumber}
-        <input className="field font-normal" value={number} maxLength={60} aria-invalid={ibanBad} onChange={(e) => setNumber(e.target.value)} />
-        {kind === "bank" ? <span className="text-sm font-normal text-muted">{s.ibanHint}</span> : null}
-      </label>
-      {ibanBad ? <p className="text-sm font-semibold text-accent">{s.bankErrors.invalid}</p> : null}
-
-      {kind === "other" ? (
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 font-bold">{s.currencyLabel}</legend>
-          <div className="flex gap-2">
-            {(["PKR", "USD"] as const).map((c) => (
-              <label key={c} className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 ${currency === c ? "border-btn bg-soft" : "border-line"}`}>
-                <input type="radio" name="currency" className="size-4 accent-[var(--btn)]" checked={currency === c} onChange={() => setCurrency(c)} />
-                {c}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : (
-        <p className="text-sm text-muted">{s.currencyIs.replace("{c}", currency)}</p>
-      )}
-
-      {kind === "bank" ? (
-        <label className="flex items-start gap-2.5 text-sm">
-          <input type="checkbox" className="mt-0.5 size-4 accent-[var(--btn)]" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-          <span>
-            <b>{s.autoLabel}</b>
-            <span className="block text-muted">{s.autoHint}</span>
-          </span>
-        </label>
-      ) : null}
-
-      <label className="flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-dashed border-line px-4 py-3 text-sm text-muted hover:border-muted">
-        <QrCode aria-hidden className="size-5 text-accent" />
-        <span className="flex-1">{qr ? s.qrAdded : s.qrUpload}</span>
-        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void uploadQr(e.target.files?.[0])} />
-      </label>
-
-      {error ? (
-        <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
-          <TriangleAlert aria-hidden className="size-4" />
-          {error}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" className="btn" disabled={!ready || busy}>{row ? s.saveMethod : s.addMethod}</button>
-        <button type="button" className="btn-ghost" onClick={onCancel}>{t.quote.approve.cancel}</button>
-        {row ? <button type="button" className="btn-ghost ml-auto text-accent" disabled={busy} onClick={() => void remove()}>{s.removeMethod}</button> : null}
-      </div>
-    </form>
+        {error ? (
+          <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+            <TriangleAlert aria-hidden className="size-4" />
+            {error}
+          </p>
+        ) : null}
+        {/* Same footer as the service sheet: remove on the left, cancel and save on the right. */}
+        <div className="mt-auto flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
+          {row ? (
+            <button type="button" className="mr-auto min-h-11 text-sm font-semibold text-danger underline underline-offset-2" disabled={busy} onClick={() => void remove()}>
+              {s.removeMethod}
+            </button>
+          ) : (
+            <span className="mr-auto" />
+          )}
+          <button type="button" className="btn-ghost btn-compact" onClick={() => closeDialog(sheet.current)}>{t.quote.approve.cancel}</button>
+          <button type="submit" className="btn btn-compact" disabled={!ready || busy} aria-busy={busy}>{row ? s.saveMethod : s.addMethod}</button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
-function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }) {
+export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }) {
   const { t } = useLanguage();
   const s = t.settings;
   const [start, setStart] = useState(Number(hours.start));
@@ -331,60 +363,60 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
 
   const hourOptions = Array.from({ length: 25 }, (_, h) => h);
   return (
-    <form onSubmit={save} className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
-      <div>
-        <b>{s.hoursTitle}</b>
-        <p className="text-sm text-muted">{s.hoursHint}</p>
-      </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={s.hoursDays}>
-        {DAYS.map((d) => {
-          const on = (days & (1 << d)) !== 0;
-          return (
-            <button key={d} type="button" aria-pressed={on} onClick={() => setDays(days ^ (1 << d))}
-              className={`day-pill min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold ${on ? "border-btn bg-soft text-accent" : "border-line text-muted"}`}>
-              {s.dayNames[d]}
-            </button>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm">
-          {s.hoursFrom}
-          <select className="field !min-h-10 !w-auto" value={start} onChange={(e) => setStart(Number(e.target.value))}>
-            {hourOptions.slice(0, 24).map((h) => <option key={h} value={h}>{label(h)}</option>)}
-          </select>
-        </label>
-        <div className="flex items-center gap-2 text-sm">
-          <span id="shift-length">{s.hoursLength}</span>
-          <div role="group" aria-labelledby="shift-length" className="inline-flex items-center rounded-[10px] border border-line bg-card">
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
-              aria-label={s.hoursLess} disabled={length <= 1} onClick={() => step(-1)}>
-              <Minus aria-hidden className="size-4" />
-            </button>
-            <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
-              <Roll value={Math.min(length, maxLength)} dir={dir} />
-            </output>
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
-              aria-label={s.hoursMore} disabled={length >= maxLength} onClick={() => step(1)}>
-              <Plus aria-hidden className="size-4" />
-            </button>
-          </div>
+    // The section heading already says "Office hours", so the card has no title of its own.
+    <div className="flex flex-col gap-4">
+      <p className="max-w-prose text-muted">{s.hoursHint}</p>
+      <form onSubmit={save} className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={s.hoursDays}>
+          {DAYS.map((d) => {
+            const on = (days & (1 << d)) !== 0;
+            return (
+              <button key={d} type="button" aria-pressed={on} onClick={() => setDays(days ^ (1 << d))}
+                className={`day-pill min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold ${on ? "border-btn bg-soft text-accent" : "border-line text-muted"}`}>
+                {s.dayNames[d]}
+              </button>
+            );
+          })}
         </div>
-        <span className="text-sm">
-          {s.hoursEnds}{" "}
-          {/* Only the part that changes rolls: the hour, and AM/PM when it flips. */}
-          <b className="inline-flex items-baseline tabular-nums">
-            <Roll value={ends.hour} dir={dir} />
-            <span>:00&nbsp;</span>
-            <Roll value={ends.half} dir={dir} />
-          </b>
-          <NextDay show={nextDay || end === 24} text={s.nextDay} />
-        </span>
-        <span className="text-sm text-muted">PKT</span>
-      </div>
-      {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
-      <button type="submit" className="btn-ghost self-start" disabled={!ok || busy}>{s.saveHours}</button>
-    </form>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm">
+            {s.hoursFrom}
+            <select className="field !min-h-10 !w-auto" value={start} onChange={(e) => setStart(Number(e.target.value))}>
+              {hourOptions.slice(0, 24).map((h) => <option key={h} value={h}>{label(h)}</option>)}
+            </select>
+          </label>
+          <div className="flex items-center gap-2 text-sm">
+            <span id="shift-length">{s.hoursLength}</span>
+            <div role="group" aria-labelledby="shift-length" className="inline-flex items-center rounded-[10px] border border-line bg-card">
+              <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
+                aria-label={s.hoursLess} disabled={length <= 1} onClick={() => step(-1)}>
+                <Minus aria-hidden className="size-4" />
+              </button>
+              <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
+                <Roll value={Math.min(length, maxLength)} dir={dir} />
+              </output>
+              <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
+                aria-label={s.hoursMore} disabled={length >= maxLength} onClick={() => step(1)}>
+                <Plus aria-hidden className="size-4" />
+              </button>
+            </div>
+          </div>
+          <span className="text-sm">
+            {s.hoursEnds}{" "}
+            {/* Only the part that changes rolls: the hour, and AM/PM when it flips. */}
+            <b className="inline-flex items-baseline tabular-nums">
+              <Roll value={ends.hour} dir={dir} />
+              <span>:00&nbsp;</span>
+              <Roll value={ends.half} dir={dir} />
+            </b>
+            <NextDay show={nextDay || end === 24} text={s.nextDay} />
+          </span>
+          <span className="text-sm text-muted">PKT</span>
+        </div>
+        {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
+        <button type="submit" className="btn-ghost self-start" disabled={!ok || busy}>{s.saveHours}</button>
+      </form>
+    </div>
   );
 }
 
