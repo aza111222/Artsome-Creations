@@ -11,6 +11,7 @@ import { emptyForm, formFrom, toUsd, type Costs, type ServiceForm } from "@/lib/
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
+import { closeDialog, onDialogCancel, rollNumbers, shake, SlideGroup } from "@/lib/motion";
 
 type Message = { ok: string } | { error: keyof Dictionary["rates"]["errors"] } | null;
 type Deleting = { row: RateRow; state: "checking" | "free" | "blocked"; leads: number; projects: number };
@@ -76,22 +77,35 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
 
   // USD list from the PKR list: + the abroad %, at the dollar rate. Fills the boxes; the Owner still checks and saves.
   const canFill = costs.usdRate != null && costs.markup != null;
+  const rolling = useRef<ReturnType<typeof rollNumbers>>(undefined);
   function fillUsd() {
-    const usd = { ...drafts.USD };
-    let n = 0;
+    // Targets for every row that has PKR prices; the numbers then roll from the old USD to the new one.
+    const keys: string[] = [];
+    const from: number[] = [];
+    const to: number[] = [];
     for (const row of rows) {
       const price = toUsd(parseMoney(drafts.PKR[row.key].low), costs);
       const min = toUsd(parseMoney(drafts.PKR[row.key].min), costs);
       if (price == null || min == null) continue;
-      usd[row.key] = { low: String(price), min: String(min) };
-      n += 1;
+      keys.push(row.key);
+      from.push(parseMoney(drafts.USD[row.key].low) ?? 0, parseMoney(drafts.USD[row.key].min) ?? 0);
+      to.push(price, min);
     }
-    setDrafts((all) => ({ ...all, USD: usd }));
+    setMessage({ ok: keys.length > 0 ? r.fill.done.replace("{n}", String(keys.length)) : r.fill.none });
+    if (keys.length === 0) return;
     setChecked(new Set(rows.map((row) => row.key)));
-    setMessage({ ok: n > 0 ? r.fill.done.replace("{n}", String(n)) : r.fill.none });
+    rolling.current?.kill();
+    rolling.current = rollNumbers(from, to, (values) =>
+      setDrafts((all) => {
+        const usd = { ...all.USD };
+        keys.forEach((key, i) => (usd[key] = { low: String(values[i * 2]), min: String(values[i * 2 + 1]) }));
+        return { ...all, USD: usd };
+      }),
+    );
   }
 
   function edit(key: string, field: Field, value: string) {
+    rolling.current?.kill();
     setDrafts((all) => ({ ...all, [cur]: { ...all[cur], [key]: { ...all[cur][key], [field]: value } } }));
     setMessage(null);
   }
@@ -144,7 +158,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
     <div className="flex flex-col gap-4 pb-24">
       {/* Same toggle as the Leads page. */}
       <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label={r.list} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
+        <SlideGroup kind="pill" active={cur} role="group" aria-label={r.list} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
           {(["PKR", "USD"] as const).map((c) => (
             <button
               key={c}
@@ -156,7 +170,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
               {r.lists[c]}
             </button>
           ))}
-        </div>
+        </SlideGroup>
         <p className="min-w-0 flex-1 basis-56 text-sm text-muted">{r.listsIntro}</p>
         <button type="button" className="btn btn-compact" onClick={() => setPanel(emptyForm())}>
           <Plus aria-hidden className="size-4" />
@@ -260,7 +274,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
 
       {/* Sticks to the bottom while there are unsaved changes. */}
       {changed.length > 0 ? (
-        <div className="sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-[14px] border border-line bg-card p-3 shadow-lg">
+        <div className="rise sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-[14px] border border-line bg-card p-3 shadow-lg">
           <span className="mr-auto text-sm text-muted">{r.changed.replace("{n}", String(changed.length))}</span>
           <button
             type="button"
@@ -294,7 +308,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
         />
       ) : null}
 
-      <dialog ref={confirm} className="confirm" aria-labelledby="delete-title" onClose={() => setDeleting(null)}>
+      <dialog ref={confirm} className="confirm" aria-labelledby="delete-title" onCancel={onDialogCancel} onClose={() => setDeleting(null)}>
         {deleting?.state === "blocked" ? (
           <>
             <h3 id="delete-title" className="text-xl">{r.del.blockedTitle.replace("{name}", nameOf(deleting.row))}</h3>
@@ -306,7 +320,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
             </p>
             {deleting.row.active !== false ? <p className="text-sm text-muted">{r.del.blockedHint}</p> : null}
             <div className="flex flex-wrap justify-end gap-2.5">
-              <button type="button" className="btn-ghost btn-compact" autoFocus onClick={() => confirm.current?.close()}>{r.del.close}</button>
+              <button type="button" className="btn-ghost btn-compact" autoFocus onClick={() => closeDialog(confirm.current)}>{r.del.close}</button>
               {deleting.row.active !== false ? (
                 <button
                   type="button"
@@ -326,7 +340,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
             <h3 id="delete-title" className="text-xl">{r.del.title.replace("{name}", nameOf(deleting.row))}</h3>
             <p className="text-muted">{deleting.state === "checking" ? r.del.checking : r.del.body}</p>
             <div className="flex flex-wrap justify-end gap-2.5">
-              <button type="button" className="btn-ghost btn-compact" autoFocus onClick={() => confirm.current?.close()}>{r.del.keep}</button>
+              <button type="button" className="btn-ghost btn-compact" autoFocus onClick={() => closeDialog(confirm.current)}>{r.del.keep}</button>
               <button type="button" className="btn btn-compact btn-danger" disabled={deleting.state !== "free"} onClick={() => void doDelete(deleting.row)}>
                 {r.del.confirm}
               </button>
@@ -390,6 +404,11 @@ function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
   const [markup, setMarkup] = useState(costs.markup == null ? "" : String(costs.markup));
   const [bad, setBad] = useState(false);
   const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLFormElement>(null);
+  const fail = () => {
+    setBad(true);
+    shake(box.current);
+  };
   const show = (n: number | null) => (n == null ? <span className="font-normal text-muted">{c.notSet}</span> : `Rs ${n.toLocaleString("en-US")}`);
 
   async function save() {
@@ -398,7 +417,7 @@ function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
     const b = read(rate);
     const m = read(markup);
     if ((perHour.trim() && (a === null || a <= 0)) || (rate.trim() && (b === null || b <= 0)) || (markup.trim() && (m === null || m <= 0 || m > 500)))
-      return setBad(true);
+      return fail();
     setBusy(true);
     const db = createClient();
     const [one, two] = await Promise.all([
@@ -406,7 +425,7 @@ function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
       db.rpc("save_abroad_markup", { p_pct: m }),
     ]);
     setBusy(false);
-    if (one.error || two.error) return setBad(true);
+    if (one.error || two.error) return fail();
     setEditing(false);
     onSaved();
   }
@@ -433,6 +452,7 @@ function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
 
   return (
     <form
+      ref={box}
       className="flex flex-wrap items-end gap-3 rounded-[12px] border border-line bg-card px-4 py-3 text-sm"
       onSubmit={(event) => {
         event.preventDefault();

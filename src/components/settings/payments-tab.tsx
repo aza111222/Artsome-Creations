@@ -4,6 +4,7 @@ import { Minus, Pencil, Plus, QrCode, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
+import { Roll } from "@/lib/motion";
 import { shiftEnd, shiftLength, type Currency, type MethodKind } from "@/lib/order";
 import { PK_BANKS, PK_WALLETS, searchProviders } from "@/lib/pk-providers";
 import { createClient } from "@/lib/supabase/client";
@@ -352,7 +353,9 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
               aria-label={s.hoursLess} disabled={length <= 1} onClick={() => setLength(Math.max(1, Math.min(length, maxLength) - 1))}>
               <Minus aria-hidden className="size-4" />
             </button>
-            <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">{Math.min(length, maxLength)}</output>
+            <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
+              <Roll value={Math.min(length, maxLength)} />
+            </output>
             <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
               aria-label={s.hoursMore} disabled={length >= maxLength} onClick={() => setLength(Math.min(maxLength, length + 1))}>
               <Plus aria-hidden className="size-4" />
@@ -360,7 +363,7 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
           </div>
         </div>
         <span className="text-sm">
-          {s.hoursEnds} <b className="tabular-nums">{hh(end)}</b>
+          {s.hoursEnds} <b className="tabular-nums"><Roll value={hh(end)} /></b>
           {nextDay ? <span className="ml-1.5 rounded-full bg-soft px-2 py-0.5 text-xs font-semibold text-accent">{s.nextDay}</span> : null}
         </span>
         <span className="text-sm text-muted">PKT</span>

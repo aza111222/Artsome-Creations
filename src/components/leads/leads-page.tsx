@@ -1,5 +1,6 @@
 "use client";
 
+import { SlideGroup } from "@/lib/motion";
 import { Check, LayoutGrid, List, PanelRightClose, Search, TriangleAlert, Clock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -106,7 +107,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
     <div className="flex h-full gap-6">
       <div className={`flex min-w-0 flex-1 flex-col gap-4 ${open ? "max-md:hidden" : ""}`}>
         <div className="flex flex-wrap items-center gap-3">
-          <div role="group" aria-label={l.view} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
+          <SlideGroup kind="pill" active={view} role="group" aria-label={l.view} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
             {(["cards", "list"] as const).map((name) => {
               const Icon = name === "cards" ? LayoutGrid : List;
               const on = view === name;
@@ -123,7 +124,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
                 </button>
               );
             })}
-          </div>
+          </SlideGroup>
           <label className="relative ml-auto min-w-0 flex-1 sm:max-w-64">
             <span className="sr-only">{l.search}</span>
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />

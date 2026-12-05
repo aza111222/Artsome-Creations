@@ -9,6 +9,7 @@ import type { SettingKey } from "@/lib/settings";
 import { AccessTab } from "./access-tab";
 import { PaymentsTab, type Hours, type MethodRow } from "./payments-tab";
 import { RatesTab } from "./rates-tab";
+import { SlideGroup } from "@/lib/motion";
 
 export function SettingsPage({
   rows,
@@ -32,7 +33,7 @@ export function SettingsPage({
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <div className="flex gap-7 border-b border-line">
+      <SlideGroup kind="line" active={tab} className="flex gap-7 border-b border-line">
         {(["rates", "payments", "access"] as const).map((item) => (
           <button
             key={item}
@@ -44,7 +45,7 @@ export function SettingsPage({
             {item === "rates" ? t.settings.tabRates : item === "payments" ? t.settings.tabPayments : t.settings.tabAccess}
           </button>
         ))}
-      </div>
+      </SlideGroup>
       {/* Both stay mounted so unsaved rates survive a look at Access. */}
       <div hidden={tab !== "rates"}>
         {/* Fresh table whenever the saved rates or services change. */}

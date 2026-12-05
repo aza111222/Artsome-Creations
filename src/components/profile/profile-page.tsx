@@ -11,6 +11,7 @@ import { initials, type Details } from "@/lib/profile";
 import type { Role } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/client";
 import { DetailsForm, type DetailsGroup } from "./details-form";
+import { SlideGroup } from "@/lib/motion";
 
 type Props = { userId: string; name: string; email: string; newEmail: string | null; roles: Role[]; details: Details };
 type SecurityMessage = "emailSent" | "passwordChanged" | AuthMessage;
@@ -94,7 +95,7 @@ export function ProfilePage({ userId, name, email, newEmail, roles, details }: P
 
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-4">
-      <div className="flex gap-7 border-b border-line">
+      <SlideGroup kind="line" active={tab} className="flex gap-7 border-b border-line">
         {(["profile", "security"] as const).map((item) => (
           <button
             key={item}
@@ -106,7 +107,7 @@ export function ProfilePage({ userId, name, email, newEmail, roles, details }: P
             {p[item === "profile" ? "tabProfile" : "tabSecurity"]}
           </button>
         ))}
-      </div>
+      </SlideGroup>
 
       {tab === "profile" ? (
         <>

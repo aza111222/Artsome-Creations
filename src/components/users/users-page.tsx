@@ -11,6 +11,7 @@ import { NO_DETAILS, type Details } from "@/lib/profile";
 import { filterUsers, userError, type UserFilter, type UserRow } from "@/lib/users";
 import { AccessTable } from "./access-table";
 import { UserPanel } from "./user-panel";
+import { closeDialog, onDialogCancel, SlideGroup } from "@/lib/motion";
 
 type Message =
   | { ok: "saved" | "detailsSaved" | "resetSent" | "turnedOff" | "turnedOn" }
@@ -75,7 +76,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <div className="flex gap-7 border-b border-line">
+      <SlideGroup kind="line" active={tab} className="flex gap-7 border-b border-line">
         {(["users", "access"] as const).map((item) => (
           <button
             key={item}
@@ -90,7 +91,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
             {item === "users" ? u.tabUsers : u.tabAccess}
           </button>
         ))}
-      </div>
+      </SlideGroup>
 
       <div role="status" className="empty:-mt-4">
         {message ? (
@@ -212,12 +213,12 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
         </div>
       )}
 
-      <dialog ref={confirm} className="confirm" aria-labelledby="turn-off-title">
+      <dialog ref={confirm} className="confirm" aria-labelledby="turn-off-title" onCancel={onDialogCancel}>
         <h3 id="turn-off-title" className="text-xl">{u.offTitle}</h3>
         <p className="font-bold break-words">{turningOff?.display_name}</p>
         <p className="text-muted">{u.offBody}</p>
         <div className="flex justify-end gap-2.5">
-          <button type="button" className="btn-ghost" autoFocus onClick={() => confirm.current?.close()}>{u.cancel}</button>
+          <button type="button" className="btn-ghost" autoFocus onClick={() => closeDialog(confirm.current)}>{u.cancel}</button>
           <button
             type="button"
             className="btn btn-compact"

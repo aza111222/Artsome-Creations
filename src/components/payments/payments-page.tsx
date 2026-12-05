@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { cash, minutesText, type Currency } from "@/lib/order";
 import { createClient } from "@/lib/supabase/client";
+import { SlideGroup } from "@/lib/motion";
 
 export type PaymentRow = {
   id: string;
@@ -132,7 +133,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="mr-1 hidden text-xl md:block">{p.title}</h2>
         {tab === "submitted" ? (
-          <div role="group" aria-label={p.viewLabel} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
+          <SlideGroup kind="pill" active={mode} role="group" aria-label={p.viewLabel} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
             {(["list", "check"] as const).map((m) => {
               const Icon = m === "list" ? List : SquareStack;
               const on = mode === m;
@@ -149,7 +150,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
                 </button>
               );
             })}
-          </div>
+          </SlideGroup>
         ) : null}
         <label className="relative ml-auto min-w-0 basis-full sm:basis-64">
           <span className="sr-only">{p.search}</span>
@@ -157,7 +158,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
           <input className="field !min-h-10 !pl-9" type="search" value={query} placeholder={p.search} onChange={(e) => setQuery(e.target.value)} />
         </label>
       </div>
-      <div role="tablist" aria-label={p.title} className="flex gap-7 overflow-x-auto border-b border-line">
+      <SlideGroup kind="line" active={tab} role="tablist" aria-label={p.title} className="flex gap-7 overflow-x-auto border-b border-line">
         {tabs.map((x) => (
           <button
             key={x}
@@ -174,7 +175,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
             {x === "submitted" && toCheck ? <span className="ml-1.5 font-normal">{toCheck}</span> : null}
           </button>
         ))}
-      </div>
+      </SlideGroup>
 
       {list && list.length > 0 ? (
         <div className="-mt-1 flex items-center gap-2 overflow-x-auto pb-0.5" role="group" aria-label={p.filters}>
