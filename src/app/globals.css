@@ -191,25 +191,6 @@
   :is(a, button).nav-item:hover { background: var(--soft); color: var(--text); }
   .nav-item[aria-current="page"] { background: var(--soft); color: var(--accent); }
 
-  /* Icon rail tooltip: visible on hover and keyboard focus. */
-  .tip {
-    pointer-events: none;
-    position: absolute;
-    left: calc(100% + 10px);
-    z-index: 20;
-    white-space: nowrap;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    padding: 4px 10px;
-    color: var(--text);
-    font-size: 13px;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 120ms, visibility 0s 120ms;
-  }
-  /* Short wait before showing, so a name does not flash when the menu folds under a resting mouse. */
-  .nav-item:hover .tip, .nav-item:focus-visible .tip { opacity: 1; visibility: visible; transition: opacity 150ms 250ms, visibility 0s 250ms; }
 
   /* Phone menu: sheet from the bottom (owner's Version 2). Each level scrolls inside its own limit. */
   .menu-sheet {
@@ -328,7 +309,7 @@
 [data-slide="pill"] > button { font-weight: 600; transition: color 200ms ease; }
 
 /* A page change swaps the menu and second sidebar at once (see app-shell). */
-[data-instant] :is(nav.sidebar, nav.sidebar *, .shell-list, .shell-list *) { transition: none !important; }
+[data-instant] :is(.shell-list, .shell-list *) { transition: none !important; }
 
 /* Motion (GSAP) helpers. Kept outside layers so they win over utility classes. */
 /* Fades with the same slow start as the panel sliding away (power2.in), so the dim never vanishes first. */

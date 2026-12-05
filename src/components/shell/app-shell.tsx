@@ -18,7 +18,7 @@ import { ShellLayoutContext } from "./shell-layout";
 
 /**
  * Shared frame for every role.
- * Dashboard: full sidebar that can be collapsed. List pages: icon rail plus a searchable second sidebar.
+ * Computer: a 69px icon rail that opens over the page on hover (Supabase style). List pages add a second sidebar.
  * Small screens: a menu sheet from the bottom and one panel at a time.
  */
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
@@ -32,14 +32,28 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   // On a phone, a page inside a list (one chat) shows the page, not the list.
   const detail = Boolean(current?.list) && pathname !== current?.href;
   const list = current?.list;
-  const collapsed = usePreference(PREFERENCE_KEYS.sidebarCollapsed) === "yes";
-  const [panelOpen, setPanelOpen] = useState(false);
-  const compact = Boolean(list) || collapsed || panelOpen;
-  // A page with a second sidebar folds the menu to icons, and it stays folded after you leave:
-  // the menu only changes when you press the toggle, never jumps back open by itself (owner, 5 Dec).
-  useEffect(() => {
-    if (list && !collapsed) writePreference(PREFERENCE_KEYS.sidebarCollapsed, "yes");
-  }, [list, collapsed]);
+  // Right panels still report open/closed; the menu no longer changes width for them.
+  const [, setPanelOpen] = useState(false);
+  // Computer menu (Supabase style, owner 5 Dec): always a 69px icon rail, so the page never moves.
+  // Resting the mouse (or keyboard focus) on it opens the full menu ON TOP of the page, never pushing it.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openSoon = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    // A short wait, so a mouse just passing by does not open it.
+    hoverTimer.current = setTimeout(() => {
+      hoverTimer.current = null;
+      setMenuOpen(true);
+    }, 150);
+  };
+  const closeNow = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+    setMenuOpen(false);
+  };
+  useEffect(() => () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+  }, []);
   // The second sidebar stays in the page (width 0) on other pages, so it slides in and out with the menu
   // instead of popping in. Its last rows stay visible while it closes.
   // Going to another page changes the menu and the second sidebar at once, under the new page's fade:
@@ -59,29 +73,32 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const [lastList, setLastList] = useState(list);
   if (list && list !== lastList) setLastList(list);
   const shownList = list ?? lastList;
-  const toggleKey = list ? PREFERENCE_KEYS.listHidden : PREFERENCE_KEYS.sidebarCollapsed;
-  const toggleClosed = list ? listHidden : collapsed;
-  const toggleLabel = list
-    ? listHidden ? t.lists.show : t.lists.hide
-    : collapsed ? t.common.expandSidebar : t.common.collapseSidebar;
+  const toggleLabel = listHidden ? t.lists.show : t.lists.hide;
   return (
     <div className="fixed inset-0 flex overflow-hidden" data-instant={instant || undefined}>
       <a href="#content" className="btn sr-only focus:not-sr-only focus:!absolute focus:!px-4 focus:top-2 focus:left-2 focus:z-30">
         {t.common.skipToContent}
       </a>
 
-      {/* Both widths share padding, gaps and logo height, so icons never move. Only the width and labels change. */}
-      <nav
-        aria-label={t.nav.label}
-        className={`sidebar hidden flex-none flex-col gap-1 border-r px-3 py-4 transition-[width] duration-[220ms] md:flex ${
-          compact ? "w-[69px]" : "w-58"
-        }`}
-      >
-        <div className="mb-3 flex h-11 flex-none items-center pl-0.5">
-          <BearMark />
-        </div>
-        <NavLinks items={items} pathname={pathname} compact={compact} />
-      </nav>
+      {/* The rail keeps its 69px place; the menu inside opens over the page. Icons never move. */}
+      <div className="relative z-40 hidden w-[69px] flex-none md:block">
+        <nav
+          aria-label={t.nav.label}
+          // mouseover, not mouseenter: also opens when the page loaded with the mouse already on the rail.
+          onMouseOver={() => !menuOpen && !hoverTimer.current && openSoon()}
+          onMouseLeave={closeNow}
+          onFocus={() => setMenuOpen(true)}
+          onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && closeNow()}
+          className={`sidebar absolute inset-y-0 left-0 flex flex-col gap-1 overflow-hidden border-r px-3 py-4 transition-[width,box-shadow] duration-200 ease-out ${
+            menuOpen ? "w-58 shadow-[8px_0_24px_rgb(0_0_0/0.12)]" : "w-[69px]"
+          }`}
+        >
+          <div className="mb-3 flex h-11 flex-none items-center pl-0.5">
+            <BearMark />
+          </div>
+          <NavLinks items={items} pathname={pathname} compact={!menuOpen} onNavigate={closeNow} />
+        </nav>
+      </div>
 
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -89,16 +106,16 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
             The menu line runs full height; this line stops at the menu, never under the logo. */}
         <header className="sidebar flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 md:px-6">
           <PhoneMenu items={items} pathname={pathname} />
-          {/* One toggle in one place: the second sidebar on list pages, the main sidebar elsewhere. */}
+          {/* Shows or hides the second sidebar; only on pages that have one. */}
           <button
             type="button"
-            className="btn-icon !hidden md:!inline-flex"
-            onClick={() => writePreference(toggleKey, toggleClosed ? null : "yes")}
-            aria-expanded={!toggleClosed}
+            className={`btn-icon !hidden ${list ? "md:!inline-flex" : ""}`}
+            onClick={() => writePreference(PREFERENCE_KEYS.listHidden, listHidden ? null : "yes")}
+            aria-expanded={!listHidden}
             aria-label={toggleLabel}
             title={toggleLabel}
           >
-            {toggleClosed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
+            {listHidden ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
           </button>
           <h1 className="mr-auto text-xl">{current ? t.nav[current.key] : pathname === "/profile" ? t.nav.profile : pathname === "/projects/new" ? t.brief.title : t.brand}</h1>
           <RoleSwitcher />
@@ -148,7 +165,6 @@ export function NavLinks({ items, pathname, compact, onNavigate, onOpenSettings 
   const text = (label: string) => (
     <>
       <span className={`min-w-0 overflow-hidden whitespace-nowrap transition-opacity duration-[220ms] ${compact ? "opacity-0" : ""}`}>{label}</span>
-      {compact ? <span aria-hidden className="tip">{label}</span> : null}
     </>
   );
 
