@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X, UserRound } from "lucide-react";
+import { ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -12,18 +12,18 @@ import type { Role } from "@/lib/roles";
 import { PREFERENCE_KEYS, usePreference, writePreference } from "@/lib/preferences";
 import { signOut } from "@/lib/sign-out";
 import { ListPane } from "./list-pane";
+import { PhoneMenu } from "./phone-menu";
 import { RoleSwitcher } from "./role-switcher";
 import { ShellLayoutContext } from "./shell-layout";
 
 /**
  * Shared frame for every role.
  * Dashboard: full sidebar that can be collapsed. List pages: icon rail plus a searchable second sidebar.
- * Small screens: a drawer for navigation and one panel at a time.
+ * Small screens: a menu sheet from the bottom and one panel at a time.
  */
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
   const pathname = usePathname();
   const { t } = useLanguage();
-  const drawer = useRef<HTMLDialogElement>(null);
   const listHidden = usePreference(PREFERENCE_KEYS.listHidden) === "yes";
 
   const items: NavItem[] = navigation[role];
@@ -40,16 +40,6 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   const toggleLabel = list
     ? listHidden ? t.lists.show : t.lists.hide
     : collapsed ? t.common.expandSidebar : t.common.collapseSidebar;
-  const closeDrawer = () => drawer.current?.close();
-
-  // An open drawer would keep the page blocked after the window grows past mobile size.
-  useEffect(() => {
-    const wide = window.matchMedia("(min-width: 48rem)");
-    const close = () => wide.matches && drawer.current?.close();
-    wide.addEventListener("change", close);
-    return () => wide.removeEventListener("change", close);
-  }, []);
-
   return (
     <div className="fixed inset-0 flex overflow-hidden">
       <a href="#content" className="btn sr-only focus:not-sr-only focus:!absolute focus:!px-4 focus:top-2 focus:left-2 focus:z-30">
@@ -69,25 +59,12 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         <NavLinks items={items} pathname={pathname} compact={compact} />
       </nav>
 
-      <dialog ref={drawer} className="drawer sidebar md:hidden" aria-label={t.nav.label} onClick={(event) => event.target === drawer.current && closeDrawer()}>
-        <div className="flex items-center justify-between gap-3 pb-5">
-          <BearMark />
-          <button type="button" className="btn-icon" onClick={closeDrawer} aria-label={t.common.closeMenu}>
-            <X aria-hidden className="size-5" />
-          </button>
-        </div>
-        <nav aria-label={t.nav.label} className="flex flex-1 flex-col gap-1">
-          <NavLinks items={items} pathname={pathname} onNavigate={closeDrawer} />
-        </nav>
-      </dialog>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar, menu and second sidebar share the light menu colour (one frame); only the work area is cream.
             The menu line runs full height; this line stops at the menu, never under the logo. */}
         <header className="sidebar flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 md:px-6">
-          <button type="button" className="btn-icon md:!hidden" onClick={() => drawer.current?.showModal()} aria-label={t.common.openMenu}>
-            <Menu aria-hidden className="size-5" />
-          </button>
+          <PhoneMenu items={items} pathname={pathname} />
           {/* One toggle in one place: the second sidebar on list pages, the main sidebar elsewhere. */}
           <button
             type="button"
@@ -129,9 +106,16 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   );
 }
 
-type NavLinksProps = { items: NavItem[]; pathname: string; compact?: boolean; onNavigate?: () => void };
+type NavLinksProps = {
+  items: NavItem[];
+  pathname: string;
+  compact?: boolean;
+  onNavigate?: () => void;
+  /** Phone menu: Studio settings opens its sections inside the sheet instead of leaving. */
+  onOpenSettings?: () => void;
+};
 
-function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
+export function NavLinks({ items, pathname, compact, onNavigate, onOpenSettings }: NavLinksProps) {
   const { t } = useLanguage();
   // The label stays in the page when compact (screen readers still read it); it only fades and clips.
   const text = (label: string) => (
@@ -143,8 +127,18 @@ function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
 
   return (
     <>
-      {items.map(({ key, href, icon: Icon, nested }) => {
+      {items.map(({ key, href, icon: Icon, nested, list }) => {
         const label = t.nav[key];
+        const lit = pathname === href || (nested && href && pathname.startsWith(`${href}/`));
+        if (onOpenSettings && list === "settings") {
+          return (
+            <button key={key} type="button" className="nav-item flex-none text-left" aria-current={lit ? "page" : undefined} onClick={onOpenSettings}>
+              <Icon aria-hidden className="size-5 flex-none" />
+              {text(label)}
+              <ChevronRight aria-hidden className="ml-auto size-5 flex-none" />
+            </button>
+          );
+        }
         if (!href) {
           return (
             <span key={key} className="nav-item flex-none opacity-55">
@@ -159,7 +153,7 @@ function NavLinks({ items, pathname, compact, onNavigate }: NavLinksProps) {
             key={key}
             href={href}
             className="nav-item flex-none"
-            aria-current={pathname === href || (nested && pathname.startsWith(`${href}/`)) ? "page" : undefined}
+            aria-current={lit ? "page" : undefined}
             onClick={onNavigate}
           >
             <Icon aria-hidden className="size-5 flex-none" />

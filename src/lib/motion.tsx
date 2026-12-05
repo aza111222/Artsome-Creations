@@ -109,9 +109,10 @@ export function closeDialog(dialog: HTMLDialogElement | null) {
   if (reduced()) return dialog.close();
   dialog.dataset.closing = "";
   const sheet = dialog.classList.contains("sheet");
+  const fromBottom = dialog.classList.contains("menu-sheet");
   gsap.to(dialog, {
-    ...(sheet ? { xPercent: 100 } : { scale: 0.96, opacity: 0 }),
-    duration: sheet ? 0.22 : 0.15,
+    ...(sheet ? { xPercent: 100 } : fromBottom ? { yPercent: 100 } : { scale: 0.96, opacity: 0 }),
+    duration: sheet || fromBottom ? 0.22 : 0.15,
     ease: "power2.in",
     onComplete: () => {
       dialog.close();

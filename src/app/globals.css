@@ -29,6 +29,8 @@
   --side-muted: #6b6560;
   --side-soft: #f0e9e2;
   --side-accent: #b23b0a;
+  /* Phone menu sheet: same as the menu in light; a step lighter than the page in dark, so it lifts off it. */
+  --side-raised: #faf8f6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -55,6 +57,7 @@
     --side-muted: #aba5a0;
     --side-soft: #33231c;
     --side-accent: #ff7a4d;
+    --side-raised: #232323;
   }
   :root:not([data-theme="light"]) .logo-light { display: none; }
   :root:not([data-theme="light"]) .logo-dark { display: block; }
@@ -83,6 +86,7 @@
   --side-muted: #aba5a0;
   --side-soft: #33231c;
   --side-accent: #ff7a4d;
+  --side-raised: #232323;
 }
 
 .logo-dark { display: none; }
@@ -205,20 +209,24 @@
   }
   .nav-item:hover .tip, .nav-item:focus-visible .tip { opacity: 1; visibility: visible; }
 
-  .drawer {
-    margin: 0;
-    height: 100dvh;
+  /* Phone menu: sheet from the bottom (owner's Version 2). Each level scrolls inside its own limit. */
+  .menu-sheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
     max-height: none;
-    width: min(280px, 85vw);
     border: 0;
-    border-right: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--text);
-    padding: 16px 12px;
+    border-radius: 18px 18px 0 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.14);
     overscroll-behavior: contain;
   }
-  .drawer[open] { display: flex; flex-direction: column; animation: drawer-in 220ms ease-out; }
-  .drawer::backdrop { background: rgb(0 0 0 / 0.55); }
+  .menu-sheet.sidebar { background: var(--side-raised); }
+  .menu-sheet[open] { display: block; animation: sheet-up 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .menu-sheet::backdrop { background: rgb(0 0 0 / 0.4); }
+  .menu-panel { max-height: calc(64dvh - 24px); overscroll-behavior: contain; }
+  /* Soft fade over the half-visible last row: "there is more, scroll". */
+  .menu-fade { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--side-raised) 90%, transparent)); }
 
   /* Navigation surfaces re-map the theme tokens, so everything inside follows. */
   .sidebar {
@@ -273,7 +281,7 @@
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
-@keyframes drawer-in { from { transform: translateX(-100%); } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes sheet-in { from { transform: translateX(100%); } }
 
 /* Theme switch: a smooth cross-fade of the whole page (View Transitions). */
