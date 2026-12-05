@@ -83,7 +83,7 @@ export function PreferenceControls() {
       >
         {short}
       </button>
-      <button type="button" className="theme-icon btn-icon relative overflow-hidden" onClick={(event) => flipTheme(event.currentTarget)} aria-label={t.common.switchTheme} title={t.common.switchTheme}>
+      <button type="button" className="theme-icon btn-icon relative" onClick={(event) => flipTheme(event.currentTarget)} aria-label={t.common.switchTheme} title={t.common.switchTheme}>
         {/* Both icons are rendered; CSS shows the one for the active theme. */}
         <span className="grid size-5 *:[grid-area:1/1]">
           <Sun aria-hidden className="logo-dark size-5" />
