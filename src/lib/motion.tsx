@@ -348,6 +348,7 @@ export function SlotText({
   waveFrom,
   onDone,
   className = "",
+  format,
 }: {
   from: string;
   to: string;
@@ -361,8 +362,11 @@ export function SlotText({
   waveFrom?: () => number;
   onDone?: () => void;
   className?: string;
+  /** How each step is written (e.g. 2000 -> "2,000"); the count itself works on the plain digits. */
+  format?: (text: string) => string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const show = (x: string) => (format ? format(x) : x);
   useGSAP(
     () => {
       const el = ref.current;
@@ -371,7 +375,7 @@ export function SlotText({
       const box = el.getBoundingClientRect();
       const onScreen = box.bottom > 0 && box.top < window.innerHeight;
       if (reduced() || cells.length < 2 || !onScreen) {
-        el.textContent = to;
+        el.textContent = show(to);
         return void onDone?.();
       }
       const step = Math.min(0.07, 0.6 / (cells.length - 1));
@@ -380,7 +384,7 @@ export function SlotText({
       const tl = gsap.timeline({ delay: start, onComplete: onDone });
       cells.slice(1).forEach((text, k) => {
         const grows = Number(text) >= Number(cells[k]);
-        tl.call(() => void (el.textContent = text), undefined, k * step);
+        tl.call(() => void (el.textContent = show(text)), undefined, k * step);
         tl.fromTo(el, { yPercent: grows ? 60 : -60, opacity: 0.4 }, { yPercent: 0, opacity: 1, duration: step, ease: "power2.out", immediateRender: false }, k * step);
       });
     },
@@ -389,7 +393,7 @@ export function SlotText({
   return (
     <span aria-hidden className={`inline-block overflow-hidden align-bottom leading-[1.25em] tabular-nums ${className}`}>
       <span ref={ref} className="inline-block whitespace-pre">
-        {from}
+        {show(from)}
       </span>
     </span>
   );
