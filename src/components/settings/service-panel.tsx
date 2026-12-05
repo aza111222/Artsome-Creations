@@ -236,13 +236,24 @@ export function ServicePanel({
           {gain.pkr && gain.pkr.gain < 0 ? (
             <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-              {p.lossPkr.replace("{min}", rs(gain.pkr.min)).replace("{loss}", rs(-gain.pkr.gain))}
+              {p.lossPkr
+                .replace("{min}", rs(gain.pkr.min))
+                .replaceAll("{unit}", unitWord)
+                .replaceAll("{cost}", rs(gain.cost ?? 0))
+                .replace("{loss}", rs(-gain.pkr.gain))}
             </p>
           ) : null}
           {gain.usd && gain.usd.gain < 0 ? (
             <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-              {p.lossUsd.replace("{min}", usd(gain.usd.min)).replace("{inRs}", rs(gain.usd.inRs)).replace("{loss}", rs(-gain.usd.gain))}
+              {p.lossUsd
+                .replace("{min}", usd(gain.usd.min))
+                .replace("{inRs}", rs(gain.usd.inRs))
+                .replace("{rate}", rs(costs.usdRate ?? 0))
+                .replaceAll("{unit}", unitWord)
+                .replace("{cost}", rs(gain.cost ?? 0))
+                .replace("{loss}", rs(-gain.usd.gain))
+                .replace("{need}", usd(Math.ceil((gain.cost ?? 0) / (costs.usdRate ?? 1))))}
             </p>
           ) : null}
         </fieldset>
