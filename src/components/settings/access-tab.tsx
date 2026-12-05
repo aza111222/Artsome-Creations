@@ -38,7 +38,7 @@ export function AccessTab({ settings }: { settings: Record<SettingKey, boolean> 
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-prose text-muted">{s.accessIntro}</p>
-      <Collapse show={message !== null && "error" in message}>
+      <Collapse show={message !== null && "error" in message} gap={16}>
         <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message && "error" in message ? s.errors[message.error] : null}</p>
       </Collapse>
       <ul className="rounded-[14px] border border-line bg-card">

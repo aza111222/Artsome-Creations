@@ -95,6 +95,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
     setMessage(null);
     toast(keys.length > 0 ? r.fill.done.replace("{n}", String(keys.length)) : r.fill.none);
     if (keys.length === 0) return;
+    setCur("USD");
     setChecked(new Set(rows.map((row) => row.key)));
     rolling.current?.kill();
     rolling.current = rollNumbers(from, to, (values) =>
@@ -175,6 +176,16 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
           ))}
         </SlideGroup>
         <p className="min-w-0 flex-1 basis-56 text-sm text-muted">{r.listsIntro}</p>
+        {/* Same on both lists, so switching PKR/USD never moves anything. */}
+        <button
+          type="button"
+          className="btn-ghost btn-compact"
+          disabled={busy}
+          title={canFill ? r.fill.rule.replace("{pct}", String(costs.markup)).replace("{rate}", String(costs.usdRate)) : r.fill.notSet}
+          onClick={() => (canFill ? fillUsd() : toast(r.fill.notSet))}
+        >
+          {r.fill.button}
+        </button>
         <button type="button" className="btn btn-compact" onClick={() => setPanel(emptyForm())}>
           <Plus aria-hidden className="size-4" />
           {r.addService}
@@ -182,24 +193,12 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
       </div>
       <p className="max-w-prose text-muted">{r.intro}</p>
 
-      <Collapse show={message !== null}>
+      <Collapse show={message !== null} gap={16}>
         <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message ? r.errors[message.error] : null}</p>
       </Collapse>
 
       <CostStrip costs={costs} onSaved={() => reloadAll(r.cost.saved)} />
 
-      <Collapse show={cur === "USD"}>
-        <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
-          <span className="min-w-0 flex-1 basis-60 text-muted">
-            {canFill ? r.fill.rule.replace("{pct}", String(costs.markup)).replace("{rate}", String(costs.usdRate)) : r.fill.notSet}
-          </span>
-          {canFill ? (
-            <button type="button" className="btn-ghost btn-compact" disabled={busy} onClick={fillUsd}>
-              {r.fill.button}
-            </button>
-          ) : null}
-        </div>
-      </Collapse>
 
       <div className="rounded-[14px] border border-line bg-card">
         <div className="hidden grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid">
@@ -213,7 +212,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
           <span>{r.package}</span>
           <span />
         </div>
-        <ul key={cur} className="list-swap">
+        <ul>
           {rows.map((row) => {
             const draft = drafts[cur][row.key];
             const problem = checked.has(row.key) ? checkDraft(draft, cur) : null;
@@ -268,16 +267,16 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
         </ul>
       </div>
 
-      {cur === "PKR" && missing.length > 0 ? (
+      <Collapse show={cur === "PKR" && missing.length > 0} gap={16}>
         <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-text">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
           {r.missingPkr.replace("{list}", missing.map(nameOf).join(", "))}
         </p>
-      ) : null}
+      </Collapse>
 
       {/* Sticks to the bottom while there are unsaved changes. */}
       {changed.length > 0 ? (
-        <div className="rise sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-[14px] border border-line bg-card p-3 shadow-lg">
+        <div data-savebar className="rise sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-[14px] border border-line bg-card p-3 shadow-lg">
           <span className="mr-auto text-sm text-muted">{r.changed.replace("{n}", String(changed.length))}</span>
           <button
             type="button"

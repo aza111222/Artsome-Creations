@@ -207,7 +207,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
 
       <p className="text-sm text-muted">{p.intro}</p>
 
-      <Collapse show={done !== null}>
+      <Collapse show={done !== null} gap={16}>
         <p role="alert" className="rounded-[10px] bg-soft p-3.5">{done}</p>
       </Collapse>
 

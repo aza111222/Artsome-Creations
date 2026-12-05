@@ -94,8 +94,8 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
         ))}
       </SlideGroup>
 
-      <Collapse show={message !== null && "error" in message} className="-mt-4">
-        <p role="alert" className="mt-4 rounded-[10px] bg-soft p-3.5">{message && "error" in message ? u.errors[message.error] : null}</p>
+      <Collapse show={message !== null && "error" in message} gap={16}>
+        <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message && "error" in message ? u.errors[message.error] : null}</p>
       </Collapse>
 
       {tab === "access" ? (

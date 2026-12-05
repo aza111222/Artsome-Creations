@@ -55,7 +55,7 @@ export function PaymentsTab({ methods, hours }: { methods: MethodRow[]; hours: H
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <p className="max-w-prose text-muted">{s.paymentsIntro}</p>
-      <Collapse show={message !== null}>
+      <Collapse show={message !== null} gap={24}>
         <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message}</p>
       </Collapse>
 
