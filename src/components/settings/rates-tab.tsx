@@ -167,10 +167,10 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
           )}
           {spinning ? (
             // Unit and number roll together, so a row waiting its turn still reads "$ 12", never "Rs 12".
-            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-[13px] flex items-center text-base">
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex translate-y-px items-center text-base">
               <SlotText
                 key={roll}
-                prefix={{ from: other === "PKR" ? "Rs" : "$", to: view === "PKR" ? "Rs" : "$", fromPad: other === "PKR" ? 24 : 16, toPad: view === "PKR" ? 24 : 16 }}
+                prefix={{ from: other === "PKR" ? "Rs" : "$", to: view === "PKR" ? "Rs" : "$", fromPad: other === "PKR" ? 25 : 17, toPad: view === "PKR" ? 25 : 17 }}
                 from={drafts[other][row.key][field]}
                 to={drafts[view][row.key][field]}
                 delay={index * 0.07 + (field === "min" ? 0.035 : 0)}

@@ -307,20 +307,35 @@ export function Collapse({ show, children, className = "", gap = 0 }: { show: bo
 
 /* ---------- Slot roll: the whole number rolls like a counter, rows land one after another (a wave). ---------- */
 
-const ROLL_STEPS = 7;
-
-/** Whole numbers from `from` to `to`, evenly spaced, ending exactly on `to`. Non-numbers just swap. */
-function rollCells(from: string, to: string): string[] {
-  const a = Number(from);
-  const b = Number(to);
-  if (from.trim() === "" || to.trim() === "" || !Number.isFinite(a) || !Number.isFinite(b) || a === b) return [from, to];
-  const cells = [from];
-  for (let k = 1; k < ROLL_STEPS; k++) {
-    const v = Math.round(a + ((b - a) * k) / ROLL_STEPS);
-    if (String(v) !== cells[cells.length - 1] && String(v) !== to) cells.push(String(v));
+/** Every number on the way to `target` when it is written digit by digit: 945 -> 1..9, 91..94, 941..945. */
+function buildUp(target: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < target.length; i++) {
+    const head = target.slice(0, i);
+    const last = Number(target[i]);
+    for (let dgt = i === 0 ? 1 : 0; dgt <= last; dgt++) {
+      // Inside a number the digit starts at 1, unless the target digit is 0 itself.
+      if (i > 0 && dgt === 0 && last !== 0) continue;
+      out.push(head + dgt);
+    }
   }
-  cells.push(to);
-  return cells;
+  return out;
+}
+
+/** Steps from a smaller number to a bigger one: those on the way to `big` that come after `small`. */
+function climb(small: string, big: string): string[] {
+  return buildUp(big).filter((x) => x.length > small.length || Number(x) > Number(small));
+}
+
+/**
+ * The texts shown while rolling from `from` to `to`, both ends included.
+ * Up: $4 -> 5 .. 9 -> 91 .. 94 -> 941 .. 945. Down is the same path backwards: 1500 -> 150 -> 15 -> 14 -> 13 -> 12.
+ */
+export function rollCells(from: string, to: string): string[] {
+  const whole = (x: string) => /^\d+$/.test(x);
+  if (!whole(from) || !whole(to) || from === to) return [from, to];
+  if (Number(to) > Number(from)) return [from, ...climb(from, to).filter((x) => x !== to), to];
+  return [from, ...climb(to, from).filter((x) => x !== from).reverse(), to];
 }
 
 /**
@@ -352,7 +367,9 @@ export function SlotText({
       const strip = ref.current?.querySelector<HTMLElement>("[data-strip]");
       if (!strip || reduced()) return void onDone?.();
       const end = (-100 * (ordered.length - 1)) / ordered.length;
-      gsap.fromTo(strip, { yPercent: up ? 0 : end }, { yPercent: up ? end : 0, duration: 0.5, delay, ease: "power3.out", onComplete: onDone });
+      // Longer counts take a little longer, so each step can still be seen.
+      const duration = Math.min(0.9, 0.3 + 0.02 * ordered.length);
+      gsap.fromTo(strip, { yPercent: up ? 0 : end }, { yPercent: up ? end : 0, duration, delay, ease: "power2.out", onComplete: onDone });
     },
     { scope: ref },
   );
@@ -364,7 +381,7 @@ export function SlotText({
           return (
             <span key={k} className="flex h-[1.25em] whitespace-pre">
               {prefix ? (
-                <span className="text-muted" style={{ width: old ? prefix.fromPad : prefix.toPad }}>
+                <span className="relative -top-px text-muted" style={{ width: old ? prefix.fromPad : prefix.toPad }}>
                   {old ? prefix.from : prefix.to}
                 </span>
               ) : null}
