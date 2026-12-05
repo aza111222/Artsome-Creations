@@ -101,9 +101,9 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
       {tab === "access" ? (
         <AccessTable />
       ) : (
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-          {/* Below the wide layout, an open person replaces the list. */}
-          <div className={`min-w-0 flex-1 flex-col gap-4 ${selected ? "hidden xl:flex" : "flex"}`}>
+        <div className="flex flex-col gap-5">
+          {/* The open person shows in a side sheet over the list. */}
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2.5">
               <input
                 type="search"
@@ -195,8 +195,9 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
 
           {selected ? (
             <UserPanel
-              // Starts fresh for another person, or when the saved roles change.
-              key={`${selected.id}:${selected.roles.join()}`}
+              // Starts fresh for another person (a role save keeps the sheet open, no slide in again).
+              key={selected.id}
+              error={message && "error" in message ? u.errors[message.error] : null}
               user={selected}
               details={details[selected.id] ?? NO_DETAILS}
               busy={busy}

@@ -9,6 +9,8 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP);
+// A slow frame (the page is busy drawing) must not make a slide skip ahead: count it as one normal frame.
+gsap.ticker.lagSmoothing(33, 16);
 
 export { gsap, useGSAP };
 
@@ -31,30 +33,49 @@ export const d = (seconds: number) => (reduced() ? 0 : seconds);
  */
 export function useSlide(ref: RefObject<HTMLElement | null>, active: unknown) {
   const first = useRef(true);
+  // Where the marker should sit for the chosen button.
+  const target = (box: HTMLElement) => {
+    const on = box.querySelector<HTMLElement>(':scope > [aria-pressed="true"], :scope > [aria-selected="true"]');
+    if (!on) return null;
+    return box.dataset.slide === "line"
+      ? { x: on.offsetLeft, width: on.offsetWidth }
+      : { x: on.offsetLeft, y: on.offsetTop, width: on.offsetWidth, height: on.offsetHeight };
+  };
+
+  // Slide when the choice changes. The first time it is only placed, no motion.
   useGSAP(
     () => {
       const box = ref.current;
       const mark = box?.querySelector<HTMLElement>(":scope > .slide-mark");
       if (!box || !mark) return;
-      const line = box.dataset.slide === "line";
-      const place = (animate: boolean) => {
-        const on = box.querySelector<HTMLElement>(':scope > [aria-pressed="true"], :scope > [aria-selected="true"]');
-        if (!on) return void gsap.set(mark, { opacity: 0 });
-        const to = line
-          ? { x: on.offsetLeft, width: on.offsetWidth, opacity: 1 }
-          : { x: on.offsetLeft, y: on.offsetTop, width: on.offsetWidth, height: on.offsetHeight, opacity: 1 };
-        if (animate) gsap.to(mark, { ...to, duration: d(DUR.quick), ease: EASE, overwrite: true });
-        else gsap.set(mark, to);
+      const to = target(box);
+      if (!to) return void gsap.set(mark, { opacity: 0 });
+      if (first.current) {
+        first.current = false;
+        gsap.set(mark, { ...to, opacity: 1 });
         box.dataset.slideReady = "";
-      };
-      place(!first.current);
-      first.current = false;
-      const watch = new ResizeObserver(() => place(false));
-      watch.observe(box);
-      return () => watch.disconnect();
+        return;
+      }
+      gsap.to(mark, { ...to, opacity: 1, duration: d(0.28), ease: "power2.out", overwrite: true });
     },
-    { dependencies: [active], scope: ref },
+    { dependencies: [active] },
   );
+
+  // One size watcher for the life of the group: only real resizes move the marker, never a running slide.
+  useEffect(() => {
+    const box = ref.current;
+    const mark = box?.querySelector<HTMLElement>(":scope > .slide-mark");
+    if (!box || !mark) return;
+    let last = box.offsetWidth;
+    const watch = new ResizeObserver(() => {
+      if (box.offsetWidth === last) return;
+      last = box.offsetWidth;
+      const to = target(box);
+      if (to && !gsap.isTweening(mark)) gsap.set(mark, to);
+    });
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [ref]);
 }
 
 /**
@@ -281,5 +302,166 @@ export function Collapse({ show, children, className = "", gap = 0 }: { show: bo
     <div ref={ref} className={`overflow-hidden ${className}`} style={gap ? { marginTop: -gap } : undefined}>
       <div style={gap ? { paddingTop: gap } : undefined}>{show ? children : kept}</div>
     </div>
+  );
+}
+
+/* ---------- Slot roll: the whole number rolls like a counter, rows land one after another (a wave). ---------- */
+
+/**
+ * The numbers shown while rolling from `from` to `to`, both ends included.
+ * One digit at a time, left to right: each digit counts straight to its target, then the next one starts.
+ * 5 -> 27: 5, 4, 3, 2, 21, 22 ... 27.   4 -> 945: 4, 5 ... 9, 91 ... 94, 941 ... 945.   1500 -> 12: 1500, 14, 13, 12.
+ */
+export function rollCells(from: string, to: string): string[] {
+  const whole = (x: string) => /^\d+$/.test(x);
+  if (!whole(from) || !whole(to) || from === to) return [from, to];
+  const out = [from];
+  const push = (x: string) => {
+    if (x !== out[out.length - 1]) out.push(x);
+  };
+  for (let i = 0; i < to.length; i++) {
+    const head = to.slice(0, i);
+    const target = Number(to[i]);
+    // Keep counting from the old digit while the digits before it already match; otherwise a new digit starts at 1.
+    const carry = i === 0 || (i < from.length && from.slice(0, i) === head);
+    let digit = carry ? Number(from[i]) : target === 0 ? 0 : 1;
+    // A carried digit is already on screen; a new digit appears at its start value.
+    if (!carry) push(head + digit);
+    while (digit !== target) {
+      digit += digit < target ? 1 : -1;
+      push(head + digit);
+    }
+  }
+  push(to);
+  return out;
+}
+
+/**
+ * Counts from `from` to `to` in steps (see rollCells): each step slides in, from below when the number grows,
+ * from above when it shrinks. Starts after `delay` seconds; the whole count takes at most ~0.6 s.
+ */
+export function SlotText({
+  from,
+  to,
+  delay = 0,
+  wave = 0,
+  waveFrom,
+  onDone,
+  className = "",
+}: {
+  from: string;
+  to: string;
+  delay?: number;
+  /**
+   * Seconds the wave takes from the top of the screen to the bottom. The start depends on where this sits on
+   * screen, so 5 or 50 rows take the same time; off screen it just switches, no count.
+   */
+  wave?: number;
+  /** Screen y where the wave begins (e.g. the top of the list); defaults to the top of the screen. */
+  waveFrom?: () => number;
+  onDone?: () => void;
+  className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useGSAP(
+    () => {
+      const el = ref.current;
+      if (!el) return;
+      const cells = rollCells(from, to);
+      const box = el.getBoundingClientRect();
+      const onScreen = box.bottom > 0 && box.top < window.innerHeight;
+      if (reduced() || cells.length < 2 || !onScreen) {
+        el.textContent = to;
+        return void onDone?.();
+      }
+      const step = Math.min(0.07, 0.6 / (cells.length - 1));
+      const origin = Math.max(0, Math.min(window.innerHeight - 1, waveFrom?.() ?? 0));
+      const start = delay + wave * Math.min(1, Math.max(0, (box.top - origin) / (window.innerHeight - origin)));
+      const tl = gsap.timeline({ delay: start, onComplete: onDone });
+      cells.slice(1).forEach((text, k) => {
+        const grows = Number(text) >= Number(cells[k]);
+        tl.call(() => void (el.textContent = text), undefined, k * step);
+        tl.fromTo(el, { yPercent: grows ? 60 : -60, opacity: 0.4 }, { yPercent: 0, opacity: 1, duration: step, ease: "power2.out", immediateRender: false }, k * step);
+      });
+    },
+    { scope: ref },
+  );
+  return (
+    <span aria-hidden className={`inline-block overflow-hidden align-bottom leading-[1.25em] tabular-nums ${className}`}>
+      <span ref={ref} className="inline-block whitespace-pre">
+        {from}
+      </span>
+    </span>
+  );
+}
+
+/* ---------- Reels: every digit is its own reel, like a slot machine. ---------- */
+
+/**
+ * All reels start spinning together and stop one after another, left to right, with a small settle.
+ * Same `delay` / `wave` / `waveFrom` / `onDone` as SlotText.
+ */
+export function ReelText({
+  from,
+  to,
+  delay = 0,
+  wave = 0,
+  waveFrom,
+  onDone,
+  className = "",
+}: {
+  from: string;
+  to: string;
+  delay?: number;
+  wave?: number;
+  waveFrom?: () => number;
+  onDone?: () => void;
+  className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const len = Math.max(from.length, to.length);
+  const a = from.padEnd(len, " ");
+  const b = to.padEnd(len, " ");
+  useGSAP(
+    () => {
+      const el = ref.current;
+      if (!el) return;
+      const strips = el.querySelectorAll<HTMLElement>("[data-reel]");
+      const box = el.getBoundingClientRect();
+      const onScreen = box.bottom > 0 && box.top < window.innerHeight;
+      if (reduced() || from === to || !onScreen || strips.length === 0) {
+        strips.forEach((s) => gsap.set(s, { yPercent: (-100 * (s.children.length - 1)) / s.children.length }));
+        return void onDone?.();
+      }
+      const origin = Math.max(0, Math.min(window.innerHeight - 1, waveFrom?.() ?? 0));
+      const start = delay + wave * Math.min(1, Math.max(0, (box.top - origin) / (window.innerHeight - origin)));
+      const tl = gsap.timeline({ delay: start, onComplete: onDone });
+      strips.forEach((strip, i) => {
+        const n = strip.children.length;
+        tl.fromTo(strip, { yPercent: 0 }, { yPercent: (-100 * (n - 1)) / n, duration: 0.45 + i * 0.12, ease: "back.out(1.1)" }, 0);
+      });
+    },
+    { scope: ref },
+  );
+  return (
+    <span ref={ref} aria-hidden className={`inline-flex tabular-nums ${className}`}>
+      {Array.from(b, (target, i) => {
+        const start = a[i];
+        // Old digit, a run of spinning digits (longer for later reels), then the new digit.
+        const spin = Array.from({ length: 8 + i * 2 }, (_, k) => String((k * 7 + i * 3 + 1) % 10));
+        const cells = start === target && !/\d/.test(target) ? [target] : [start, ...spin, target];
+        return (
+          <span key={i} className="inline-block h-[1.25em] overflow-hidden leading-[1.25em]">
+            <span data-reel className="flex flex-col">
+              {cells.map((c, k) => (
+                <span key={k} className="h-[1.25em] whitespace-pre text-center">
+                  {c}
+                </span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
+    </span>
   );
 }

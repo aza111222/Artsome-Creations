@@ -286,6 +286,22 @@
 .theme-wave::view-transition-new(theme-icon) { animation: none; }
 .theme-wave::view-transition-group(theme-icon) { animation: none; }
 
+/* Loading placeholders: a soft shimmer that runs left to right. */
+:root { --bone: rgb(60 40 20 / 0.07); --bone-hi: rgb(60 40 20 / 0.03); }
+:root[data-theme="dark"] { --bone: rgb(255 255 255 / 0.07); --bone-hi: rgb(255 255 255 / 0.13); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bone: rgb(255 255 255 / 0.07); --bone-hi: rgb(255 255 255 / 0.13); } }
+/* In the components layer so rounded-* and size utilities on a bone win. */
+@layer components {
+  .bone {
+    display: block;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--bone) 0%, var(--bone-hi) 40%, var(--bone) 80%);
+    background-size: 300% 100%;
+    animation: bone 1.5s ease-in-out infinite;
+  }
+}
+@keyframes bone { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
 /* Day pills (office hours): colours ease over, a light press. */
 .day-pill { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
 .day-pill:active { transform: scale(0.94); }

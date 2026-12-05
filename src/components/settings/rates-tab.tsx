@@ -2,7 +2,7 @@
 
 import { EyeOff, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useDeferredValue, useEffect, useRef, useState, useTransition } from "react";
 import { useLanguage } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n/en";
 import type { Currency } from "@/lib/order";
@@ -11,13 +11,32 @@ import { emptyForm, formFrom, toUsd, type Costs, type ServiceForm } from "@/lib/
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
-import { closeDialog, Collapse, onDialogCancel, rollNumbers, shake, SlideGroup, toast } from "@/lib/motion";
+import { closeDialog, Collapse, onDialogCancel, reduced, ReelText, rollNumbers, shake, SlideGroup, SlotText, toast } from "@/lib/motion";
 
 type Message = { error: keyof Dictionary["rates"]["errors"] } | null;
 type Deleting = { row: RateRow; state: "checking" | "free" | "blocked"; leads: number; projects: number };
 type Field = keyof RateDraft;
 
+/** How prices change when the list switches: "count" (digit by digit) or "reels" (slot machine). */
+const ROLL_STYLE = "count" as "count" | "reels";
+const Roller = ROLL_STYLE === "reels" ? ReelText : SlotText;
+
 export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs: Costs; cur: Currency; setCur: (c: Currency) => void }) {
+  // The toggle moves at once; the list follows a moment later so the slide never stutters.
+  const view = useDeferredValue(cur);
+  // Each switch of the list spins the prices in, row after row. `roll` is the switch number (0 = no spin running).
+  const [seen, setSeen] = useState(view);
+  // roll: which switch this is (only ever grows, so each switch counts its own landings); spin: a count is running.
+  const [roll, setRoll] = useState(0);
+  const [spin, setSpin] = useState(false);
+  // "Fill USD" switches the list itself and runs its own count, so that switch does not spin.
+  const [quiet, setQuiet] = useState(false);
+  if (seen !== view) {
+    setSeen(view);
+    setRoll((n) => n + 1);
+    setSpin(!reduced() && !quiet);
+    if (quiet) setQuiet(false);
+  }
   const { t } = useLanguage();
   const r = t.rates;
   const router = useRouter();
@@ -95,7 +114,11 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
     setMessage(null);
     toast(keys.length > 0 ? r.fill.done.replace("{n}", String(keys.length)) : r.fill.none);
     if (keys.length === 0) return;
-    setCur("USD");
+    if (cur !== "USD") {
+      setQuiet(true);
+      setCur("USD");
+    }
+    setSpin(false);
     setChecked(new Set(rows.map((row) => row.key)));
     rolling.current?.kill();
     rolling.current = rollNumbers(from, to, (values) =>
@@ -109,7 +132,8 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
 
   function edit(key: string, field: Field, value: string) {
     rolling.current?.kill();
-    setDrafts((all) => ({ ...all, [cur]: { ...all[cur], [key]: { ...all[cur][key], [field]: value } } }));
+    setSpin(false);
+    setDrafts((all) => ({ ...all, [view]: { ...all[view], [key]: { ...all[view][key], [field]: value } } }));
     setMessage(null);
   }
 
@@ -135,22 +159,49 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
     setSaving(false);
   }
 
+  // The counts end at different times; the overlay goes only when every price has landed.
+  // Counted per field (a field can report twice in dev), so the overlay never leaves early.
+  const list = useRef<HTMLUListElement>(null);
+  const landing = useRef({ id: 0, done: new Set<string>() });
+  function landed(id: number, field: string) {
+    if (landing.current.id !== id) landing.current = { id, done: new Set() };
+    landing.current.done.add(field);
+    if (landing.current.done.size >= rows.length * 2) setSpin(false);
+  }
+
   function input(row: RateRow, field: Field, label: string, invalid: boolean) {
-    const id = `${cur}-${row.key}-${field}`;
+    const id = `${view}-${row.key}-${field}`;
+    const other: Currency = view === "PKR" ? "USD" : "PKR";
+    const spinning = spin;
     return (
       <label htmlFor={id} className="flex flex-col gap-1">
         <span className="text-sm text-muted md:sr-only">{label}</span>
         <span className="relative">
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{cur === "PKR" ? "Rs" : "$"}</span>
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{view === "PKR" ? "Rs" : "$"}</span>
+          {spinning ? (
+            // Only the number counts; the Rs / $ sign just switches.
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-[37px] flex translate-y-px items-center text-base">
+              <Roller
+                key={roll}
+                from={drafts[other][row.key][field]}
+                to={drafts[view][row.key][field]}
+                delay={field === "min" ? 0.02 : 0}
+                wave={0.45}
+                waveFrom={() => list.current?.getBoundingClientRect().top ?? 0}
+                onDone={() => landed(roll, id)}
+              />
+            </span>
+          ) : null}
           <input
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full pl-7 tabular-nums ${cur === "PKR" ? "!pl-9" : ""} ${cur === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : "!bg-card"}`}
-            value={drafts[cur][row.key][field]}
+            className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
+            value={drafts[view][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
             onChange={(event) => edit(row.key, field, event.target.value)}
+            onFocus={() => setSpin(false)}
             onBlur={() => setChecked((all) => new Set(all).add(row.key))}
           />
         </span>
@@ -212,17 +263,17 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
           <span>{r.package}</span>
           <span />
         </div>
-        <ul>
+        <ul ref={list}>
           {rows.map((row) => {
-            const draft = drafts[cur][row.key];
-            const problem = checked.has(row.key) ? checkDraft(draft, cur) : null;
-            const bad = problem ? badFields(draft, cur) : [];
+            const draft = drafts[view][row.key];
+            const problem = checked.has(row.key) ? checkDraft(draft, view) : null;
+            const bad = problem ? badFields(draft, view) : [];
             const name = nameOf(row);
             const off = row.active === false;
             return (
               <li
                 key={row.key}
-                className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center ${isChanged(row, draft, cur) ? "bg-soft/40" : ""}`}
+                className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center ${isChanged(row, draft, view) ? "bg-soft/40" : ""}`}
               >
                 <div className={`col-span-2 min-w-0 md:col-span-1 ${off ? "opacity-60" : ""}`}>
                   <button type="button" className="text-left font-bold hover:text-accent hover:underline" onClick={() => setPanel(formFrom(row))}>
@@ -267,7 +318,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
         </ul>
       </div>
 
-      <Collapse show={cur === "PKR" && missing.length > 0} gap={16}>
+      <Collapse show={view === "PKR" && missing.length > 0} gap={16}>
         <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-text">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
           {r.missingPkr.replace("{list}", missing.map(nameOf).join(", "))}
@@ -434,19 +485,22 @@ function CostStrip({ costs, onSaved }: { costs: Costs; onSaved: () => void }) {
 
   if (!editing)
     return (
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
-        <span>
-          <span className="text-muted">{c.perHour}</span> <b className="tabular-nums">{show(costs.perHour)}</b>
-        </span>
-        <span>
-          <span className="text-muted">{c.usdRate}</span> <b className="tabular-nums">{show(costs.usdRate)}</b>
-        </span>
-        <span>
-          <span className="text-muted">{c.markup}</span>{" "}
-          <b className="tabular-nums">{costs.markup == null ? <span className="font-normal text-muted">{c.notSet}</span> : `PKR + ${costs.markup}%`}</b>
-        </span>
-        <span className="min-w-0 flex-1 basis-60 text-xs text-muted">{c.note}</span>
-        <button type="button" className="min-h-9 text-sm font-semibold text-accent underline underline-offset-2" onClick={() => setEditing(true)}>
+      <div className="flex items-start gap-4 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
+        {/* Values and the note wrap on the left; Edit always stays top right. */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1.5 pt-2">
+          <span>
+            <span className="text-muted">{c.perHour}</span> <b className="tabular-nums">{show(costs.perHour)}</b>
+          </span>
+          <span>
+            <span className="text-muted">{c.usdRate}</span> <b className="tabular-nums">{show(costs.usdRate)}</b>
+          </span>
+          <span>
+            <span className="text-muted">{c.markup}</span>{" "}
+            <b className="tabular-nums">{costs.markup == null ? <span className="font-normal text-muted">{c.notSet}</span> : `PKR + ${costs.markup}%`}</b>
+          </span>
+          <span className="min-w-0 flex-1 basis-60 text-xs text-muted">{c.note}</span>
+        </div>
+        <button type="button" className="min-h-9 flex-none text-sm font-semibold text-accent underline underline-offset-2" onClick={() => setEditing(true)}>
           {c.edit}
         </button>
       </div>

@@ -99,7 +99,7 @@ export function ServicePanel({
         <input
           inputMode="decimal"
           autoComplete="off"
-          className={`field w-full !bg-card tabular-nums ${cur === "pkr" ? "!pl-9" : "pl-7"}`}
+          className="field w-full !bg-card !pl-9 tabular-nums"
           value={form[cur][field]}
           aria-invalid={invalid}
           onChange={(e) => {
