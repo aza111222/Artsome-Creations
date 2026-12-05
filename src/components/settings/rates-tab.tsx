@@ -22,12 +22,15 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
   const view = useDeferredValue(cur);
   // Each switch of the list spins the prices in, row after row. `roll` is the switch number (0 = no spin running).
   const [seen, setSeen] = useState(view);
+  // roll: which switch this is (only ever grows, so each switch counts its own landings); spin: a count is running.
   const [roll, setRoll] = useState(0);
+  const [spin, setSpin] = useState(false);
   // "Fill USD" switches the list itself and runs its own count, so that switch does not spin.
   const [quiet, setQuiet] = useState(false);
   if (seen !== view) {
     setSeen(view);
-    setRoll(reduced() || quiet ? 0 : (n) => n + 1);
+    setRoll((n) => n + 1);
+    setSpin(!reduced() && !quiet);
     if (quiet) setQuiet(false);
   }
   const { t } = useLanguage();
@@ -111,7 +114,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
       setQuiet(true);
       setCur("USD");
     }
-    setRoll(0);
+    setSpin(false);
     setChecked(new Set(rows.map((row) => row.key)));
     rolling.current?.kill();
     rolling.current = rollNumbers(from, to, (values) =>
@@ -125,7 +128,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
 
   function edit(key: string, field: Field, value: string) {
     rolling.current?.kill();
-    setRoll(0);
+    setSpin(false);
     setDrafts((all) => ({ ...all, [view]: { ...all[view], [key]: { ...all[view][key], [field]: value } } }));
     setMessage(null);
   }
@@ -152,29 +155,36 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
     setSaving(false);
   }
 
+  // The counts end at different times; the overlay goes only when every price has landed.
+  // Counted per field (a field can report twice in dev), so the overlay never leaves early.
+  const list = useRef<HTMLUListElement>(null);
+  const landing = useRef({ id: 0, done: new Set<string>() });
+  function landed(id: number, field: string) {
+    if (landing.current.id !== id) landing.current = { id, done: new Set() };
+    landing.current.done.add(field);
+    if (landing.current.done.size >= rows.length * 2) setSpin(false);
+  }
+
   function input(row: RateRow, field: Field, label: string, invalid: boolean) {
     const id = `${view}-${row.key}-${field}`;
     const other: Currency = view === "PKR" ? "USD" : "PKR";
-    const index = rows.findIndex((r) => r.key === row.key);
-    const last = index === rows.length - 1 && field === "min";
-    const spinning = roll > 0;
+    const spinning = spin;
     return (
       <label htmlFor={id} className="flex flex-col gap-1">
         <span className="text-sm text-muted md:sr-only">{label}</span>
         <span className="relative">
-          {spinning ? null : (
-            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{view === "PKR" ? "Rs" : "$"}</span>
-          )}
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">{view === "PKR" ? "Rs" : "$"}</span>
           {spinning ? (
-            // Unit and number roll together, so a row waiting its turn still reads "$ 12", never "Rs 12".
-            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex translate-y-px items-center text-base">
+            // Only the number counts; the Rs / $ sign just switches.
+            <span aria-hidden className={`pointer-events-none absolute inset-y-0 flex translate-y-px items-center text-base ${view === "PKR" ? "left-[37px]" : "left-[29px]"}`}>
               <SlotText
                 key={roll}
-                prefix={{ from: other === "PKR" ? "Rs" : "$", to: view === "PKR" ? "Rs" : "$", fromPad: other === "PKR" ? 25 : 17, toPad: view === "PKR" ? 25 : 17 }}
                 from={drafts[other][row.key][field]}
                 to={drafts[view][row.key][field]}
-                delay={index * 0.07 + (field === "min" ? 0.035 : 0)}
-                onDone={last ? () => setRoll(0) : undefined}
+                delay={field === "min" ? 0.02 : 0}
+                wave={0.45}
+                waveFrom={() => list.current?.getBoundingClientRect().top ?? 0}
+                onDone={() => landed(roll, id)}
               />
             </span>
           ) : null}
@@ -187,7 +197,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
             onChange={(event) => edit(row.key, field, event.target.value)}
-            onFocus={() => setRoll(0)}
+            onFocus={() => setSpin(false)}
             onBlur={() => setChecked((all) => new Set(all).add(row.key))}
           />
         </span>
@@ -249,7 +259,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
           <span>{r.package}</span>
           <span />
         </div>
-        <ul>
+        <ul ref={list}>
           {rows.map((row) => {
             const draft = drafts[view][row.key];
             const problem = checked.has(row.key) ? checkDraft(draft, view) : null;

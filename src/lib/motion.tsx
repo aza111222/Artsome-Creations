@@ -307,88 +307,89 @@ export function Collapse({ show, children, className = "", gap = 0 }: { show: bo
 
 /* ---------- Slot roll: the whole number rolls like a counter, rows land one after another (a wave). ---------- */
 
-/** Every number on the way to `target` when it is written digit by digit: 945 -> 1..9, 91..94, 941..945. */
-function buildUp(target: string): string[] {
-  const out: string[] = [];
-  for (let i = 0; i < target.length; i++) {
-    const head = target.slice(0, i);
-    const last = Number(target[i]);
-    for (let dgt = i === 0 ? 1 : 0; dgt <= last; dgt++) {
-      // Inside a number the digit starts at 1, unless the target digit is 0 itself.
-      if (i > 0 && dgt === 0 && last !== 0) continue;
-      out.push(head + dgt);
-    }
-  }
-  return out;
-}
-
-/** Steps from a smaller number to a bigger one: those on the way to `big` that come after `small`. */
-function climb(small: string, big: string): string[] {
-  return buildUp(big).filter((x) => x.length > small.length || Number(x) > Number(small));
-}
-
 /**
- * The texts shown while rolling from `from` to `to`, both ends included.
- * Up: $4 -> 5 .. 9 -> 91 .. 94 -> 941 .. 945. Down is the same path backwards: 1500 -> 150 -> 15 -> 14 -> 13 -> 12.
+ * The numbers shown while rolling from `from` to `to`, both ends included.
+ * One digit at a time, left to right: each digit counts straight to its target, then the next one starts.
+ * 5 -> 27: 5, 4, 3, 2, 21, 22 ... 27.   4 -> 945: 4, 5 ... 9, 91 ... 94, 941 ... 945.   1500 -> 12: 1500, 14, 13, 12.
  */
 export function rollCells(from: string, to: string): string[] {
   const whole = (x: string) => /^\d+$/.test(x);
   if (!whole(from) || !whole(to) || from === to) return [from, to];
-  if (Number(to) > Number(from)) return [from, ...climb(from, to).filter((x) => x !== to), to];
-  return [from, ...climb(to, from).filter((x) => x !== from).reverse(), to];
+  const out = [from];
+  const push = (x: string) => {
+    if (x !== out[out.length - 1]) out.push(x);
+  };
+  for (let i = 0; i < to.length; i++) {
+    const head = to.slice(0, i);
+    const target = Number(to[i]);
+    // Keep counting from the old digit while the digits before it already match; otherwise a new digit starts at 1.
+    const carry = i === 0 || (i < from.length && from.slice(0, i) === head);
+    let digit = carry ? Number(from[i]) : target === 0 ? 0 : 1;
+    // A carried digit is already on screen; a new digit appears at its start value.
+    if (!carry) push(head + digit);
+    while (digit !== target) {
+      digit += digit < target ? 1 : -1;
+      push(head + digit);
+    }
+  }
+  push(to);
+  return out;
 }
 
 /**
- * The whole value rolls as one piece from `from` to `to` (up when it grows, down when it shrinks).
- * `delay` is when this one starts, so a list can roll top to bottom like a wave.
+ * Counts from `from` to `to` in steps (see rollCells): each step slides in, from below when the number grows,
+ * from above when it shrinks. Starts after `delay` seconds; the whole count takes at most ~0.6 s.
  */
 export function SlotText({
   from,
   to,
   delay = 0,
+  wave = 0,
+  waveFrom,
   onDone,
   className = "",
-  prefix,
 }: {
   from: string;
   to: string;
   delay?: number;
+  /**
+   * Seconds the wave takes from the top of the screen to the bottom. The start depends on where this sits on
+   * screen, so 5 or 50 rows take the same time; off screen it just switches, no count.
+   */
+  wave?: number;
+  /** Screen y where the wave begins (e.g. the top of the list); defaults to the top of the screen. */
+  waveFrom?: () => number;
   onDone?: () => void;
   className?: string;
-  /** A unit shown before the number (Rs / $), with the room it takes; the old one stays until this row rolls. */
-  prefix?: { from: string; to: string; fromPad: number; toPad: number };
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const up = !(Number(to) < Number(from));
-  const cells = rollCells(from, to);
-  const ordered = up ? cells : [...cells].reverse();
   useGSAP(
     () => {
-      const strip = ref.current?.querySelector<HTMLElement>("[data-strip]");
-      if (!strip || reduced()) return void onDone?.();
-      const end = (-100 * (ordered.length - 1)) / ordered.length;
-      // Longer counts take a little longer, so each step can still be seen.
-      const duration = Math.min(0.9, 0.3 + 0.02 * ordered.length);
-      gsap.fromTo(strip, { yPercent: up ? 0 : end }, { yPercent: up ? end : 0, duration, delay, ease: "power2.out", onComplete: onDone });
+      const el = ref.current;
+      if (!el) return;
+      const cells = rollCells(from, to);
+      const box = el.getBoundingClientRect();
+      const onScreen = box.bottom > 0 && box.top < window.innerHeight;
+      if (reduced() || cells.length < 2 || !onScreen) {
+        el.textContent = to;
+        return void onDone?.();
+      }
+      const step = Math.min(0.07, 0.6 / (cells.length - 1));
+      const origin = Math.max(0, Math.min(window.innerHeight - 1, waveFrom?.() ?? 0));
+      const start = delay + wave * Math.min(1, Math.max(0, (box.top - origin) / (window.innerHeight - origin)));
+      const tl = gsap.timeline({ delay: start, onComplete: onDone });
+      cells.slice(1).forEach((text, k) => {
+        const grows = Number(text) >= Number(cells[k]);
+        tl.call(() => void (el.textContent = text), undefined, k * step);
+        tl.fromTo(el, { yPercent: grows ? 60 : -60, opacity: 0.4 }, { yPercent: 0, opacity: 1, duration: step, ease: "power2.out", immediateRender: false }, k * step);
+      });
     },
     { scope: ref },
   );
   return (
-    <span ref={ref} aria-hidden className={`inline-block h-[1.25em] overflow-hidden leading-[1.25em] tabular-nums ${className}`}>
-      <span data-strip className="flex flex-col">
-        {ordered.map((c, k) => {
-          const old = c === from && k === (up ? 0 : ordered.length - 1);
-          return (
-            <span key={k} className="flex h-[1.25em] whitespace-pre">
-              {prefix ? (
-                <span className="relative -top-px text-muted" style={{ width: old ? prefix.fromPad : prefix.toPad }}>
-                  {old ? prefix.from : prefix.to}
-                </span>
-              ) : null}
-              {c}
-            </span>
-          );
-        })}
+    <span aria-hidden className={`inline-block overflow-hidden align-bottom leading-[1.25em] tabular-nums ${className}`}>
+      <span ref={ref} className="inline-block whitespace-pre">
+        {from}
       </span>
     </span>
   );
