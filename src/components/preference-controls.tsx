@@ -37,7 +37,7 @@ function swapIcons(button: HTMLButtonElement, wasDark: boolean) {
 
 let switching = false;
 
-/** New theme spreads from the button to the far corner as a soft-edged wave (where the browser can do it). */
+/** The page cross-fades to the new theme (where the browser can do it); the icon swap runs inside it. */
 function flipTheme(button: HTMLButtonElement) {
   if (switching) return;
   const wasDark = getComputedStyle(button.querySelector(".logo-dark") ?? button).display !== "none";
@@ -47,35 +47,19 @@ function flipTheme(button: HTMLButtonElement) {
     if (!reduced()) swapIcons(button, wasDark);
     return;
   }
-  const box = button.getBoundingClientRect();
-  const x = box.left + box.width / 2;
-  const y = box.top + box.height / 2;
-  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 160;
   const root = document.documentElement;
-  root.style.setProperty("--wave-x", `${x}px`);
-  root.style.setProperty("--wave-y", `${y}px`);
   root.classList.add("theme-wave");
   switching = true;
   const change = doc.startViewTransition(() => {
     applyTheme();
     swapIcons(button, wasDark);
   });
-  change.ready
-    .then(() => {
-      root.animate({ "--wave": ["0px", `${far}px`] } as unknown as Keyframe[], {
-        duration: 650,
-        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-        fill: "forwards",
-        pseudoElement: "::view-transition-new(root)",
-      });
-    })
-    .catch(() => {});
-  change.finished.finally(() => {
-    switching = false;
-    root.classList.remove("theme-wave");
-    root.style.removeProperty("--wave-x");
-    root.style.removeProperty("--wave-y");
-  });
+  change.finished
+    .catch(() => {})
+    .finally(() => {
+      switching = false;
+      root.classList.remove("theme-wave");
+    });
 }
 
 export function PreferenceControls() {
