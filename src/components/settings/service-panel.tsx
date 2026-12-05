@@ -1,5 +1,6 @@
 "use client";
 
+import { closeDialog, onDialogCancel, shake, SlideGroup } from "@/lib/motion";
 import { Plus, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
@@ -71,7 +72,11 @@ export function ServicePanel({
     setTried(true);
     if (Object.keys(errors).length > 0) {
       // Show the first problem: it may be far up the panel.
-      requestAnimationFrame(() => ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      requestAnimationFrame(() => {
+        const first = ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        shake(first ?? null);
+        first?.focus({ preventScroll: true });
+      });
       return;
     }
     if (busy) return;
@@ -119,8 +124,9 @@ export function ServicePanel({
       ref={ref}
       className="sheet"
       aria-labelledby="service-panel-title"
+      onCancel={onDialogCancel}
       onClose={onClose}
-      onClick={(event) => event.target === ref.current && ref.current?.close()}
+      onClick={(event) => event.target === ref.current && closeDialog(ref.current)}
     >
       <form
         className="flex min-h-full flex-col gap-5 p-5"
@@ -131,7 +137,7 @@ export function ServicePanel({
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="service-panel-title" className="text-xl">{form.key ? p.editTitle : p.addTitle}</h2>
-          <button type="button" className="btn-icon min-h-11 text-muted" aria-label={p.close} onClick={() => ref.current?.close()}>
+          <button type="button" className="btn-icon min-h-11 text-muted" aria-label={p.close} onClick={() => closeDialog(ref.current)}>
             <X aria-hidden className="size-5" />
           </button>
         </div>
@@ -153,7 +159,7 @@ export function ServicePanel({
 
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 text-sm font-semibold">{p.sold}</legend>
-          <div className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
+          <SlideGroup kind="pill" active={form.unit} className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
             {(["second", "each", "minute"] as Unit[]).map((u) => (
               <button
                 key={u}
@@ -165,7 +171,7 @@ export function ServicePanel({
                 {p.units[u]}
               </button>
             ))}
-          </div>
+          </SlideGroup>
         </fieldset>
 
         <label className="flex flex-col gap-1.5">
@@ -381,7 +387,7 @@ export function ServicePanel({
           ) : (
             <span className="mr-auto" />
           )}
-          <button type="button" className="btn-ghost btn-compact" onClick={() => ref.current?.close()}>{p.cancel}</button>
+          <button type="button" className="btn-ghost btn-compact" onClick={() => closeDialog(ref.current)}>{p.cancel}</button>
           <button type="submit" className="btn btn-compact" disabled={busy} aria-busy={busy}>{p.save}</button>
         </div>
       </form>

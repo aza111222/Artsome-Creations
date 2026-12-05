@@ -1,0 +1,164 @@
+"use client";
+
+/**
+ * One motion system for the whole app (GSAP). Small hover/press effects stay in CSS.
+ * Every helper respects "reduce motion": durations become 0.
+ */
+import { useRef, type RefObject } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+
+gsap.registerPlugin(useGSAP);
+
+export { gsap, useGSAP };
+
+/** Strong ease-out for UI: fast start, soft landing. */
+export const EASE = "power3.out";
+/** Seconds: quick (toggles, tabs), base (panels), slow (number rolls). */
+export const DUR = { quick: 0.24, base: 0.3, slow: 0.7 } as const;
+
+export function reduced(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Duration, or 0 when the person asked for less motion. */
+export const d = (seconds: number) => (reduced() ? 0 : seconds);
+
+/**
+ * Sliding marker for a toggle pill or a line of tabs.
+ * Markup: the group has data-slide="pill" | "line" and a first child <span className="slide-mark" aria-hidden />;
+ * the chosen button has aria-pressed="true".
+ */
+export function useSlide(ref: RefObject<HTMLElement | null>, active: unknown) {
+  const first = useRef(true);
+  useGSAP(
+    () => {
+      const box = ref.current;
+      const mark = box?.querySelector<HTMLElement>(":scope > .slide-mark");
+      if (!box || !mark) return;
+      const line = box.dataset.slide === "line";
+      const place = (animate: boolean) => {
+        const on = box.querySelector<HTMLElement>(':scope > [aria-pressed="true"], :scope > [aria-selected="true"]');
+        if (!on) return void gsap.set(mark, { opacity: 0 });
+        const to = line
+          ? { x: on.offsetLeft, width: on.offsetWidth, opacity: 1 }
+          : { x: on.offsetLeft, y: on.offsetTop, width: on.offsetWidth, height: on.offsetHeight, opacity: 1 };
+        if (animate) gsap.to(mark, { ...to, duration: d(DUR.quick), ease: EASE, overwrite: true });
+        else gsap.set(mark, to);
+        box.dataset.slideReady = "";
+      };
+      place(!first.current);
+      first.current = false;
+      const watch = new ResizeObserver(() => place(false));
+      watch.observe(box);
+      return () => watch.disconnect();
+    },
+    { dependencies: [active], scope: ref },
+  );
+}
+
+/** Text that rolls in when it changes: up for a bigger number, down for a smaller one. */
+export function Roll({ value, className = "" }: { value: string | number; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const prev = useRef(value);
+  useGSAP(
+    () => {
+      if (prev.current === value) return;
+      const up = typeof value === "number" && typeof prev.current === "number" ? value > prev.current : true;
+      prev.current = value;
+      gsap.fromTo(ref.current, { yPercent: up ? 70 : -70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: d(DUR.quick), ease: EASE });
+    },
+    { dependencies: [value] },
+  );
+  return (
+    <span className="inline-flex overflow-hidden align-bottom">
+      <span ref={ref} className={`inline-block ${className}`}>
+        {value}
+      </span>
+    </span>
+  );
+}
+
+/** Close a native dialog with motion: a side sheet slides out, a small box shrinks and fades. */
+export function closeDialog(dialog: HTMLDialogElement | null) {
+  if (!dialog?.open || dialog.dataset.closing !== undefined) return;
+  if (reduced()) return dialog.close();
+  dialog.dataset.closing = "";
+  const sheet = dialog.classList.contains("sheet");
+  gsap.to(dialog, {
+    ...(sheet ? { xPercent: 100 } : { scale: 0.96, opacity: 0 }),
+    duration: sheet ? 0.22 : 0.15,
+    ease: "power2.in",
+    onComplete: () => {
+      dialog.close();
+      gsap.set(dialog, { clearProps: "transform,opacity" });
+      delete dialog.dataset.closing;
+    },
+  });
+}
+
+/** Escape key on a dialog: close it with motion instead of at once. */
+export function onDialogCancel(event: React.SyntheticEvent<HTMLDialogElement>) {
+  event.preventDefault();
+  closeDialog(event.currentTarget);
+}
+
+/** Small side-to-side shake for a field or box that has a problem; scrolls it into view first. */
+export function shake(el: Element | null) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "center" });
+  if (reduced()) return;
+  gsap.fromTo(el, { x: 0 }, { keyframes: { x: [-6, 6, -4, 4, -2, 0] }, duration: 0.4, ease: "none", clearProps: "x" });
+}
+
+/**
+ * Count numbers from their old value to the new one, one row after another.
+ * set(i, value) is called on every frame; the last call gives the exact target.
+ */
+export function rollNumbers(from: number[], to: number[], set: (values: number[]) => void, onDone?: () => void) {
+  if (reduced() || from.length === 0) {
+    set(to);
+    onDone?.();
+    return;
+  }
+  const state = { t: 0 };
+  const stagger = 0.06;
+  const each = DUR.slow;
+  const total = each + stagger * (from.length - 1);
+  return gsap.to(state, {
+    t: total,
+    duration: total,
+    ease: "none",
+    onUpdate: () => {
+      set(
+        from.map((a, i) => {
+          const p = Math.min(1, Math.max(0, (state.t - i * stagger) / each));
+          const eased = 1 - Math.pow(1 - p, 3);
+          return Math.round(a + (to[i] - a) * eased);
+        }),
+      );
+    },
+    onComplete: () => {
+      set(to);
+      onDone?.();
+    },
+  });
+}
+
+/** A toggle pill ("pill") or a row of line tabs ("line") whose marker slides to the chosen button. */
+export function SlideGroup({
+  kind,
+  active,
+  className,
+  children,
+  ...rest
+}: { kind: "pill" | "line"; active: unknown; className?: string; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  const ref = useRef<HTMLDivElement>(null);
+  useSlide(ref, active);
+  return (
+    <div ref={ref} data-slide={kind} className={className} {...rest}>
+      <span className="slide-mark" aria-hidden />
+      {children}
+    </div>
+  );
+}
