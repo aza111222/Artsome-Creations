@@ -29,6 +29,8 @@
   --side-muted: #6b6560;
   --side-soft: #f0e9e2;
   --side-accent: #b23b0a;
+  /* Phone menu sheet: same as the menu in light; a step lighter than the page in dark, so it lifts off it. */
+  --side-raised: #faf8f6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -55,6 +57,7 @@
     --side-muted: #aba5a0;
     --side-soft: #33231c;
     --side-accent: #ff7a4d;
+    --side-raised: #232323;
   }
   :root:not([data-theme="light"]) .logo-light { display: none; }
   :root:not([data-theme="light"]) .logo-dark { display: block; }
@@ -83,6 +86,7 @@
   --side-muted: #aba5a0;
   --side-soft: #33231c;
   --side-accent: #ff7a4d;
+  --side-raised: #232323;
 }
 
 .logo-dark { display: none; }
@@ -187,38 +191,28 @@
   :is(a, button).nav-item:hover { background: var(--soft); color: var(--text); }
   .nav-item[aria-current="page"] { background: var(--soft); color: var(--accent); }
 
-  /* Icon rail tooltip: visible on hover and keyboard focus. */
-  .tip {
-    pointer-events: none;
-    position: absolute;
-    left: calc(100% + 10px);
-    z-index: 20;
-    white-space: nowrap;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    padding: 4px 10px;
-    color: var(--text);
-    font-size: 13px;
-    opacity: 0;
-    visibility: hidden;
-  }
-  .nav-item:hover .tip, .nav-item:focus-visible .tip { opacity: 1; visibility: visible; }
 
-  .drawer {
-    margin: 0;
-    height: 100dvh;
+  /* Phone menu: sheet from the bottom (owner's Version 2). Each level scrolls inside its own limit. */
+  .menu-sheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
     max-height: none;
-    width: min(280px, 85vw);
     border: 0;
-    border-right: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--text);
-    padding: 16px 12px;
+    border-radius: 18px 18px 0 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.14);
     overscroll-behavior: contain;
   }
-  .drawer[open] { display: flex; flex-direction: column; animation: drawer-in 220ms ease-out; }
-  .drawer::backdrop { background: rgb(0 0 0 / 0.55); }
+  .menu-sheet.sidebar { background: var(--side-raised); }
+  /* Dim area fades in with a panel and fades out while it slides away (closeDialog sets data-closing). */
+  /* Dim area fades in with a panel (the fade out is at the end of this file, with the motion helpers). */
+  :is(.sheet, .menu-sheet, .confirm)::backdrop { animation: backdrop-in 220ms ease-out; }
+  .menu-sheet[open] { display: block; animation: sheet-up 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .menu-sheet::backdrop { background: rgb(0 0 0 / 0.4); }
+  .menu-panel { max-height: calc(64dvh - 24px); overscroll-behavior: contain; }
+  /* Soft fade over the half-visible last row: "there is more, scroll". */
+  .menu-fade { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--side-raised) 90%, transparent)); }
 
   /* Navigation surfaces re-map the theme tokens, so everything inside follows. */
   .sidebar {
@@ -273,7 +267,8 @@
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
-@keyframes drawer-in { from { transform: translateX(-100%); } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes sheet-in { from { transform: translateX(100%); } }
 
 /* Theme switch: a smooth cross-fade of the whole page (View Transitions). */
@@ -313,8 +308,12 @@
 /* Toggle pills keep one width whether chosen or not, so nothing shifts when they switch. */
 [data-slide="pill"] > button { font-weight: 600; transition: color 200ms ease; }
 
+/* A page change swaps the menu and second sidebar at once (see app-shell). */
+[data-instant] :is(.shell-list, .shell-list *) { transition: none !important; }
+
 /* Motion (GSAP) helpers. Kept outside layers so they win over utility classes. */
-dialog::backdrop { transition: opacity 200ms; }
+/* Fades with the same slow start as the panel sliding away (power2.in), so the dim never vanishes first. */
+dialog::backdrop { transition: opacity 220ms cubic-bezier(0.55, 0, 1, 0.45); }
 dialog[data-closing]::backdrop { opacity: 0; }
 [data-slide] { position: relative; }
 [data-slide] > button { position: relative; z-index: 1; }

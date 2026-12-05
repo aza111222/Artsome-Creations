@@ -8,6 +8,7 @@ const urLatn: Dictionary = {
     skipToContent: "Seedha content par jayein",
     openMenu: "Menu kholein",
     closeMenu: "Menu band karein",
+    backToMenu: "Menu par wapas",
     collapseSidebar: "Sidebar chhoti karein",
     expandSidebar: "Sidebar bari karein",
     comingLater: "Baad mein aayega",
