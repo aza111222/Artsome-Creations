@@ -100,7 +100,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
             }${!list || listHidden ? "md:invisible md:w-0" : "md:w-[300px] md:border-r"}`}
           >
             {/* Fixed width inside, so the rows do not squeeze while the bar opens or closes. */}
-            <div className="h-full w-full md:w-[300px]">
+            <div className={`h-full w-full transition-transform duration-[220ms] ease-out md:w-[300px] ${!list || listHidden ? "md:-translate-x-full" : ""}`}>
               {shownList ? <ListPane key={shownList} kind={shownList} /> : null}
             </div>
           </div>
