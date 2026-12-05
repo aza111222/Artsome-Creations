@@ -73,84 +73,182 @@ function LineTabs({ widths }: { widths: string[] }) {
 const RATE_GRID =
   "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center";
 
-export function SettingsSkeleton() {
+/** Studio settings: section heading, then the section's own boxes. */
+export function SettingsSkeleton({ section }: { section: "services" | "studio" | "payments" | "access" }) {
   return (
     <Busy className="mx-auto flex max-w-4xl flex-col gap-4">
-      <LineTabs widths={["w-11", "w-16", "w-14"]} />
+      <Line w="w-32" size="xl" />
+      {section === "services" ? <ServicesBones /> : section === "studio" ? <StudioBones /> : section === "payments" ? <PaymentBones /> : <AccessBones />}
+    </Busy>
+  );
+}
+
+function ServicesBones() {
+  return (
       <div className="flex flex-col gap-4 pb-24">
-        <div className="flex flex-wrap items-center gap-3">
-          <Bone className="h-[42px] w-[232px] rounded-[10px]" />
-          <span className="min-w-0 flex-1 basis-56">
-            <Line w="w-72 max-w-full" size="sm" />
-          </span>
-          <Bone className="h-11 w-[132px] rounded-[10px]" />
-          <Bone className="h-11 w-[126px] rounded-[10px]" />
-        </div>
-        <div className="flex max-w-prose flex-col">
-          {/* Body text line height (15px x 1.45). */}
-          <Line w="w-full" className="!h-[21.75px]" />
-          <Line w="w-[92%]" className="!h-[21.75px]" />
-          <Line w="w-[95%] md:w-[55%]" className="!h-[21.75px]" />
-          <Line w="w-[45%]" className="!h-[21.75px] md:hidden" />
-        </div>
-        <div className="flex items-start gap-4 rounded-[12px] border border-line bg-card px-4 py-3">
-          <div className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-1.5 pt-2">
-            <Line w="w-40" size="sm" />
-            <Line w="w-24" size="sm" />
-            <Line w="w-36" size="sm" />
-            <span className="flex min-w-0 flex-1 basis-60 flex-col">
-              <Line w="w-full" size="xs" />
-              <Line w="w-1/2" size="xs" />
-            </span>
-          </div>
-          <span className="flex min-h-9 items-center">
-            <Bone className="h-3.5 w-8" />
+      <div className="flex flex-wrap items-center gap-3">
+        <Bone className="h-[42px] w-[232px] rounded-[10px]" />
+        <span className="min-w-0 flex-1 basis-56">
+          <Line w="w-72 max-w-full" size="sm" />
+        </span>
+        <Bone className="h-11 w-[132px] rounded-[10px]" />
+        <Bone className="h-11 w-[126px] rounded-[10px]" />
+      </div>
+      <div className="flex max-w-prose flex-col">
+        {/* Body text line height (15px x 1.45). */}
+        <Line w="w-full" className="!h-[21.75px]" />
+        <Line w="w-[92%]" className="!h-[21.75px]" />
+        <Line w="w-[95%] md:w-[55%]" className="!h-[21.75px]" />
+        <Line w="w-[45%]" className="!h-[21.75px] md:hidden" />
+      </div>
+      <div className="flex items-start gap-4 rounded-[12px] border border-line bg-card px-4 py-3">
+        <div className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-1.5 pt-2">
+          <Line w="w-40" size="sm" />
+          <Line w="w-24" size="sm" />
+          <Line w="w-36" size="sm" />
+          <span className="flex min-w-0 flex-1 basis-60 flex-col">
+            <Line w="w-full" size="xs" />
+            <Line w="w-1/2" size="xs" />
           </span>
         </div>
-        <div className="rounded-[14px] border border-line bg-card">
-          <div
-            className={`hidden border-b border-line px-4 py-3 text-sm md:grid ${RATE_GRID.replace("grid ", "")}`}
-          >
-            <Line w="w-14" size="sm" />
-            <Line w="w-10" size="sm" />
-            <Line w="w-16" size="sm" />
-            <Line w="w-14" size="sm" />
-            <span />
-          </div>
-          <div>
-            {Array.from({ length: 7 }, (_, i) => (
-              // Same cells as a real rate row (rates-tab), so every box lands where the real one will.
-              <div
-                key={i}
-                className={`${RATE_GRID} border-t border-line px-4 py-3 first:border-t-0`}
-              >
-                <div className="col-span-2 flex min-w-0 flex-col md:col-span-1">
-                  <Line w={i % 2 ? "w-36" : "w-44"} />
-                  <Line w="w-16" size="sm" />
-                </div>
-                <div className="col-start-3 row-start-1 md:order-last md:col-start-auto md:row-start-auto">
-                  <span className="flex size-11 items-center justify-center">
-                    <Bone className="h-1.5 w-5" />
-                  </span>
-                </div>
-                {[false, true].map((wide) => (
-                  <div
-                    key={String(wide)}
-                    className={`flex flex-col gap-1 ${wide ? "col-span-2 md:col-span-1" : ""}`}
-                  >
-                    <Line w="w-14" size="sm" className="md:hidden" />
-                    <Bone className="h-11 rounded-[10px]" />
-                  </div>
-                ))}
-                <div className="col-span-3 flex items-center md:col-span-1">
-                  <Line w="w-24 md:w-10" size="sm" />
-                </div>
+        <span className="flex min-h-9 items-center">
+          <Bone className="h-3.5 w-8" />
+        </span>
+      </div>
+      <div className="rounded-[14px] border border-line bg-card">
+        <div
+          className={`hidden border-b border-line px-4 py-3 text-sm md:grid ${RATE_GRID.replace("grid ", "")}`}
+        >
+          <Line w="w-14" size="sm" />
+          <Line w="w-10" size="sm" />
+          <Line w="w-16" size="sm" />
+          <Line w="w-14" size="sm" />
+          <span />
+        </div>
+        <div>
+          {Array.from({ length: 7 }, (_, i) => (
+            // Same cells as a real rate row (rates-tab), so every box lands where the real one will.
+            <div
+              key={i}
+              className={`${RATE_GRID} border-t border-line px-4 py-3 first:border-t-0`}
+            >
+              <div className="col-span-2 flex min-w-0 flex-col md:col-span-1">
+                <Line w={i % 2 ? "w-36" : "w-44"} />
+                <Line w="w-16" size="sm" />
               </div>
-            ))}
-          </div>
+              <div className="col-start-3 row-start-1 md:order-last md:col-start-auto md:row-start-auto">
+                <span className="flex size-11 items-center justify-center">
+                  <Bone className="h-1.5 w-5" />
+                </span>
+              </div>
+              {[false, true].map((wide) => (
+                <div
+                  key={String(wide)}
+                  className={`flex flex-col gap-1 ${wide ? "col-span-2 md:col-span-1" : ""}`}
+                >
+                  <Line w="w-14" size="sm" className="md:hidden" />
+                  <Bone className="h-11 rounded-[10px]" />
+                </div>
+              ))}
+              <div className="col-span-3 flex items-center md:col-span-1">
+                <Line w="w-24 md:w-10" size="sm" />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
-    </Busy>
+    </div>
+  );
+}
+
+/** Office hours card (WorkHoursForm). Phone rows wrap, so they get extra lines. */
+function StudioBones() {
+  return (
+    <div className="max-w-2xl">
+      <div className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
+        <div className="flex flex-col">
+          <Line w="w-40" className="!h-[22px]" />
+          <Line w="w-full" size="sm" />
+          <Line w="w-1/2 max-md:w-full" size="sm" />
+          <Line w="w-full" size="sm" className="md:hidden" />
+          <Line w="w-1/2" size="sm" className="md:hidden" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 7 }, (_, i) => (
+            <Bone key={i} className="h-9 w-[52px] rounded-full" />
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Bone className="h-10 w-40 rounded-[10px]" />
+          <Bone className="h-[42px] w-44 rounded-[10px]" />
+          <Line w="w-36" size="sm" />
+        </div>
+        <Bone className="h-11 w-28 rounded-[10px]" />
+      </div>
+    </div>
+  );
+}
+
+/** A switch's track inside its 44px tap box. */
+function SwitchBone() {
+  return (
+    <span className="flex size-11 flex-none items-center justify-center">
+      <Bone className="h-5 w-9 rounded-full" />
+    </span>
+  );
+}
+
+/** Payment methods list (PaymentsTab). */
+function PaymentBones() {
+  return (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <div className="flex flex-col">
+        <Line w="w-full" />
+        <Line w="w-1/2 max-md:w-full" />
+      </div>
+      <div className="flex flex-col gap-2.5">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3">
+            <Bone className="size-9 flex-none rounded-lg" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <Line w="w-32" className="!h-[22px]" />
+              <Line w="w-52 max-w-full" size="sm" />
+            </span>
+            <span className="flex size-11 flex-none items-center justify-center">
+              <Bone className="size-4" />
+            </span>
+            <SwitchBone />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Role access switches (AccessTab): two settings today. */
+function AccessBones() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col">
+        <Line w="w-full max-w-[546px]" className="!h-[22px]" />
+        <Line w="w-1/2 md:w-60" className="!h-[22px]" />
+        <Line w="w-1/3" className="!h-[22px] md:hidden" />
+      </div>
+      <div className="rounded-[14px] border border-line bg-card">
+        {[0, 1].map((i) => (
+          <div key={i} className="flex items-center gap-4 border-t border-line px-4 py-3.5 first:border-t-0">
+            <span className="mr-auto flex min-w-0 flex-col">
+              <Line w="w-48" />
+              <Line w="w-60 max-w-full" size="sm" />
+              {/* The second hint wraps on a phone. */}
+              {i === 1 ? <Line w="w-24" size="sm" className="md:hidden" /> : null}
+            </span>
+            <Line w="w-6" size="sm" />
+            <SwitchBone />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

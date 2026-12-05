@@ -113,9 +113,10 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
             </div>
           ) : null}
           <main id="content" tabIndex={-1} className={`min-w-0 flex-1 overflow-y-auto p-4 md:p-8 ${list && !detail ? "hidden md:block" : ""}`}>
-            {/* A new key per page replays the short fade, so page changes do not snap. */}
+            {/* A new key per page replays the short fade, so page changes do not snap.
+                Settings sections share one key: unsaved rates must survive a look at another section. */}
             <ShellLayoutContext value={setPanelOpen}>
-              <div key={pathname} className="enter h-full">
+              <div key={pathname.startsWith("/settings/") ? "/settings" : pathname} className="enter h-full">
                 {children}
               </div>
             </ShellLayoutContext>

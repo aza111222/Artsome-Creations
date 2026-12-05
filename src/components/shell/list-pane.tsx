@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ConversationList } from "@/components/chat/conversation-list";
+import { SettingsNav } from "@/components/settings/settings-nav";
 import { useLanguage } from "@/lib/i18n";
 
 const FILTERS = {
@@ -10,7 +11,12 @@ const FILTERS = {
 } as const;
 
 /** Second sidebar: search and filters. Real rows arrive with the database. */
-export function ListPane({ kind }: { kind: keyof typeof FILTERS }) {
+export function ListPane({ kind }: { kind: keyof typeof FILTERS | "settings" }) {
+  if (kind === "settings") return <SettingsNav />;
+  return <SearchList kind={kind} />;
+}
+
+function SearchList({ kind }: { kind: keyof typeof FILTERS }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<string>("all");

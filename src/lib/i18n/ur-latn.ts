@@ -834,7 +834,7 @@ const urLatn: Dictionary = {
     lists: { PKR: "Pakistan · PKR", USD: "Bahar · USD" },
     listsIntro: "Pakistan ke clients PKR list dekhte hain, baqi sab USD.",
     missingPkr: "In ki PKR price abhi nahi: {list}. Jab tak na likhein, Pakistani clients ko ye nahi dikhengi.",
-    intro: "Price aam qeemat hai. Client ko ye shuru ki qeemat dikhti hai, aur quote isi se shuru hota hai. Minimum woh sab se kam price hai jo koi quote kar sakta hai. Client aur Salesperson ise kabhi nahi dekhte. Baqi: Access tab dekhein.",
+    intro: "Price aam qeemat hai. Client ko ye shuru ki qeemat dikhti hai, aur quote isi se shuru hota hai. Minimum woh sab se kam price hai jo koi quote kar sakta hai. Client aur Salesperson ise kabhi nahi dekhte. Baqi: Access dekhein.",
     service: "Service",
     from: "Price",
     min: "Minimum",
@@ -968,6 +968,12 @@ const urLatn: Dictionary = {
     },
   },
   settings: {
+    sections: {
+      services: { title: "Services", hint: "Rates, packages, kaam ke steps" },
+      studio: { title: "Studio", hint: "Dafter ke ghante aur din" },
+      payments: { title: "Payments", hint: "Advance lene ke tareeqe" },
+      access: { title: "Access", hint: "Kaun kya dekh sakta hai" },
+    },
     tabRates: "Rates",
     tabAccess: "Access",
     tabPayments: "Payments",
