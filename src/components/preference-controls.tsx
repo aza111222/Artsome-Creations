@@ -16,7 +16,7 @@ function applyTheme() {
   writePreference(PREFERENCE_KEYS.theme, stored);
 }
 
-/** Moon sets to the right, sun rises from the left (or the other way): both turn round a point under the button. */
+/** Old icon lifts up and fades; the new one rises from below and settles (small move, stays inside the top bar). */
 function swapIcons(button: HTMLButtonElement, wasDark: boolean) {
   const sun = button.querySelector<SVGElement>(".logo-dark");
   const moon = button.querySelector<SVGElement>(".logo-light");
@@ -24,20 +24,21 @@ function swapIcons(button: HTMLButtonElement, wasDark: boolean) {
   const leaving = wasDark ? sun : moon;
   const coming = wasDark ? moon : sun;
   gsap.killTweensOf([sun, moon]);
-  gsap.set(leaving, { display: "block", transformOrigin: "50% 260%" });
-  gsap.fromTo(leaving, { rotation: 0, opacity: 1 }, {
-    rotation: 75, opacity: 0, duration: 0.4, ease: "sine.in",
+  gsap.set(leaving, { display: "block" });
+  gsap.fromTo(leaving, { y: 0, opacity: 1 }, {
+    y: -14, opacity: 0, duration: 0.22, ease: "power2.in",
     onComplete: () => gsap.set(leaving, { clearProps: "all" }),
   });
-  gsap.fromTo(coming, { rotation: -75, opacity: 0, transformOrigin: "50% 260%" }, {
-    rotation: 0, opacity: 1, duration: 0.5, delay: 0.08, ease: "back.out(1.4)",
-    clearProps: "transform,opacity,transformOrigin",
+  // The sun straightens from a turn, the moon from a tilt.
+  gsap.fromTo(coming, { y: 14, opacity: 0, rotation: wasDark ? -25 : -45 }, {
+    y: 0, opacity: 1, rotation: 0, duration: 0.32, delay: 0.1, ease: "back.out(1.6)",
+    clearProps: "transform,opacity",
   });
 }
 
 let switching = false;
 
-/** New theme spreads from the button to the far corner as a soft-edged wave (where the browser can do it). */
+/** The page cross-fades to the new theme (where the browser can do it); the icon swap runs inside it. */
 function flipTheme(button: HTMLButtonElement) {
   if (switching) return;
   const wasDark = getComputedStyle(button.querySelector(".logo-dark") ?? button).display !== "none";
@@ -47,35 +48,19 @@ function flipTheme(button: HTMLButtonElement) {
     if (!reduced()) swapIcons(button, wasDark);
     return;
   }
-  const box = button.getBoundingClientRect();
-  const x = box.left + box.width / 2;
-  const y = box.top + box.height / 2;
-  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 160;
   const root = document.documentElement;
-  root.style.setProperty("--wave-x", `${x}px`);
-  root.style.setProperty("--wave-y", `${y}px`);
   root.classList.add("theme-wave");
   switching = true;
   const change = doc.startViewTransition(() => {
     applyTheme();
     swapIcons(button, wasDark);
   });
-  change.ready
-    .then(() => {
-      root.animate({ "--wave": ["0px", `${far}px`] } as unknown as Keyframe[], {
-        duration: 650,
-        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-        fill: "forwards",
-        pseudoElement: "::view-transition-new(root)",
-      });
-    })
-    .catch(() => {});
-  change.finished.finally(() => {
-    switching = false;
-    root.classList.remove("theme-wave");
-    root.style.removeProperty("--wave-x");
-    root.style.removeProperty("--wave-y");
-  });
+  change.finished
+    .catch(() => {})
+    .finally(() => {
+      switching = false;
+      root.classList.remove("theme-wave");
+    });
 }
 
 export function PreferenceControls() {
@@ -99,7 +84,7 @@ export function PreferenceControls() {
       >
         {short}
       </button>
-      <button type="button" className="theme-icon btn-icon relative overflow-hidden" onClick={(event) => flipTheme(event.currentTarget)} aria-label={t.common.switchTheme} title={t.common.switchTheme}>
+      <button type="button" className="theme-icon btn-icon relative" onClick={(event) => flipTheme(event.currentTarget)} aria-label={t.common.switchTheme} title={t.common.switchTheme}>
         {/* Both icons are rendered; CSS shows the one for the active theme. */}
         <span className="grid size-5 *:[grid-area:1/1]">
           <Sun aria-hidden className="logo-dark size-5" />

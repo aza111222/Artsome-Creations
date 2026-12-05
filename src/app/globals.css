@@ -274,12 +274,10 @@
 @keyframes drawer-in { from { transform: translateX(-100%); } }
 @keyframes sheet-in { from { transform: translateX(100%); } }
 
-/* Theme switch: the new theme spreads from the toggle as a soft-edged wave (View Transitions). */
-@property --wave { syntax: "<length>"; inherits: true; initial-value: 0px; }
-.theme-wave::view-transition-old(root), .theme-wave::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-.theme-wave::view-transition-new(root) {
-  -webkit-mask-image: radial-gradient(circle at var(--wave-x) var(--wave-y), #000 calc(var(--wave) - 140px), transparent var(--wave));
-  mask-image: radial-gradient(circle at var(--wave-x) var(--wave-y), #000 calc(var(--wave) - 140px), transparent var(--wave));
+/* Theme switch: a smooth cross-fade of the whole page (View Transitions). */
+.theme-wave::view-transition-old(root), .theme-wave::view-transition-new(root) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* The toggle icon is its own layer: only the live sun/moon motion shows, no ghost of the old icon. */
