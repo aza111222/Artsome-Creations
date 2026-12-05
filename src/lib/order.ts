@@ -71,6 +71,12 @@ export function shiftEnd(start: number, length: number): { end: number; nextDay:
   return raw <= 24 ? { end: raw, nextDay: false } : { end: raw - 24, nextDay: true };
 }
 
+/** 12-hour clock parts for an hour 0..24: 21 -> { hour: 9, half: "PM" }, 0 or 24 -> { hour: 12, half: "AM" }. */
+export function clock(h: number): { hour: number; half: "AM" | "PM" } {
+  const x = ((h % 24) + 24) % 24;
+  return { hour: x % 12 === 0 ? 12 : x % 12, half: x < 12 ? "AM" : "PM" };
+}
+
 /** Length in hours of a saved shift (start, end). */
 export const shiftLength = (start: number, end: number) => ((end - start + 24) % 24) || 24;
 

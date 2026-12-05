@@ -1,5 +1,6 @@
 "use client";
 
+import { Collapse, toast } from "@/lib/motion";
 import { useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { SETTING_KEYS, type SettingKey } from "@/lib/settings";
@@ -26,7 +27,7 @@ export function AccessTab({ settings }: { settings: Record<SettingKey, boolean> 
       if (error) {
         setValues((all) => ({ ...all, [key]: !next }));
         setMessage({ error: error.message?.includes("not_allowed") ? "not_allowed" : "unknown" });
-      } else setMessage({ ok: true });
+      } else toast(s.saved);
     } catch {
       setValues((all) => ({ ...all, [key]: !next }));
       setMessage({ error: "unknown" });
@@ -37,9 +38,9 @@ export function AccessTab({ settings }: { settings: Record<SettingKey, boolean> 
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-prose text-muted">{s.accessIntro}</p>
-      <div role="status" className="empty:hidden">
-        {message ? <p className="enter rounded-[10px] bg-soft p-3.5">{"ok" in message ? s.saved : s.errors[message.error]}</p> : null}
-      </div>
+      <Collapse show={message !== null && "error" in message}>
+        <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message && "error" in message ? s.errors[message.error] : null}</p>
+      </Collapse>
       <ul className="rounded-[14px] border border-line bg-card">
         {SETTING_KEYS.map((key) => (
           <li key={key} className="flex items-center gap-4 border-t border-line px-4 py-3.5 first:border-t-0">

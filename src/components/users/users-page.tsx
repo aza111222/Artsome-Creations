@@ -11,7 +11,7 @@ import { NO_DETAILS, type Details } from "@/lib/profile";
 import { filterUsers, userError, type UserFilter, type UserRow } from "@/lib/users";
 import { AccessTable } from "./access-table";
 import { UserPanel } from "./user-panel";
-import { closeDialog, onDialogCancel, SlideGroup } from "@/lib/motion";
+import { closeDialog, Collapse, onDialogCancel, SlideGroup, toast } from "@/lib/motion";
 
 type Message =
   | { ok: "saved" | "detailsSaved" | "resetSent" | "turnedOff" | "turnedOn" }
@@ -48,7 +48,8 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
     setMessage(null);
     try {
       const { error } = await request();
-      setMessage(error ? { error: userError(error) } : { ok });
+      if (error) setMessage({ error: userError(error) });
+      else toast(u[ok]);
       startRefresh(() => router.refresh());
     } catch {
       setMessage({ error: "unknown" });
@@ -93,11 +94,9 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
         ))}
       </SlideGroup>
 
-      <div role="status" className="empty:-mt-4">
-        {message ? (
-          <p className="enter rounded-[10px] bg-soft p-3.5">{"ok" in message ? u[message.ok] : u.errors[message.error]}</p>
-        ) : null}
-      </div>
+      <Collapse show={message !== null && "error" in message} className="-mt-4">
+        <p role="alert" className="mt-4 rounded-[10px] bg-soft p-3.5">{message && "error" in message ? u.errors[message.error] : null}</p>
+      </Collapse>
 
       {tab === "access" ? (
         <AccessTable />
@@ -204,7 +203,8 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
               onClose={() => setSelectedId(null)}
               onSave={(roles) => saveRoles(selected, roles)}
               onDetailsDone={(error) => {
-                setMessage(error ? { error: error === "unknown" ? "unknown" : "notAllowed" } : { ok: "detailsSaved" });
+                if (error) setMessage({ error: error === "unknown" ? "unknown" : "notAllowed" });
+                else toast(u.detailsSaved);
                 if (!error) startRefresh(() => router.refresh());
               }}
               onReset={() => change(() => createClient().auth.resetPasswordForEmail(selected.email), "resetSent")}

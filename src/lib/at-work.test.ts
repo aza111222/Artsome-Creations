@@ -38,3 +38,17 @@ describe("USD from PKR", () => {
   it("keeps an exact dollar", () => expect(toUsd(2300, { ...costs, usdRate: 276, markup: 20 })).toBe(10));
   it("is null when not set up", () => expect(toUsd(1500, { ...costs, markup: null })).toBeNull());
 });
+
+import { clock } from "./order";
+
+describe("12-hour clock", () => {
+  it("evening", () => expect(clock(21)).toEqual({ hour: 9, half: "PM" }));
+  it("midnight both ways", () => {
+    expect(clock(0)).toEqual({ hour: 12, half: "AM" });
+    expect(clock(24)).toEqual({ hour: 12, half: "AM" });
+  });
+  it("noon and morning", () => {
+    expect(clock(12)).toEqual({ hour: 12, half: "PM" });
+    expect(clock(6)).toEqual({ hour: 6, half: "AM" });
+  });
+});

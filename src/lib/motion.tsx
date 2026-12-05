@@ -4,7 +4,7 @@
  * One motion system for the whole app (GSAP). Small hover/press effects stay in CSS.
  * Every helper respects "reduce motion": durations become 0.
  */
-import { useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -57,16 +57,19 @@ export function useSlide(ref: RefObject<HTMLElement | null>, active: unknown) {
   );
 }
 
-/** Text that rolls in when it changes: up for a bigger number, down for a smaller one. */
-export function Roll({ value, className = "" }: { value: string | number; className?: string }) {
+/**
+ * Text that rolls in when it changes: up for a bigger number, down for a smaller one.
+ * dir forces the direction (e.g. a clock going 12 to 1 still moves forward).
+ */
+export function Roll({ value, className = "", dir }: { value: string | number; className?: string; dir?: "up" | "down" }) {
   const ref = useRef<HTMLSpanElement>(null);
   const prev = useRef(value);
   useGSAP(
     () => {
       if (prev.current === value) return;
-      const up = typeof value === "number" && typeof prev.current === "number" ? value > prev.current : true;
+      const up = dir ? dir === "up" : typeof value === "number" && typeof prev.current === "number" ? value > prev.current : true;
       prev.current = value;
-      gsap.fromTo(ref.current, { yPercent: up ? 70 : -70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: d(DUR.quick), ease: EASE });
+      gsap.fromTo(ref.current, { yPercent: up ? 70 : -70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: d(DUR.quick), ease: EASE, overwrite: true });
     },
     { dependencies: [value] },
   );
@@ -159,6 +162,89 @@ export function SlideGroup({
     <div ref={ref} data-slide={kind} className={className} {...rest}>
       <span className="slide-mark" aria-hidden />
       {children}
+    </div>
+  );
+}
+
+/* ---------- Toast: short "saved" notes that float above the page and never push content. ---------- */
+
+const TOAST_EVENT = "artsome:toast";
+
+/** Show a short success note at the top of the screen. */
+export function toast(text: string) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: text }));
+}
+
+/** One per page (root layout). Newest note replaces the old one. */
+export function Toaster() {
+  const [note, setNote] = useState<{ text: string; id: number } | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    const show = (event: Event) => setNote({ text: (event as CustomEvent<string>).detail, id: Date.now() });
+    window.addEventListener(TOAST_EVENT, show);
+    return () => window.removeEventListener(TOAST_EVENT, show);
+  }, []);
+
+  useGSAP(
+    () => {
+      if (!note || !box.current) return;
+      clearTimeout(timer.current);
+      gsap.fromTo(box.current, { y: -12, opacity: 0, scale: 0.98 }, { y: 0, opacity: 1, scale: 1, duration: d(0.28), ease: EASE, overwrite: true });
+      const el = box.current;
+      timer.current = setTimeout(() => {
+        gsap.to(el, { y: -8, opacity: 0, duration: d(0.2), ease: "power2.in", onComplete: () => setNote(null) });
+      }, 2600);
+    },
+    { dependencies: [note?.id] },
+  );
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return (
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[78px] z-[60] flex justify-center px-4">
+      {note ? (
+        <div ref={box} key={note.id} className="flex max-w-md items-center gap-2.5 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold shadow-lg">
+          <span aria-hidden className="grid size-5 flex-none place-items-center rounded-full bg-ok-soft text-ok">
+            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          </span>
+          {note.text}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* ---------- Collapse: content that opens and closes by height, so things below slide instead of jumping. ---------- */
+
+export function Collapse({ show, children, className = "" }: { show: boolean; children: React.ReactNode; className?: string }) {
+  const [mounted, setMounted] = useState(show);
+  const [kept, setKept] = useState<React.ReactNode>(children);
+  const ref = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  if (show && !mounted) setMounted(true);
+  if (show && kept !== children) setKept(children);
+
+  useGSAP(
+    () => {
+      const wasFirst = first.current;
+      first.current = false;
+      const el = ref.current;
+      // No motion on the first paint: only real changes animate.
+      if (!el || wasFirst) return;
+      if (show) {
+        gsap.fromTo(el, { height: 0, opacity: 0 }, { height: "auto", opacity: 1, duration: d(DUR.base), ease: EASE, overwrite: true, clearProps: "height,opacity" });
+      } else {
+        gsap.to(el, { height: 0, opacity: 0, duration: d(0.22), ease: "power2.inOut", overwrite: true, onComplete: () => setMounted(false) });
+      }
+    },
+    { dependencies: [show] },
+  );
+
+  if (!mounted) return null;
+  return (
+    <div ref={ref} className={`overflow-hidden ${className}`}>
+      {show ? children : kept}
     </div>
   );
 }

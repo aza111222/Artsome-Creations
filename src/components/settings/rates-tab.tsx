@@ -11,9 +11,9 @@ import { emptyForm, formFrom, toUsd, type Costs, type ServiceForm } from "@/lib/
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
-import { closeDialog, onDialogCancel, rollNumbers, shake, SlideGroup } from "@/lib/motion";
+import { closeDialog, Collapse, onDialogCancel, rollNumbers, shake, SlideGroup, toast } from "@/lib/motion";
 
-type Message = { ok: string } | { error: keyof Dictionary["rates"]["errors"] } | null;
+type Message = { error: keyof Dictionary["rates"]["errors"] } | null;
 type Deleting = { row: RateRow; state: "checking" | "free" | "blocked"; leads: number; projects: number };
 type Field = keyof RateDraft;
 
@@ -38,7 +38,8 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
 
   // Saved elsewhere (panel, hide, delete): reload the page data and every service list.
   function reloadAll(text: string) {
-    setMessage({ ok: text });
+    setMessage(null);
+    toast(text);
     refreshServices();
     startRefresh(() => router.refresh());
   }
@@ -91,7 +92,8 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
       from.push(parseMoney(drafts.USD[row.key].low) ?? 0, parseMoney(drafts.USD[row.key].min) ?? 0);
       to.push(price, min);
     }
-    setMessage({ ok: keys.length > 0 ? r.fill.done.replace("{n}", String(keys.length)) : r.fill.none });
+    setMessage(null);
+    toast(keys.length > 0 ? r.fill.done.replace("{n}", String(keys.length)) : r.fill.none);
     if (keys.length === 0) return;
     setChecked(new Set(rows.map((row) => row.key)));
     rolling.current?.kill();
@@ -123,7 +125,8 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
     setMessage(null);
     try {
       const { error } = await createClient().rpc("save_service_rates", { p_rates: send });
-      setMessage(error ? { error: rateError(error) } : { ok: r.saved });
+      if (error) setMessage({ error: rateError(error) });
+      else toast(r.saved);
       if (!error) startRefresh(() => router.refresh());
     } catch {
       setMessage({ error: "unknown" });
@@ -179,13 +182,13 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
       </div>
       <p className="max-w-prose text-muted">{r.intro}</p>
 
-      <div role="status" className="empty:hidden">
-        {message ? <p className="enter rounded-[10px] bg-soft p-3.5">{"ok" in message ? message.ok : r.errors[message.error]}</p> : null}
-      </div>
+      <Collapse show={message !== null}>
+        <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message ? r.errors[message.error] : null}</p>
+      </Collapse>
 
       <CostStrip costs={costs} onSaved={() => reloadAll(r.cost.saved)} />
 
-      {cur === "USD" ? (
+      <Collapse show={cur === "USD"}>
         <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
           <span className="min-w-0 flex-1 basis-60 text-muted">
             {canFill ? r.fill.rule.replace("{pct}", String(costs.markup)).replace("{rate}", String(costs.usdRate)) : r.fill.notSet}
@@ -196,7 +199,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
             </button>
           ) : null}
         </div>
-      ) : null}
+      </Collapse>
 
       <div className="rounded-[14px] border border-line bg-card">
         <div className="hidden grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid">
@@ -210,7 +213,7 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
           <span>{r.package}</span>
           <span />
         </div>
-        <ul>
+        <ul key={cur} className="list-swap">
           {rows.map((row) => {
             const draft = drafts[cur][row.key];
             const problem = checked.has(row.key) ? checkDraft(draft, cur) : null;
