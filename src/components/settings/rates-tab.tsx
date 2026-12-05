@@ -11,9 +11,9 @@ import { emptyForm, formFrom, toUsd, type Costs, type ServiceForm } from "@/lib/
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
-import { closeDialog, onDialogCancel, rollNumbers, shake, SlideGroup } from "@/lib/motion";
+import { closeDialog, Collapse, onDialogCancel, rollNumbers, shake, SlideGroup, toast } from "@/lib/motion";
 
-type Message = { ok: string } | { error: keyof Dictionary["rates"]["errors"] } | null;
+type Message = { error: keyof Dictionary["rates"]["errors"] } | null;
 type Deleting = { row: RateRow; state: "checking" | "free" | "blocked"; leads: number; projects: number };
 type Field = keyof RateDraft;
 
@@ -38,7 +38,8 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
 
   // Saved elsewhere (panel, hide, delete): reload the page data and every service list.
   function reloadAll(text: string) {
-    setMessage({ ok: text });
+    setMessage(null);
+    toast(text);
     refreshServices();
     startRefresh(() => router.refresh());
   }
@@ -91,8 +92,10 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
       from.push(parseMoney(drafts.USD[row.key].low) ?? 0, parseMoney(drafts.USD[row.key].min) ?? 0);
       to.push(price, min);
     }
-    setMessage({ ok: keys.length > 0 ? r.fill.done.replace("{n}", String(keys.length)) : r.fill.none });
+    setMessage(null);
+    toast(keys.length > 0 ? r.fill.done.replace("{n}", String(keys.length)) : r.fill.none);
     if (keys.length === 0) return;
+    setCur("USD");
     setChecked(new Set(rows.map((row) => row.key)));
     rolling.current?.kill();
     rolling.current = rollNumbers(from, to, (values) =>
@@ -123,7 +126,8 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
     setMessage(null);
     try {
       const { error } = await createClient().rpc("save_service_rates", { p_rates: send });
-      setMessage(error ? { error: rateError(error) } : { ok: r.saved });
+      if (error) setMessage({ error: rateError(error) });
+      else toast(r.saved);
       if (!error) startRefresh(() => router.refresh());
     } catch {
       setMessage({ error: "unknown" });
@@ -172,6 +176,16 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
           ))}
         </SlideGroup>
         <p className="min-w-0 flex-1 basis-56 text-sm text-muted">{r.listsIntro}</p>
+        {/* Same on both lists, so switching PKR/USD never moves anything. */}
+        <button
+          type="button"
+          className="btn-ghost btn-compact"
+          disabled={busy}
+          title={canFill ? r.fill.rule.replace("{pct}", String(costs.markup)).replace("{rate}", String(costs.usdRate)) : r.fill.notSet}
+          onClick={() => (canFill ? fillUsd() : toast(r.fill.notSet))}
+        >
+          {r.fill.button}
+        </button>
         <button type="button" className="btn btn-compact" onClick={() => setPanel(emptyForm())}>
           <Plus aria-hidden className="size-4" />
           {r.addService}
@@ -179,24 +193,12 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
       </div>
       <p className="max-w-prose text-muted">{r.intro}</p>
 
-      <div role="status" className="empty:hidden">
-        {message ? <p className="enter rounded-[10px] bg-soft p-3.5">{"ok" in message ? message.ok : r.errors[message.error]}</p> : null}
-      </div>
+      <Collapse show={message !== null} gap={16}>
+        <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message ? r.errors[message.error] : null}</p>
+      </Collapse>
 
       <CostStrip costs={costs} onSaved={() => reloadAll(r.cost.saved)} />
 
-      {cur === "USD" ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
-          <span className="min-w-0 flex-1 basis-60 text-muted">
-            {canFill ? r.fill.rule.replace("{pct}", String(costs.markup)).replace("{rate}", String(costs.usdRate)) : r.fill.notSet}
-          </span>
-          {canFill ? (
-            <button type="button" className="btn-ghost btn-compact" disabled={busy} onClick={fillUsd}>
-              {r.fill.button}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
 
       <div className="rounded-[14px] border border-line bg-card">
         <div className="hidden grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid">
@@ -265,16 +267,16 @@ export function RatesTab({ rows, costs, cur, setCur }: { rows: RateRow[]; costs:
         </ul>
       </div>
 
-      {cur === "PKR" && missing.length > 0 ? (
+      <Collapse show={cur === "PKR" && missing.length > 0} gap={16}>
         <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-text">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
           {r.missingPkr.replace("{list}", missing.map(nameOf).join(", "))}
         </p>
-      ) : null}
+      </Collapse>
 
       {/* Sticks to the bottom while there are unsaved changes. */}
       {changed.length > 0 ? (
-        <div className="rise sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-[14px] border border-line bg-card p-3 shadow-lg">
+        <div data-savebar className="rise sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-[14px] border border-line bg-card p-3 shadow-lg">
           <span className="mr-auto text-sm text-muted">{r.changed.replace("{n}", String(changed.length))}</span>
           <button
             type="button"

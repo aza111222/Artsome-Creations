@@ -2,10 +2,10 @@
 
 import { Minus, Pencil, Plus, QrCode, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { Roll } from "@/lib/motion";
-import { shiftEnd, shiftLength, type Currency, type MethodKind } from "@/lib/order";
+import { Collapse, d, gsap, Roll, toast, useGSAP } from "@/lib/motion";
+import { clock, shiftEnd, shiftLength, type Currency, type MethodKind } from "@/lib/order";
 import { PK_BANKS, PK_WALLETS, searchProviders } from "@/lib/pk-providers";
 import { createClient } from "@/lib/supabase/client";
 
@@ -55,9 +55,9 @@ export function PaymentsTab({ methods, hours }: { methods: MethodRow[]; hours: H
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <p className="max-w-prose text-muted">{s.paymentsIntro}</p>
-      <div role="status" className="empty:hidden">
-        {message ? <p className="enter rounded-[10px] bg-soft p-3.5">{message}</p> : null}
-      </div>
+      <Collapse show={message !== null} gap={24}>
+        <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message}</p>
+      </Collapse>
 
       <section className="flex flex-col gap-2.5">
         {methods.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{s.noMethods}</p> : null}
@@ -97,7 +97,8 @@ export function PaymentsTab({ methods, hours }: { methods: MethodRow[]; hours: H
             row={editing === "new" ? null : editing}
             onDone={(text) => {
               setEditing(null);
-              setMessage(text);
+              setMessage(null);
+              toast(text);
               router.refresh();
             }}
             onCancel={() => setEditing(null)}
@@ -115,7 +116,7 @@ export function PaymentsTab({ methods, hours }: { methods: MethodRow[]; hours: H
         <span className="text-muted">{s.onlineLater}</span>
       </div>
 
-      <WorkHoursForm hours={hours} onSaved={() => setMessage(s.saved)} />
+      <WorkHoursForm hours={hours} onSaved={() => toast(s.saved)} />
     </div>
   );
 }
@@ -309,7 +310,14 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
   const maxLength = start === 0 ? 24 : 23;
   const { end, nextDay } = shiftEnd(start, Math.min(length, maxLength));
   const ok = days > 0;
-  const hh = (h: number) => `${String(h % 24).padStart(2, "0")}:00`;
+  const ends = clock(end);
+  const label = (h: number) => `${clock(h).hour}:00 ${clock(h).half}`;
+  // Which way the numbers roll: more hours = forward (up), fewer = back (down).
+  const [dir, setDir] = useState<"up" | "down">("up");
+  const step = (by: number) => {
+    setDir(by > 0 ? "up" : "down");
+    setLength(Math.min(maxLength, Math.max(1, Math.min(length, maxLength) + by)));
+  };
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -333,7 +341,7 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
           const on = (days & (1 << d)) !== 0;
           return (
             <button key={d} type="button" aria-pressed={on} onClick={() => setDays(days ^ (1 << d))}
-              className={`min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold ${on ? "border-btn bg-soft text-accent" : "border-line text-muted"}`}>
+              className={`day-pill min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold ${on ? "border-btn bg-soft text-accent" : "border-line text-muted"}`}>
               {s.dayNames[d]}
             </button>
           );
@@ -343,33 +351,65 @@ function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }
         <label className="flex items-center gap-2 text-sm">
           {s.hoursFrom}
           <select className="field !min-h-10 !w-auto" value={start} onChange={(e) => setStart(Number(e.target.value))}>
-            {hourOptions.slice(0, 24).map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+            {hourOptions.slice(0, 24).map((h) => <option key={h} value={h}>{label(h)}</option>)}
           </select>
         </label>
         <div className="flex items-center gap-2 text-sm">
           <span id="shift-length">{s.hoursLength}</span>
           <div role="group" aria-labelledby="shift-length" className="inline-flex items-center rounded-[10px] border border-line bg-card">
             <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
-              aria-label={s.hoursLess} disabled={length <= 1} onClick={() => setLength(Math.max(1, Math.min(length, maxLength) - 1))}>
+              aria-label={s.hoursLess} disabled={length <= 1} onClick={() => step(-1)}>
               <Minus aria-hidden className="size-4" />
             </button>
             <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
-              <Roll value={Math.min(length, maxLength)} />
+              <Roll value={Math.min(length, maxLength)} dir={dir} />
             </output>
             <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
-              aria-label={s.hoursMore} disabled={length >= maxLength} onClick={() => setLength(Math.min(maxLength, length + 1))}>
+              aria-label={s.hoursMore} disabled={length >= maxLength} onClick={() => step(1)}>
               <Plus aria-hidden className="size-4" />
             </button>
           </div>
         </div>
         <span className="text-sm">
-          {s.hoursEnds} <b className="tabular-nums"><Roll value={hh(end)} /></b>
-          {nextDay ? <span className="ml-1.5 rounded-full bg-soft px-2 py-0.5 text-xs font-semibold text-accent">{s.nextDay}</span> : null}
+          {s.hoursEnds}{" "}
+          {/* Only the part that changes rolls: the hour, and AM/PM when it flips. */}
+          <b className="inline-flex items-baseline tabular-nums">
+            <Roll value={ends.hour} dir={dir} />
+            <span>:00&nbsp;</span>
+            <Roll value={ends.half} dir={dir} />
+          </b>
+          <NextDay show={nextDay || end === 24} text={s.nextDay} />
         </span>
         <span className="text-sm text-muted">PKT</span>
       </div>
       {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
       <button type="submit" className="btn-ghost self-start" disabled={!ok || busy}>{s.saveHours}</button>
     </form>
+  );
+}
+
+/** Small "next day" tag that pops in and out instead of appearing at once. */
+function NextDay({ show, text }: { show: boolean; text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const first = useRef(true);
+  useGSAP(
+    () => {
+      const el = ref.current;
+      if (!el) return;
+      if (first.current) {
+        first.current = false;
+        gsap.set(el, { autoAlpha: show ? 1 : 0, scale: show ? 1 : 0.8 });
+        return;
+      }
+      gsap.to(el, show
+        ? { autoAlpha: 1, scale: 1, duration: d(0.25), ease: "back.out(2)", overwrite: true }
+        : { autoAlpha: 0, scale: 0.8, duration: d(0.15), ease: "power2.in", overwrite: true });
+    },
+    { dependencies: [show] },
+  );
+  return (
+    <span ref={ref} aria-hidden={!show} className="ml-1.5 inline-block rounded-full bg-soft px-2 py-0.5 text-xs font-semibold text-accent">
+      {text}
+    </span>
   );
 }

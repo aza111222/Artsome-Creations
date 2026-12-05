@@ -1,5 +1,6 @@
 import "@fontsource-variable/hanken-grotesk";
 import "@fontsource-variable/outfit";
+import { Toaster } from "@/lib/motion";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { themeScript } from "@/lib/theme";
@@ -17,7 +18,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

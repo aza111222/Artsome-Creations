@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { cash, minutesText, type Currency } from "@/lib/order";
 import { createClient } from "@/lib/supabase/client";
-import { SlideGroup } from "@/lib/motion";
+import { Collapse, SlideGroup, toast } from "@/lib/motion";
 
 export type PaymentRow = {
   id: string;
@@ -116,11 +116,10 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
     }
     setBusy(false);
     setSelected(new Set());
-    setDone(
-      ok === ids.length
-        ? (received ? p.doneMany : p.doneNotMany).replace("{n}", String(ok))
-        : p.partly.replace("{ok}", String(ok)).replace("{n}", String(ids.length)),
-    );
+    if (ok === ids.length) {
+      setDone(null);
+      toast((received ? p.doneMany : p.doneNotMany).replace("{n}", String(ok)));
+    } else setDone(p.partly.replace("{ok}", String(ok)).replace("{n}", String(ids.length)));
     await Promise.all([load("submitted"), load(received ? "received" : "rejected")]);
     return ok === ids.length;
   }
@@ -208,9 +207,9 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
 
       <p className="text-sm text-muted">{p.intro}</p>
 
-      <div role="status" className="empty:hidden">
-        {done ? <p className="enter rounded-[10px] bg-soft p-3.5">{done}</p> : null}
-      </div>
+      <Collapse show={done !== null} gap={16}>
+        <p role="alert" className="rounded-[10px] bg-soft p-3.5">{done}</p>
+      </Collapse>
 
       {list === null ? (
         <p role="alert" className="text-muted">{p.loadFailed}</p>
