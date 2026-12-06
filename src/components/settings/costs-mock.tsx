@@ -282,11 +282,12 @@ function PersonSheet({ ur, onClose }: { ur: boolean; onClose: () => void }) {
           </span>
         </span>
       </label>
-      <div className="flex flex-wrap gap-x-6 gap-y-3">
-        <Stepper label={ur ? "Shift (break samait)" : "Shift (with break)"} value={9} />
-        <Stepper label={ur ? "Break" : "Break"} value={1} />
-        <Stepper label={ur ? "Hafte mein din" : "Days a week"} value={6} />
+      <div className="flex flex-col gap-1.5">
+        <span className="font-bold">{ur ? "Shift" : "Shift"}</span>
+        <Pills items={ur ? ["Studio wali: 9 ghante, 1 break", "Alag (part time)"] : ["Studio's: 9 h, 1 h break", "Different (part time)"]} on={0} />
+        <span className="text-sm text-muted">{ur ? "Shift aur break Kaam ke ghante mein ek dafa set hote hain. Sirf part time walon ke liye alag." : "Shift and break are set once in Working hours. Change only for part-timers."}</span>
       </div>
+      <Stepper label={ur ? "Hafte mein din" : "Days a week"} value={6} />
       <p className="rounded-[10px] bg-inset px-4 py-3 text-sm">
         {ur ? "Mahine mein " : "In a month "}
         <b className="tabular-nums">{ur ? "208 kaam ke ghante" : "208 work hours"}</b>
