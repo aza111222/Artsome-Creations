@@ -1,0 +1,439 @@
+"use client";
+
+import { AppWindow, Home, Minus, Monitor, Plus, Receipt, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useLanguage } from "@/lib/i18n";
+import { closeDialog, Collapse, onDialogCancel, Roll, toast } from "@/lib/motion";
+import { contractEnded, monthHours, monthlyRs, rs, type Expense, type ExpenseKind, type HourCost, type Member, type PayType } from "@/lib/costs";
+import { parseMoney } from "@/lib/rates";
+import { createClient } from "@/lib/supabase/client";
+
+export type Staff = { id: string; name: string };
+const KIND_ICON: Record<ExpenseKind, LucideIcon> = { rent: Home, bills: Zap, software: AppWindow, equipment: Monitor, other: Receipt };
+const fill = (text: string, values: Record<string, string | number>) =>
+  Object.entries(values).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), text);
+const dateText = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** Owner: monthly costs + team -> cost of one studio work hour. */
+export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[]; team: Member[]; cost: HourCost; staff: Staff[] }) {
+  const { t } = useLanguage();
+  const c = t.settings.costs;
+  const router = useRouter();
+  const [sheet, setSheet] = useState<{ type: "cost"; row: Expense | null } | { type: "person"; row: Member | null } | null>(null);
+  const counted = (m: Member) => m.pay_type !== "freelancer" && !contractEnded(m.contract_until);
+  const pay = team.filter(counted).reduce((s, m) => s + (m.salary_pkr ?? 0), 0);
+  const done = (text: string) => {
+    setSheet(null);
+    toast(text);
+    router.refresh();
+  };
+
+  return (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <p className="max-w-prose text-muted">{c.intro}</p>
+
+      {/* The answer first: one number, then how it was made. */}
+      <section className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div className="flex flex-col gap-1">
+            <span className="text-sm text-muted">{c.hourLabel}</span>
+            <b className="font-display text-4xl tabular-nums">{cost.per_hour == null ? "—" : rs(cost.per_hour)}</b>
+          </div>
+          {cost.per_hour != null ? (
+            <span className="flex flex-col gap-0.5 text-sm text-muted tabular-nums sm:items-end sm:text-right">
+              <span>{fill(c.formula, { total: rs(cost.total), hours: cost.hours })}</span>
+              <span>{fill(c.split, { artist: rs(cost.artist_part ?? 0), studio: rs(cost.studio_part ?? 0) })}</span>
+            </span>
+          ) : null}
+        </div>
+        <div className="grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
+          <Stat label={c.statCosts} value={rs(cost.costs)} />
+          <Stat label={c.statPay} value={rs(cost.artist_pay + cost.other_pay)} />
+          <Stat label={fill(c.statHours, { n: cost.artists })} value={`${cost.hours} h`} />
+        </div>
+        {cost.missing_rate ? (
+          <p className="flex items-start gap-1.5 text-sm font-semibold text-accent">
+            <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
+            {c.missingRate}
+          </p>
+        ) : null}
+        <p className="text-sm text-muted">{cost.per_hour == null ? c.noArtists : `${c.splitHint} ${c.estimate}`}</p>
+      </section>
+
+      <section className="flex flex-col gap-2.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-lg">{c.costsTitle}</h3>
+          <span className="text-sm text-muted tabular-nums">{rs(cost.costs)}</span>
+        </div>
+        {expenses.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{c.noCosts}</p> : null}
+        <ul className="-mx-2 flex flex-col">
+          {expenses.map((e) => {
+            const Icon = KIND_ICON[e.kind];
+            const month = monthlyRs(e, cost.usd_rate);
+            const odd = e.currency === "USD" || e.every === "year";
+            return (
+              <li key={e.id}>
+                <button type="button" onClick={() => setSheet({ type: "cost", row: e })} className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2.5 text-left transition-colors hover:bg-soft">
+                  <span aria-hidden className="flex size-9 flex-none items-center justify-center rounded-lg bg-inset text-muted">
+                    <Icon className="size-[18px]" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate font-semibold">{e.name}</b>
+                    <span className="block truncate text-sm text-muted">
+                      {c.kinds[e.kind]}
+                      {odd ? ` · ${e.currency === "USD" ? `$${e.amount.toLocaleString("en-US")}` : rs(e.amount)} ${e.every === "year" ? c.aYear : c.aMonth}` : ""}
+                    </span>
+                  </span>
+                  <span className="font-semibold tabular-nums">{month == null ? "—" : rs(month)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <button type="button" className="btn-ghost btn-compact self-start" onClick={() => setSheet({ type: "cost", row: null })}>
+          <Plus aria-hidden className="size-4" />
+          {c.addCost}
+        </button>
+      </section>
+
+      <section className="flex flex-col gap-2.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-lg">{c.teamTitle}</h3>
+          <span className="text-sm text-muted tabular-nums">{rs(pay)}</span>
+        </div>
+        {team.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{c.noTeam}</p> : null}
+        <ul className="-mx-2 flex flex-col">
+          {team.map((m) => {
+            const ended = contractEnded(m.contract_until);
+            const shift = m.shift_hours ?? cost.shift;
+            const days = m.days_per_week ?? cost.days;
+            const hours = fill(c.rowHours, { shift, break: cost.break, work: Math.max(shift - cost.break, 0), days, h: monthHours(shift, cost.break, days) });
+            const line =
+              m.pay_type === "freelancer"
+                ? c.rowFreelancer
+                : ended
+                  ? fill(c.rowEnded, { date: dateText(m.contract_until!) })
+                  : [m.pay_type === "contract" ? fill(c.rowContract, { date: dateText(m.contract_until!) }) : null, m.is_artist ? hours : c.rowNotArtist]
+                      .filter(Boolean)
+                      .join(" · ");
+            const lit = m.is_artist && counted(m);
+            return (
+              <li key={m.id}>
+                <button type="button" onClick={() => setSheet({ type: "person", row: m })}
+                  className={`flex w-full items-center gap-3 rounded-[10px] px-2 py-2.5 text-left transition-colors hover:bg-soft ${ended ? "opacity-60" : ""}`}>
+                  <span aria-hidden className={`flex size-9 flex-none items-center justify-center rounded-full text-sm font-bold ${lit ? "bg-soft text-accent" : "bg-inset text-muted"}`}>
+                    {m.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("")}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate font-semibold">
+                      {m.name}
+                      {m.job ? <span className="font-normal text-muted"> · {m.job}</span> : null}
+                    </b>
+                    <span className="block text-sm text-muted tabular-nums md:truncate">{line}</span>
+                  </span>
+                  <span className="font-semibold tabular-nums">{m.pay_type === "freelancer" ? c.perOrder : rs(m.salary_pkr ?? 0)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <button type="button" className="btn-ghost btn-compact self-start" onClick={() => setSheet({ type: "person", row: null })}>
+          <Plus aria-hidden className="size-4" />
+          {c.addPerson}
+        </button>
+      </section>
+
+      {sheet?.type === "cost" ? (
+        <CostSheet key={sheet.row?.id ?? "new"} row={sheet.row} usdRate={cost.usd_rate} onDone={done} onCancel={() => setSheet(null)} />
+      ) : null}
+      {sheet?.type === "person" ? (
+        <PersonSheet key={sheet.row?.id ?? "new"} row={sheet.row} cost={cost} staff={staff} onDone={done} onCancel={() => setSheet(null)} />
+      ) : null}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <span className="flex min-w-0 flex-col gap-0.5">
+      <span className="text-muted">{label}</span>
+      <b className="font-semibold tabular-nums">{value}</b>
+    </span>
+  );
+}
+
+function Pills<T extends string>({ label, items, value, onChange }: { label: string; items: { key: T; text: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {items.map((x) => (
+        <button key={x.key} type="button" role="radio" aria-checked={value === x.key} onClick={() => onChange(x.key)}
+          className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ${value === x.key ? "border-btn bg-soft text-accent" : "border-line hover:border-muted"}`}>
+          {x.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Stepper({ label, value, min, max, step = 1, onChange }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void }) {
+  const [dir, setDir] = useState<"up" | "down">("up");
+  const id = useId();
+  const go = (by: number) => {
+    setDir(by > 0 ? "up" : "down");
+    onChange(Math.min(max, Math.max(min, Math.round((value + by) * 10) / 10)));
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="font-bold" id={id}>{label}</span>
+      <div role="group" aria-labelledby={id} className="inline-flex items-center self-start rounded-[10px] border border-line bg-card">
+        <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40" aria-label={`${label} −`} disabled={value <= min} onClick={() => go(-step)}>
+          <Minus aria-hidden className="size-4" />
+        </button>
+        <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums"><Roll value={value} dir={dir} /></output>
+        <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40" aria-label={`${label} +`} disabled={value >= max} onClick={() => go(step)}>
+          <Plus aria-hidden className="size-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Right side sheet with the app's usual footer: remove (left) | cancel | save. */
+function Sheet({ title, remove, busy, ready, error, onSave, onRemove, onClosed, children }: {
+  title: string; remove: string | null; busy: boolean; ready: boolean; error: string | null;
+  onSave: (close: () => void) => void; onRemove: (close: () => void) => void; onClosed: () => void; children: ReactNode;
+}) {
+  const { t } = useLanguage();
+  const c = t.settings.costs;
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (ref.current && !ref.current.open) ref.current.showModal();
+  }, []);
+  const close = () => closeDialog(ref.current);
+  return (
+    <dialog ref={ref} className="sheet" aria-label={title} onCancel={onDialogCancel} onClose={onClosed}
+      onClick={(e) => e.target === ref.current && close()}>
+      <form onSubmit={(e: FormEvent) => (e.preventDefault(), ready && !busy && onSave(close))} className="flex min-h-full flex-col gap-5 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl">{title}</h2>
+          <button type="button" className="btn-icon min-h-11 text-muted" aria-label={t.common.close} onClick={close}>
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
+        {children}
+        <Collapse show={error !== null} gap={20}>
+          <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+            <TriangleAlert aria-hidden className="size-4" />
+            {error}
+          </p>
+        </Collapse>
+        <div className="mt-auto flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
+          {remove ? (
+            <button type="button" className="mr-auto min-h-11 text-sm font-semibold text-danger underline underline-offset-2" disabled={busy} onClick={() => onRemove(close)}>
+              {remove}
+            </button>
+          ) : (
+            <span className="mr-auto" />
+          )}
+          <button type="button" className="btn-ghost btn-compact" onClick={close}>{c.cancel}</button>
+          <button type="submit" className="btn btn-compact" disabled={!ready || busy} aria-busy={busy}>{c.save}</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+/** Runs a save or remove, then lets the sheet slide out before the list updates. */
+function useAction(onDone: (text: string) => void, fallback: string) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const result = useRef<string | null>(null);
+  async function run(call: () => PromiseLike<{ error: { message?: string } | null }>, ok: string, close: () => void, bad = fallback) {
+    setBusy(true);
+    setError(null);
+    const { error: failed } = await call();
+    setBusy(false);
+    if (failed) return setError(failed.message?.includes("invalid") ? bad : fallback);
+    result.current = ok;
+    close();
+  }
+  const closed = (cancel: () => void) => (result.current ? onDone(result.current) : cancel());
+  return { busy, error, run, closed };
+}
+
+function CostSheet({ row, usdRate, onDone, onCancel }: { row: Expense | null; usdRate: number | null; onDone: (t: string) => void; onCancel: () => void }) {
+  const { t } = useLanguage();
+  const c = t.settings.costs;
+  const [name, setName] = useState(row?.name ?? "");
+  const [kind, setKind] = useState<ExpenseKind>(row?.kind ?? "bills");
+  const [amount, setAmount] = useState(row ? String(row.amount) : "");
+  const [currency, setCurrency] = useState<"PKR" | "USD">(row?.currency ?? "PKR");
+  const [every, setEvery] = useState<"month" | "year">(row?.every ?? "month");
+  const act = useAction(onDone, c.errors.unknown);
+  const value = parseMoney(amount);
+  const ready = name.trim() !== "" && value !== null && value > 0;
+  const month = ready ? monthlyRs({ amount: value!, currency, every }, usdRate) : null;
+  const kinds = (Object.keys(c.kinds) as ExpenseKind[]).map((k) => ({ key: k, text: c.kinds[k] }));
+  const db = createClient();
+
+  return (
+    <Sheet
+      title={row ? c.editCost : c.addCost}
+      remove={row ? c.removeCost : null}
+      busy={act.busy}
+      ready={ready}
+      error={act.error}
+      onClosed={() => act.closed(onCancel)}
+      onSave={(close) =>
+        void act.run(() => db.rpc("save_expense", { p: { id: row?.id ?? null, name: name.trim(), kind, amount: value, currency, every } }), c.saved, close, c.errors.invalid)
+      }
+      onRemove={(close) => row && void act.run(() => db.rpc("delete_expense", { p_id: row.id }), c.removed, close)}
+    >
+      <label className="flex flex-col gap-1.5 font-bold">
+        {c.name}
+        <input className="field font-normal" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <div className="flex flex-col gap-1.5">
+        <span className="font-bold">{c.kind}</span>
+        <Pills label={c.kind} items={kinds} value={kind} onChange={setKind} />
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex min-w-40 flex-1 flex-col gap-1.5 font-bold">
+          {c.amount}
+          <span className="relative">
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-normal text-muted">{currency === "USD" ? "$" : "Rs"}</span>
+            <input className="field !pl-10 font-normal tabular-nums" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </span>
+        </label>
+        <div className="pb-1">
+          <Pills label={t.settings.currencyLabel} items={[{ key: "PKR", text: "PKR" }, { key: "USD", text: "USD" }]} value={currency} onChange={setCurrency} />
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="font-bold">{c.howOften}</span>
+        <Pills label={c.howOften} items={[{ key: "month", text: c.everyMonth }, { key: "year", text: c.everyYear }]} value={every} onChange={setEvery} />
+      </div>
+      <p className="rounded-[10px] bg-inset px-4 py-3 text-sm">
+        {c.eachMonth} <b className="tabular-nums">{month == null ? "—" : rs(month)}</b>
+        {ready && (currency === "USD" || every === "year") && month != null ? (
+          <span className="text-muted">
+            {" "}
+            ({currency === "USD" ? `$${value} × Rs ${usdRate}` : rs(value!)}
+            {every === "year" ? " ÷ 12" : ""})
+          </span>
+        ) : null}
+      </p>
+      {currency === "USD" && usdRate == null ? <p className="text-sm font-semibold text-accent">{c.missingRate}</p> : null}
+    </Sheet>
+  );
+}
+
+function PersonSheet({ row, cost, staff, onDone, onCancel }: { row: Member | null; cost: HourCost; staff: Staff[]; onDone: (t: string) => void; onCancel: () => void }) {
+  const { t } = useLanguage();
+  const c = t.settings.costs;
+  const [name, setName] = useState(row?.name ?? "");
+  const [job, setJob] = useState(row?.job ?? "");
+  const [type, setType] = useState<PayType>(row?.pay_type ?? "fixed");
+  const [salary, setSalary] = useState(row?.salary_pkr ? row.salary_pkr.toLocaleString("en-US") : "");
+  const [artist, setArtist] = useState(row?.is_artist ?? true);
+  const [until, setUntil] = useState(row?.contract_until ?? "");
+  const [own, setOwn] = useState(row?.shift_hours != null);
+  const [shift, setShift] = useState(row?.shift_hours ?? cost.shift);
+  const [days, setDays] = useState(row?.days_per_week ?? cost.days);
+  const act = useAction(onDone, c.errors.unknown);
+  const pay = parseMoney(salary);
+  const freelancer = type === "freelancer";
+  const ready = name.trim() !== "" && (freelancer || (pay !== null && pay > 0)) && (type !== "contract" || until !== "");
+  const useShift = own ? shift : cost.shift;
+  const profile = staff.find((s) => s.name.toLowerCase() === name.trim().toLowerCase())?.id ?? null;
+  const db = createClient();
+
+  return (
+    <Sheet
+      title={c.editPerson}
+      remove={row ? c.removePerson : null}
+      busy={act.busy}
+      ready={ready}
+      error={act.error}
+      onClosed={() => act.closed(onCancel)}
+      onSave={(close) =>
+        void act.run(
+          () =>
+            db.rpc("save_team_member", {
+              p: {
+                id: row?.id ?? null, profile_id: profile, name: name.trim(), job: job.trim() || null, pay_type: type,
+                salary: freelancer ? null : pay, artist: freelancer ? true : artist, until: type === "contract" ? until : null,
+                shift_hours: !freelancer && own ? shift : null, days: freelancer || days === cost.days ? null : days,
+              },
+            }),
+          c.saved,
+          close,
+          c.errors.invalidMember,
+        )
+      }
+      onRemove={(close) => row && void act.run(() => db.rpc("delete_team_member", { p_id: row.id }), c.removed, close)}
+    >
+      <label className="flex flex-col gap-1.5 font-bold">
+        {c.who}
+        <input className="field font-normal" value={name} maxLength={80} list="team-staff" onChange={(e) => setName(e.target.value)} />
+        <datalist id="team-staff">
+          {staff.map((s) => <option key={s.id} value={s.name} />)}
+        </datalist>
+        <span className="text-sm font-normal text-muted">{c.whoHint}</span>
+      </label>
+      <label className="flex flex-col gap-1.5 font-bold">
+        {c.job}
+        <input className="field font-normal" value={job} maxLength={40} placeholder={c.jobHint} onChange={(e) => setJob(e.target.value)} />
+      </label>
+      <div className="flex flex-col gap-1.5">
+        <span className="font-bold">{c.payType}</span>
+        <Pills label={c.payType} items={(["fixed", "contract", "freelancer"] as const).map((k) => ({ key: k, text: c.payTypes[k] }))} value={type} onChange={setType} />
+        {freelancer ? <span className="text-sm text-muted">{c.freelancerHint}</span> : null}
+      </div>
+      {type === "contract" ? (
+        <label className="flex flex-col gap-1.5 font-bold">
+          {c.until}
+          <input type="date" className="field font-normal" value={until} onChange={(e) => setUntil(e.target.value)} />
+          <span className="text-sm font-normal text-muted">{c.untilHint}</span>
+        </label>
+      ) : null}
+      {!freelancer ? (
+        <>
+          <label className="flex flex-col gap-1.5 font-bold">
+            {c.salary}
+            <span className="relative">
+              <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center font-normal text-muted">Rs</span>
+              <input className="field !pl-10 font-normal tabular-nums" inputMode="numeric" value={salary} onChange={(e) => setSalary(e.target.value)} />
+            </span>
+          </label>
+          <div className="flex items-start gap-3">
+            <button type="button" role="switch" aria-checked={artist} aria-labelledby="artist-label" className="switch mt-0.5 flex-none" onClick={() => setArtist(!artist)}>
+              <span aria-hidden />
+            </button>
+            <span>
+              <b id="artist-label">{c.artist}</b>
+              <span className="block text-sm text-muted">{c.artistHint}</span>
+            </span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="font-bold">{c.shift}</span>
+            <Pills label={c.shift} value={own ? "own" : "studio"} onChange={(v) => setOwn(v === "own")}
+              items={[{ key: "studio", text: fill(c.studioShift, { shift: cost.shift, break: cost.break }) }, { key: "own", text: c.ownShift }]} />
+            <span className="text-sm text-muted">{c.shiftHint}</span>
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            {own ? <Stepper label={c.shiftHours} value={shift} min={1} max={24} onChange={setShift} /> : null}
+            <Stepper label={c.days} value={days} min={1} max={7} onChange={setDays} />
+          </div>
+          {artist ? (
+            <p className="rounded-[10px] bg-inset px-4 py-3 text-sm">
+              <b className="tabular-nums">{fill(c.monthHours, { h: monthHours(useShift, cost.break, days) })}</b>
+              <span className="text-muted"> {fill(c.monthHoursWhy, { shift: useShift, break: cost.break, days })}</span>
+            </p>
+          ) : null}
+        </>
+      ) : null}
+    </Sheet>
+  );
+}

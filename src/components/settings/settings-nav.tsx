@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Clock, Layers, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
+import { Clock, Layers, Receipt, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/settings-sections";
 
 
-const ICONS: Record<SettingsSection, LucideIcon> = { services: Layers, studio: Clock, payments: Wallet, access: ShieldCheck };
+const ICONS: Record<SettingsSection, LucideIcon> = { services: Layers, studio: Clock, costs: Receipt, payments: Wallet, access: ShieldCheck };
 
 /** Studio settings sections: the second sidebar on desktop (same row style as the main menu). */
 export function SettingsNav({

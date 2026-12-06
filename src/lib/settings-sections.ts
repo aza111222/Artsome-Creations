@@ -1,5 +1,5 @@
 /** Studio settings sections, in sidebar order. Each has its own address: /settings/<key>. */
-export const SETTINGS_SECTIONS = ["services", "studio", "payments", "access"] as const;
+export const SETTINGS_SECTIONS = ["services", "studio", "costs", "payments", "access"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 /** Which section an address shows. Plain /settings shows the first one on a computer. */

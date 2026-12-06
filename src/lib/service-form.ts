@@ -21,7 +21,15 @@ export type ServiceForm = {
 };
 
 export type ServiceError = "name" | "hours" | "usd" | "pkr" | "step" | "stepBelowMin";
-export type Costs = { perHour: number | null; usdRate: number | null; markup: number | null };
+export type Costs = {
+  perHour: number | null;
+  usdRate: number | null;
+  markup: number | null;
+  /** True when perHour is worked out in Kharcha (team + costs), not typed by hand. */
+  fromTeam?: boolean;
+  manualPerHour?: number | null;
+  studioPart?: number | null;
+};
 
 /** USD from a PKR price: plus the abroad %, at the dollar rate, rounded up to a whole dollar. Null when not set up. */
 export function toUsd(pkr: number | null, costs: Costs): number | null {

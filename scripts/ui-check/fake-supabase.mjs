@@ -66,7 +66,47 @@ const METHODS0 = () => [
   { id: "m5", kind: "payoneer", provider: "Payoneer", account_title: "Artsome Creations", account_number: "pay@artsome.studio", currency: "USD", auto_confirm: false, qr_path: null, enabled: true },
 ];
 let methods = METHODS0();
-let hours = { work_start_hour: 21, work_end_hour: 6, work_days: 63 };
+let hours = { work_start_hour: 21, work_end_hour: 6, work_days: 63, work_break_hours: 1 };
+// Kharcha (Owner): monthly costs and team. Same arithmetic as studio_hour_cost in the database.
+const EXPENSES0 = () => [
+  { id: "e1", name: "Office rent", kind: "rent", amount: 60000, currency: "PKR", every: "month", created_at: "1" },
+  { id: "e2", name: "Electricity", kind: "bills", amount: 25000, currency: "PKR", every: "month", created_at: "2" },
+  { id: "e3", name: "Internet", kind: "bills", amount: 5000, currency: "PKR", every: "month", created_at: "3" },
+  { id: "e4", name: "Adobe After Effects", kind: "software", amount: 23, currency: "USD", every: "month", created_at: "4" },
+  { id: "e5", name: "Moho Pro", kind: "software", amount: 120, currency: "USD", every: "year", created_at: "5" },
+];
+const TEAM0 = () => [
+  { id: "m1", profile_id: null, name: "Ali Raza", job: "Artist", pay_type: "fixed", salary_pkr: 60000, is_artist: true, shift_hours: null, days_per_week: null, contract_until: null, created_at: "1" },
+  { id: "m2", profile_id: null, name: "Sara Khan", job: "Artist", pay_type: "contract", salary_pkr: 55000, is_artist: true, shift_hours: null, days_per_week: null, contract_until: "2027-06-30", created_at: "2" },
+  { id: "m3", profile_id: null, name: "Usman Tariq", job: "PM", pay_type: "fixed", salary_pkr: 70000, is_artist: false, shift_hours: null, days_per_week: null, contract_until: null, created_at: "3" },
+  { id: "m4", profile_id: null, name: "Hina Malik", job: "Salesperson", pay_type: "fixed", salary_pkr: 40000, is_artist: false, shift_hours: null, days_per_week: null, contract_until: null, created_at: "4" },
+  { id: "m5", profile_id: null, name: "Bilal Ahmed", job: "Artist", pay_type: "freelancer", salary_pkr: null, is_artist: true, shift_hours: null, days_per_week: null, contract_until: null, created_at: "5" },
+];
+let expenses = EXPENSES0();
+let team = TEAM0();
+let nextId = 100;
+let delayMs = 0;
+function hourCost() {
+  const rate = studioCosts.usd_rate ?? null;
+  const shift = hours.work_end_hour > hours.work_start_hour ? hours.work_end_hour - hours.work_start_hour : hours.work_end_hour + 24 - hours.work_start_hour;
+  const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => hours.work_days & (1 << d)).length;
+  const brk = hours.work_break_hours ?? 1;
+  const costs = expenses.filter((e) => e.currency === "PKR" || rate).reduce((s, e) => s + (e.currency === "USD" ? e.amount * rate : e.amount) / (e.every === "year" ? 12 : 1), 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const live = team.filter((m) => m.pay_type !== "freelancer" && (!m.contract_until || m.contract_until >= today));
+  const artistPay = live.filter((m) => m.is_artist).reduce((s, m) => s + m.salary_pkr, 0);
+  const otherPay = live.filter((m) => !m.is_artist).reduce((s, m) => s + m.salary_pkr, 0);
+  const hrs = Math.round(live.filter((m) => m.is_artist).reduce((s, m) => s + Math.max((m.shift_hours ?? shift) - brk, 0) * (m.days_per_week ?? days) * 52 / 12, 0) * 10) / 10;
+  const total = costs + artistPay + otherPay;
+  return {
+    costs: Math.round(costs), artist_pay: artistPay, other_pay: otherPay, total: Math.round(total), hours: hrs,
+    artists: live.filter((m) => m.is_artist).length, shift, break: brk, days, usd_rate: rate,
+    missing_rate: expenses.some((e) => e.currency === "USD" && !rate),
+    per_hour: hrs > 0 ? Math.round(total / hrs) : null,
+    artist_part: hrs > 0 ? Math.round(artistPay / hrs) : null,
+    studio_part: hrs > 0 ? Math.round((costs + otherPay) / hrs) : null,
+  };
+}
 // Price list of the lead on screen. PKR rates: [default, minimum].
 let region = { currency: "USD", region_signals: { country: "US", network: "Comcast", tz: "America/New_York", lang: "en-US" }, region_check: false };
 const PKR_RATES = { rigged_character: [900, 700], animated_emotes: [1500, 1200], stream_overlay: [6000, 5000], reel_editing: [2500, 2000] };
@@ -110,7 +150,8 @@ const SCENES = {
     savedQuote("sent", { id: "44444444-4444-4444-8444-444444444442", version: 2, client_total: 72, final_total: 72, deadline: "2027-01-10" });
     quotes.push({ ...quotes[0], id: "44444444-4444-4444-8444-444444444441", version: 1, status: "superseded" });
   },
-  owner: () => (role = "owner"),
+  owner: () => ((role = "owner"), (expenses = EXPENSES0()), (team = TEAM0())),
+  owner_no_costs: () => ((role = "owner"), (expenses = []), (team = [])),
   brief_draft: () => ((role = "salesperson"), (state.brief = brief("draft")), (quotes = []), (lines = [])),
   // 10 emotes: the Owner's 10+ step lowers the rate without approval.
   pkg_sales: () => ((role = "salesperson"), (state.brief = brief("confirmed", { scenes: 10, budget_usd: 200 })), (quotes = []), (lines = [])),
@@ -277,6 +318,8 @@ const tables = () => ({
     { service_key: "reel_editing", price_min: 20, price_min_pkr: 2000 },
     { service_key: "printed_stickers", price_min: 3, price_min_pkr: 300 },
   ],
+  studio_expenses: expenses,
+  team_costs: team,
   studio_settings: [{ key: "sales_lead_sees_min", enabled: true }, { key: "admin_sees_min", enabled: false }],
   payment_methods: methods,
   orders: order ? [{ id: order.id, lead_id: LEAD }] : [],
@@ -377,7 +420,24 @@ function rpc(name, a) {
     return row.id;
   }
   if (name === "delete_payment_method") return (methods = methods.filter((m) => m.id !== a.p_id)), null;
-  if (name === "save_work_hours") return (hours = { work_start_hour: a.p_start, work_end_hour: a.p_end, work_days: a.p_days }), null;
+  if (name === "save_work_hours") return (hours = { ...hours, work_start_hour: a.p_start, work_end_hour: a.p_end, work_days: a.p_days }), null;
+  if (name === "save_break_hours") return (hours = { ...hours, work_break_hours: a.p_hours }), null;
+  if (name === "studio_hour_cost") return hourCost();
+  if (name === "save_expense") {
+    const row = { ...a.p, amount: Number(a.p.amount), id: a.p.id ?? `e${nextId++}`, created_at: String(nextId) };
+    expenses = a.p.id ? expenses.map((e) => (e.id === a.p.id ? { ...e, ...row, created_at: e.created_at } : e)) : [...expenses, row];
+    return row.id;
+  }
+  if (name === "delete_expense") return (expenses = expenses.filter((e) => e.id !== a.p_id)), null;
+  if (name === "save_team_member") {
+    const p = a.p;
+    const row = { id: p.id ?? `m${nextId++}`, profile_id: p.profile_id, name: p.name, job: p.job, pay_type: p.pay_type,
+      salary_pkr: p.pay_type === "freelancer" ? null : p.salary, is_artist: !!p.artist, shift_hours: p.shift_hours ?? null,
+      days_per_week: p.days ?? null, contract_until: p.pay_type === "contract" ? p.until : null, created_at: String(nextId) };
+    team = p.id ? team.map((m) => (m.id === p.id ? { ...row, created_at: m.created_at } : m)) : [...team, row];
+    return row.id;
+  }
+  if (name === "delete_team_member") return (team = team.filter((m) => m.id !== a.p_id)), null;
   if (name === "attach_proof") return (order.payment.proof_path = a.p_path), null;
   if (name === "payments_list") return a.p_status === "submitted" ? toCheck : a.p_status === "received" ? received : [];
   if (name === "projects_needing_pm") return { projects: needPm, pms: [{ id: "88888888-8888-4888-8888-888888888881", name: "Areeba" }, { id: "88888888-8888-4888-8888-888888888882", name: "Usman" }] };
@@ -478,6 +538,9 @@ createServer(async (req, res) => {
   });
   const send = (code, data) => res.writeHead(code, { ...cors, "content-type": "application/json" }).end(JSON.stringify(data));
   try {
+    // Slow answers on purpose, to see loading placeholders: POST /__delay/<ms> (0 = off).
+    if (url.pathname.startsWith("/__delay/")) return (delayMs = Number(url.pathname.slice(9))), send(200, { ok: true });
+    if (delayMs && url.pathname.startsWith("/rest/")) await new Promise((ok) => setTimeout(ok, delayMs));
     if (url.pathname.startsWith("/__scene/")) {
       role = "salesperson";
       order = null;

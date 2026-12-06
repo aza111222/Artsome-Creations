@@ -74,11 +74,11 @@ const RATE_GRID =
   "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center";
 
 /** Studio settings: section heading, then the section's own boxes. */
-export function SettingsSkeleton({ section }: { section: "services" | "studio" | "payments" | "access" }) {
+export function SettingsSkeleton({ section }: { section: "services" | "studio" | "costs" | "payments" | "access" }) {
   return (
     <Busy className="mx-auto flex max-w-4xl flex-col gap-4">
       <Line w="w-32" size="xl" />
-      {section === "services" ? <ServicesBones /> : section === "studio" ? <StudioBones /> : section === "payments" ? <PaymentBones /> : <AccessBones />}
+      {section === "services" ? <ServicesBones /> : section === "studio" ? <StudioBones /> : section === "costs" ? <CostsBones /> : section === "payments" ? <PaymentBones /> : <AccessBones />}
     </Busy>
   );
 }
@@ -182,8 +182,72 @@ function StudioBones() {
           <Bone className="h-[42px] w-44 rounded-[10px]" />
           <Line w="w-36" size="sm" />
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Line w="w-10" size="sm" />
+          <Bone className="h-[42px] w-[122px] rounded-[10px]" />
+          <Line w="w-64" size="sm" />
+        </div>
         <Bone className="h-11 w-28 rounded-[10px]" />
       </div>
+    </div>
+  );
+}
+
+/** Kharcha (CostsTab): intro, the hour-cost card, then the costs and team lists. */
+function CostsBones() {
+  const rows = (n: number, round: string) =>
+    Array.from({ length: n }, (_, i) => (
+      <div key={i} className="flex items-center gap-3 px-2 py-2.5">
+        <Bone className={`size-9 flex-none ${round}`} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <Line w={i % 2 ? "w-32" : "w-40"} className="!h-[22px]" />
+          <Line w="w-56 max-w-full" size="sm" />
+        </span>
+        <Line w="w-20" />
+      </div>
+    ));
+  return (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <div className="flex flex-col">
+        <Line w="w-full" className="!h-[22px]" />
+        <Line w="w-2/3" className="!h-[22px]" />
+        <Line w="w-1/2" className="!h-[22px] sm:hidden" />
+      </div>
+      <div className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
+        <div className="flex flex-col gap-1">
+          <Line w="w-28" size="sm" />
+          <Bone className="h-10 w-36" />
+        </div>
+        {/* On a phone the "how it was made" lines wrap under the number. */}
+        <span className="-mt-2 flex flex-col gap-0.5 sm:hidden">
+          <Line w="w-64" size="sm" />
+          <Line w="w-48" size="sm" />
+        </span>
+        <div className="grid grid-cols-3 gap-3 border-t border-line pt-4">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="flex flex-col gap-0.5">
+              <Line w="w-16" size="sm" />
+              <Line w="w-20" size="sm" />
+            </span>
+          ))}
+        </div>
+        <span className="flex flex-col">
+          <Line w="w-full" size="sm" />
+          <Line w="w-1/2" size="sm" />
+          <Line w="w-full" size="sm" className="sm:hidden" />
+          <Line w="w-1/3" size="sm" className="sm:hidden" />
+        </span>
+      </div>
+      {[5, 4].map((n, k) => (
+        <div key={k} className="flex flex-col gap-2.5">
+          <div className="flex items-baseline justify-between">
+            <Line w="w-36" className="!h-[28px]" />
+            <Line w="w-16" size="sm" />
+          </div>
+          <div className="-mx-2 flex flex-col">{rows(n, k ? "rounded-full" : "rounded-lg")}</div>
+          <Bone className="h-11 w-36 rounded-[10px]" />
+        </div>
+      ))}
     </div>
   );
 }

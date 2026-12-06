@@ -4,6 +4,7 @@ import { SettingsLoading } from "@/components/settings/settings-skeleton";
 import type { MethodRow } from "@/components/settings/payments-tab";
 import { SettingsPage } from "@/components/settings/settings-page";
 import type { RateRow } from "@/lib/rates";
+import type { Expense, HourCost, Member } from "@/lib/costs";
 import { toSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,7 +30,7 @@ async function Settings() {
   // Only the Owner opens Studio settings. The database refuses anyone else too.
   if (session?.role_key !== "owner") redirect("/dashboard");
 
-  const [types, rates, floors, settings, methods, numbers, hoursRows, steps, costs] = await Promise.all([
+  const [types, rates, floors, settings, methods, numbers, hoursRows, steps, costs, expenses, team, hourCost, users] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort, label, name_ur, hint_en, is_active, outputs").is("deleted_at", null).order("sort"),
     supabase.from("service_rates").select("service_key, price_low, price_high, price_low_pkr, price_high_pkr"),
     supabase.from("service_rate_floors").select("service_key, price_min, price_min_pkr"),
@@ -38,13 +39,20 @@ async function Settings() {
       .from("payment_methods")
       .select("id, kind, provider, account_title, account_number, currency, auto_confirm, qr_path, enabled")
       .order("sort"),
-    supabase.from("studio_numbers").select("key, value").in("key", ["work_start_hour", "work_end_hour", "work_days"]),
+    supabase.from("studio_numbers").select("key, value").in("key", ["work_start_hour", "work_end_hour", "work_days", "work_break_hours"]),
     supabase.from("service_production_hours").select("service_key, hours_per_unit"),
     supabase.from("service_package_steps").select("service_key, min_qty, pct").order("min_qty"),
     supabase.from("studio_costs").select("key, value"),
+    supabase.from("studio_expenses").select("id, name, kind, amount, currency, every").order("created_at"),
+    supabase
+      .from("team_costs")
+      .select("id, profile_id, name, job, pay_type, salary_pkr, is_artist, shift_hours, days_per_week, contract_until")
+      .order("created_at"),
+    supabase.rpc("studio_hour_cost"),
+    supabase.rpc("admin_list_users"),
   ]);
-  if (types.error || rates.error || floors.error || settings.error || methods.error || numbers.error || hoursRows.error || steps.error || costs.error)
-    return <SettingsPage rows={null} settings={null} methods={null} hours={null} costs={null} />;
+  if (types.error || rates.error || floors.error || settings.error || methods.error || numbers.error || hoursRows.error || steps.error || costs.error || expenses.error || team.error || hourCost.error)
+    return <SettingsPage rows={null} settings={null} methods={null} hours={null} costs={null} kharcha={null} />;
 
   const rate = new Map(rates.data.map((r) => [r.service_key, r]));
   const floor = new Map(floors.data.map((f) => [f.service_key, f]));
@@ -70,14 +78,34 @@ async function Settings() {
     const v = costs.data.find((c) => c.key === key)?.value;
     return v == null ? null : Number(v);
   };
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  const cost1 = hourCost.data as HourCost;
+  const kharcha = {
+    expenses: expenses.data.map((e) => ({ ...e, amount: Number(e.amount) })) as Expense[],
+    team: team.data.map((m) => ({ ...m, salary_pkr: num(m.salary_pkr), shift_hours: num(m.shift_hours), days_per_week: num(m.days_per_week) })) as Member[],
+    cost: cost1,
+    // Staff to pick from (anyone with a role other than client); the list is optional.
+    staff: ((users.data ?? []) as { id: string; display_name: string; roles: string[] | null }[])
+      .filter((u) => (u.roles ?? []).some((r) => r !== "client"))
+      .map((u) => ({ id: u.id, name: u.display_name })),
+  };
   const n = (key: string, fallback: number) => Number(numbers.data.find((x) => x.key === key)?.value ?? fallback);
   return (
     <SettingsPage
       rows={rows}
       settings={toSettings(settings.data)}
       methods={methods.data as MethodRow[]}
-      hours={{ start: n("work_start_hour", 10), end: n("work_end_hour", 19), days: n("work_days", 63) }}
-      costs={{ perHour: cost("cost_per_hour_pkr"), usdRate: cost("usd_rate"), markup: cost("abroad_markup_pct") }}
+      hours={{ start: n("work_start_hour", 10), end: n("work_end_hour", 19), days: n("work_days", 63), brk: n("work_break_hours", 1) }}
+      // Once the team has an artist, the hour cost comes from Kharcha; the old typed number is only a fallback.
+      costs={{
+        perHour: cost1.per_hour ?? cost("cost_per_hour_pkr"),
+        manualPerHour: cost("cost_per_hour_pkr"),
+        fromTeam: cost1.per_hour != null,
+        studioPart: cost1.studio_part,
+        usdRate: cost("usd_rate"),
+        markup: cost("abroad_markup_pct"),
+      }}
+      kharcha={kharcha}
     />
   );
 }

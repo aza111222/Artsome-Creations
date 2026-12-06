@@ -20,7 +20,7 @@ export type MethodRow = {
   qr_path: string | null;
   enabled: boolean;
 };
-export type Hours = { start: number; end: number; days: number };
+export type Hours = { start: number; end: number; days: number; brk?: number };
 
 const IBAN = /^[A-Z]{2}[0-9]{2}[A-Z0-9]{8,30}$/;
 const clean = (text: string) => text.replace(/\s/g, "").toUpperCase();
@@ -336,6 +336,8 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
   const [start, setStart] = useState(Number(hours.start));
   const [length, setLength] = useState(shiftLength(Number(hours.start), Number(hours.end)));
   const [days, setDays] = useState(Number(hours.days));
+  const [brk, setBrk] = useState(Number(hours.brk ?? 1));
+  const [brkDir, setBrkDir] = useState<"up" | "down">("up");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   // Owner picks the start and how many hours; the end is worked out (may be the next day).
@@ -355,7 +357,12 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
     event.preventDefault();
     if (!ok || busy) return;
     setBusy(true);
-    const { error: failed } = await createClient().rpc("save_work_hours", { p_start: start, p_end: end, p_days: days });
+    const db = createClient();
+    const [one, two] = await Promise.all([
+      db.rpc("save_work_hours", { p_start: start, p_end: end, p_days: days }),
+      db.rpc("save_break_hours", { p_hours: brk }),
+    ]);
+    const failed = one.error ?? two.error;
     setBusy(false);
     setError(Boolean(failed));
     if (!failed) onSaved();
@@ -412,6 +419,24 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
             <NextDay show={nextDay || end === 24} text={s.nextDay} />
           </span>
           <span className="text-sm text-muted">PKT</span>
+        </div>
+        {/* Break: paid, but orders count only real work hours (shift − break). */}
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span id="shift-break">{s.hoursBreak}</span>
+          <div role="group" aria-labelledby="shift-break" className="inline-flex items-center rounded-[10px] border border-line bg-card">
+            <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
+              aria-label={`${s.hoursBreak} −`} disabled={brk <= 0} onClick={() => (setBrkDir("down"), setBrk(Math.max(0, brk - 0.5)))}>
+              <Minus aria-hidden className="size-4" />
+            </button>
+            <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
+              <Roll value={brk} dir={brkDir} />
+            </output>
+            <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
+              aria-label={`${s.hoursBreak} +`} disabled={brk >= Math.min(8, Math.min(length, maxLength) - 1)} onClick={() => (setBrkDir("up"), setBrk(brk + 0.5))}>
+              <Plus aria-hidden className="size-4" />
+            </button>
+          </div>
+          <span className="text-muted">{s.hoursBreakHint}</span>
         </div>
         {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
         <button type="submit" className="btn-ghost self-start" disabled={!ok || busy}>{s.saveHours}</button>
