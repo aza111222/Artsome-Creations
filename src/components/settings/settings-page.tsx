@@ -10,7 +10,8 @@ import type { SettingKey } from "@/lib/settings";
 import { AccessTab } from "./access-tab";
 import { PaymentsTab, WorkHoursForm, type Hours, type MethodRow } from "./payments-tab";
 import { RatesTab } from "./rates-tab";
-import { CostsMock } from "./costs-mock";
+import { CostsTab, type Staff } from "./costs-tab";
+import type { Expense, HourCost, Member } from "@/lib/costs";
 import { toast } from "@/lib/motion";
 import { SETTINGS_SECTIONS, sectionOf, type SettingsSection } from "@/lib/settings-sections";
 
@@ -20,12 +21,14 @@ export function SettingsPage({
   methods,
   hours,
   costs,
+  kharcha,
 }: {
   rows: RateRow[] | null;
   settings: Record<SettingKey, boolean> | null;
   methods: MethodRow[] | null;
   hours: Hours | null;
   costs: Costs | null;
+  kharcha: { expenses: Expense[]; team: Member[]; cost: HourCost; staff: Staff[] } | null;
 }) {
   const { t } = useLanguage();
   const section = sectionOf(usePathname());
@@ -34,7 +37,7 @@ export function SettingsPage({
   // Numbers count up once, only when the page opens on Services.
   const [opened, setOpened] = useState(section !== "services");
 
-  if (!rows || !settings || !methods || !hours || !costs)
+  if (!rows || !settings || !methods || !hours || !costs || !kharcha)
     return (
       <p role="alert" className="text-muted">
         {t.rates.loadFailed}
@@ -59,7 +62,7 @@ export function SettingsPage({
         <WorkHoursForm key={JSON.stringify(hours)} hours={hours} onSaved={() => toast(t.settings.saved)} />
       </div>
     ),
-    costs: <CostsMock />,
+    costs: <CostsTab {...kharcha} />,
     payments: <PaymentsTab methods={methods} />,
     access: <AccessTab settings={settings} />,
   };

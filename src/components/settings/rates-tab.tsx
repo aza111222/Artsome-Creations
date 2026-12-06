@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { EyeOff, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -744,11 +745,12 @@ function CostStrip({
 
   async function save() {
     const read = (s: string) => (s.trim() === "" ? null : parseMoney(s));
-    const a = read(perHour);
+    // When Kharcha works the hour out, the typed number stays as it was (only a fallback).
+    const a = costs.fromTeam ? (costs.manualPerHour ?? null) : read(perHour);
     const b = read(rate);
     const m = read(markup);
     if (
-      (perHour.trim() && (a === null || a <= 0)) ||
+      (!costs.fromTeam && perHour.trim() && (a === null || a <= 0)) ||
       (rate.trim() && (b === null || b <= 0)) ||
       (markup.trim() && (m === null || m <= 0 || m > 500))
     )
@@ -773,6 +775,11 @@ function CostStrip({
           <span>
             <span className="text-muted">{c.perHour}</span>{" "}
             <b className="tabular-nums">{show(costs.perHour)}</b>
+            {costs.fromTeam ? (
+              <Link href="/settings/costs" className="ml-1.5 text-xs font-semibold text-accent underline underline-offset-2">
+                {c.fromKharcha}
+              </Link>
+            ) : null}
           </span>
           <span>
             <span className="text-muted">{c.usdRate}</span>{" "}
@@ -812,7 +819,7 @@ function CostStrip({
       }}
     >
       {[
-        { label: c.perHour, value: perHour, set: setPerHour, pct: false },
+        ...(costs.fromTeam ? [] : [{ label: c.perHour, value: perHour, set: setPerHour, pct: false }]),
         { label: c.usdRate, value: rate, set: setRate, pct: false },
         { label: c.markupField, value: markup, set: setMarkup, pct: true },
       ].map((f) => (
