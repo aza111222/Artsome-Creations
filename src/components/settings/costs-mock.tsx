@@ -125,16 +125,16 @@ export function CostsMock() {
                   <span className="block truncate text-sm text-muted tabular-nums">
                     {p.pay === "piece"
                       ? ur
-                        ? `Kaam ke hisab se: Rs ${p.salary} fi ghanta, order ke kharche mein`
-                        : `Paid per job: Rs ${p.salary} an hour, added to each order's cost`
+                        ? "Freelancer: har kaam ki fixed price, us order ke kharche mein"
+                        : "Freelancer: fixed price per job, added to that order's cost"
                       : p.pay === "contract"
-                        ? (ur ? `Contract ${p.until} tak · ` : `Contract until ${p.until} · `) + (ur ? `${p.hours} ghante × ${p.days} din = ${monthHours(p)} ghante mahina` : `${p.hours} h × ${p.days} days = ${monthHours(p)} h a month`)
+                        ? (ur ? `Contract ${p.until} tak · ` : `Contract until ${p.until} · `) + (ur ? `9 − 1 break = 8 × ${p.days} din = ${monthHours(p)} ghante` : `${p.hours} h × ${p.days} days = ${monthHours(p)} h a month`)
                         : p.artist
                       ? ur
-                        ? `${p.hours} ghante × ${p.days} din hafta = ${monthHours(p)} ghante mahina`
+                        ? `9 ghante shift − 1 break = 8 × ${p.days} din = ${monthHours(p)} kaam ke ghante`
                         : `${p.hours} h × ${p.days} days a week = ${monthHours(p)} h a month`
                       : ur
-                        ? "Artist nahi: sirf kharche mein"
+                        ? "Timer nahi: tankhwah sirf kharche mein"
                         : "Not an artist: counted in costs only"}
                   </span>
                 </span>
@@ -254,10 +254,10 @@ function PersonSheet({ ur, onClose }: { ur: boolean; onClose: () => void }) {
       </label>
       <div className="flex flex-col gap-1.5">
         <span className="font-bold">{ur ? "Kaise kaam karta hai" : "How they work"}</span>
-        <Pills items={ur ? ["Pakki naukri", "Contract", "Kaam ke hisab se"] : ["Permanent", "Contract", "Per job"]} on={1} />
+        <Pills items={ur ? ["Pakki naukri", "Contract", "Freelancer"] : ["Permanent", "Contract", "Per job"]} on={1} />
         <span className="text-sm text-muted">
           {ur
-            ? "Kaam ke hisab se: mahana tankhwah nahi, jab kaam mile tab paisa (fi ghanta). Yeh order ke kharche mein judta hai."
+            ? "Freelancer: mahana tankhwah nahi. Kaam dete waqt us kaam ki fixed price likhi jayegi, woh seedha us order ke kharche mein."
             : "Per job: no monthly salary, paid when given work (per hour). Added to that order's cost."}
         </span>
       </div>
@@ -283,13 +283,14 @@ function PersonSheet({ ur, onClose }: { ur: boolean; onClose: () => void }) {
         </span>
       </label>
       <div className="flex flex-wrap gap-x-6 gap-y-3">
-        <Stepper label={ur ? "Roz kaam ke ghante (break ke baghair)" : "Work hours a day (no break)"} value={8} />
+        <Stepper label={ur ? "Shift (break samait)" : "Shift (with break)"} value={9} />
+        <Stepper label={ur ? "Break" : "Break"} value={1} />
         <Stepper label={ur ? "Hafte mein din" : "Days a week"} value={6} />
       </div>
       <p className="rounded-[10px] bg-inset px-4 py-3 text-sm">
         {ur ? "Mahine mein " : "In a month "}
         <b className="tabular-nums">{ur ? "208 kaam ke ghante" : "208 work hours"}</b>
-        <span className="text-muted"> (8 × 6 × 52 ÷ 12)</span>
+        <span className="text-muted"> ((9 − 1) × 6 din × 52 ÷ 12)</span>
       </p>
     </SheetFrame>
   );
