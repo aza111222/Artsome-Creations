@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { closeDialog, Collapse, onDialogCancel, Roll, toast } from "@/lib/motion";
-import { contractEnded, monthDays, monthHours, monthlyRs, rs, type Expense, type ExpenseKind, type HourCost, type Member, type PayType } from "@/lib/costs";
+import { contractEnded, monthHours, monthlyRs, rs, type Expense, type ExpenseKind, type HourCost, type Member, type PayType } from "@/lib/costs";
 import { parseMoney } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/client";
 
@@ -108,7 +108,7 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
             const ended = contractEnded(m.contract_until);
             const shift = m.shift_hours ?? cost.shift;
             const days = m.days_per_week ?? cost.days;
-            const hours = fill(c.rowHours, { work: Math.max(shift - cost.break, 0), mdays: monthDays(days), h: monthHours(shift, cost.break, days) });
+            const hours = fill(c.rowHours, { work: Math.max(shift - cost.break, 0), days, h: monthHours(shift, cost.break, days) });
             const line =
               m.pay_type === "freelancer"
                 ? c.rowFreelancer
@@ -130,7 +130,7 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
                       {m.name}
                       {m.job ? <span className="font-normal text-muted"> · {m.job}</span> : null}
                     </b>
-                    <span className="block text-sm text-muted tabular-nums md:truncate">{line}</span>
+                    <span className="block text-sm text-muted tabular-nums">{line}</span>
                   </span>
                   <span className="font-semibold tabular-nums">{m.pay_type === "freelancer" ? c.perOrder : rs(m.salary_pkr ?? 0)}</span>
                 </button>
@@ -429,8 +429,7 @@ function PersonSheet({ row, cost, staff, onDone, onCancel }: { row: Member | nul
           {artist ? (
             <p className="flex flex-col gap-0.5 rounded-[10px] bg-inset px-4 py-3 text-sm tabular-nums">
               <b>{fill(c.monthHours, { h: monthHours(useShift, cost.break, days) })}</b>
-              <span className="text-muted">{fill(c.monthHoursWhy, { work: Math.max(useShift - cost.break, 0), mdays: monthDays(days) })}</span>
-              <span className="text-muted">{fill(c.monthDaysWhy, { mdays: monthDays(days), ydays: Math.round(days * 52), days })}</span>
+              <span className="text-muted">{fill(c.monthHoursWhy, { work: Math.max(useShift - cost.break, 0), days })}</span>
             </p>
           ) : null}
         </>
