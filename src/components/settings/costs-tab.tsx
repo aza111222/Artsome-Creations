@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { closeDialog, Collapse, onDialogCancel, Roll, toast } from "@/lib/motion";
-import { contractEnded, monthHours, monthlyRs, rs, type Expense, type ExpenseKind, type HourCost, type Member, type PayType } from "@/lib/costs";
+import { contractEnded, monthDays, monthHours, monthlyRs, rs, type Expense, type ExpenseKind, type HourCost, type Member, type PayType } from "@/lib/costs";
 import { parseMoney } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/client";
 
@@ -108,7 +108,7 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
             const ended = contractEnded(m.contract_until);
             const shift = m.shift_hours ?? cost.shift;
             const days = m.days_per_week ?? cost.days;
-            const hours = fill(c.rowHours, { shift, break: cost.break, work: Math.max(shift - cost.break, 0), days, h: monthHours(shift, cost.break, days) });
+            const hours = fill(c.rowHours, { work: Math.max(shift - cost.break, 0), mdays: monthDays(days), h: monthHours(shift, cost.break, days) });
             const line =
               m.pay_type === "freelancer"
                 ? c.rowFreelancer
@@ -429,7 +429,7 @@ function PersonSheet({ row, cost, staff, onDone, onCancel }: { row: Member | nul
           {artist ? (
             <p className="rounded-[10px] bg-inset px-4 py-3 text-sm">
               <b className="tabular-nums">{fill(c.monthHours, { h: monthHours(useShift, cost.break, days) })}</b>
-              <span className="text-muted"> {fill(c.monthHoursWhy, { shift: useShift, break: cost.break, days })}</span>
+              <span className="text-muted"> {fill(c.monthHoursWhy, { work: Math.max(useShift - cost.break, 0), mdays: monthDays(days) })}</span>
             </p>
           ) : null}
         </>
