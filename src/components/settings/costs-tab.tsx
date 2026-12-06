@@ -427,9 +427,10 @@ function PersonSheet({ row, cost, staff, onDone, onCancel }: { row: Member | nul
             <Stepper label={c.days} value={days} min={1} max={7} onChange={setDays} />
           </div>
           {artist ? (
-            <p className="rounded-[10px] bg-inset px-4 py-3 text-sm">
-              <b className="tabular-nums">{fill(c.monthHours, { h: monthHours(useShift, cost.break, days) })}</b>
-              <span className="text-muted"> {fill(c.monthHoursWhy, { work: Math.max(useShift - cost.break, 0), mdays: monthDays(days) })}</span>
+            <p className="flex flex-col gap-0.5 rounded-[10px] bg-inset px-4 py-3 text-sm tabular-nums">
+              <b>{fill(c.monthHours, { h: monthHours(useShift, cost.break, days) })}</b>
+              <span className="text-muted">{fill(c.monthHoursWhy, { work: Math.max(useShift - cost.break, 0), mdays: monthDays(days) })}</span>
+              <span className="text-muted">{fill(c.monthDaysWhy, { mdays: monthDays(days), ydays: Math.round(days * 52), days })}</span>
             </p>
           ) : null}
         </>
