@@ -31,6 +31,10 @@ export type HourCost = {
   per_hour: number | null;
   artist_part: number | null;
   studio_part: number | null;
+  office: number;
+  longest: number;
+  office_hours: number;
+  per_office_hour: number | null;
 };
 
 /** Rupees a month for one cost: dollars at the rate, a yearly amount split over 12. Null when a dollar rate is missing. */

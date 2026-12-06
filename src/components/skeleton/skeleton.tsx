@@ -163,15 +163,18 @@ function ServicesBones() {
 
 /** Office hours (WorkHoursForm): intro text, then the card. Phone rows wrap, so they get extra lines. */
 function StudioBones() {
+  // Office time (title, hint, days, from/hours/ends, min note) | shift (title, hint, steppers, note) | save.
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       <div className="flex flex-col">
         <Line w="w-full" className="!h-[22px]" />
-        <Line w="w-full" className="!h-[22px]" />
-        <Line w="w-2/3" className="!h-[22px]" />
         <Line w="w-1/2" className="!h-[22px] md:hidden" />
       </div>
       <div className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
+        <div className="flex flex-col gap-0.5">
+          <Line w="w-32" className="!h-[22px]" />
+          <Line w="w-96 max-w-full" size="sm" />
+        </div>
         <div className="flex flex-wrap gap-2">
           {Array.from({ length: 7 }, (_, i) => (
             <Bone key={i} className="h-9 w-[52px] rounded-full" />
@@ -182,12 +185,21 @@ function StudioBones() {
           <Bone className="h-[42px] w-44 rounded-[10px]" />
           <Line w="w-36" size="sm" />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Line w="w-10" size="sm" />
-          <Bone className="h-[42px] w-[122px] rounded-[10px]" />
-          <Line w="w-64" size="sm" />
+        <Line w="w-64" size="sm" className="-mt-2" />
+        <div className="flex flex-col gap-3 border-t border-line pt-4">
+          <div className="flex flex-col gap-0.5">
+            <Line w="w-16" className="!h-[22px]" />
+            <Line w="w-full" size="sm" />
+            <Line w="w-1/3" size="sm" />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Bone className="h-[42px] w-40 rounded-[10px]" />
+            <Bone className="h-[42px] w-40 rounded-[10px]" />
+            <Line w="w-40" size="sm" />
+          </div>
+          <Line w="w-80 max-w-full" size="sm" />
         </div>
-        <Bone className="h-11 w-28 rounded-[10px]" />
+        <Bone className="h-11 w-36 rounded-[10px]" />
       </div>
     </div>
   );
@@ -233,6 +245,10 @@ function CostsBones() {
         </div>
         <span className="flex flex-col">
           <Line w="w-full" size="sm" />
+          <Line w="w-2/3" size="sm" className="sm:hidden" />
+        </span>
+        <span className="flex flex-col">
+          <Line w="w-full" size="sm" />
           <Line w="w-1/2" size="sm" />
           <Line w="w-full" size="sm" className="sm:hidden" />
           <Line w="w-1/3" size="sm" className="sm:hidden" />
@@ -240,12 +256,12 @@ function CostsBones() {
       </div>
       {[5, 4].map((n, k) => (
         <div key={k} className="flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between">
-            <Line w="w-36" className="!h-[28px]" />
-            <Line w="w-16" size="sm" />
-          </div>
+          <Line w="w-36" className="!h-[28px]" />
           <div className="-mx-2 flex flex-col">{rows(n, k ? "rounded-full" : "rounded-lg")}</div>
-          <Bone className="h-11 w-36 rounded-[10px]" />
+          <div className="flex items-center justify-between">
+            <Bone className="h-11 w-36 rounded-[10px]" />
+            <Line w="w-28" />
+          </div>
         </div>
       ))}
     </div>

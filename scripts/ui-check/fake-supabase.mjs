@@ -66,7 +66,7 @@ const METHODS0 = () => [
   { id: "m5", kind: "payoneer", provider: "Payoneer", account_title: "Artsome Creations", account_number: "pay@artsome.studio", currency: "USD", auto_confirm: false, qr_path: null, enabled: true },
 ];
 let methods = METHODS0();
-let hours = { work_start_hour: 21, work_end_hour: 6, work_days: 63, work_break_hours: 1 };
+let hours = { work_start_hour: 21, work_end_hour: 6, work_days: 63, work_break_hours: 1, shift_hours: 9 };
 // Kharcha (Owner): monthly costs and team. Same arithmetic as studio_hour_cost in the database.
 const EXPENSES0 = () => [
   { id: "e1", name: "Office rent", kind: "rent", amount: 60000, currency: "PKR", every: "month", created_at: "1" },
@@ -86,9 +86,24 @@ let expenses = EXPENSES0();
 let team = TEAM0();
 let nextId = 100;
 let delayMs = 0;
+function officeLen() {
+  return hours.work_end_hour > hours.work_start_hour ? hours.work_end_hour - hours.work_start_hour : hours.work_end_hour + 24 - hours.work_start_hour;
+}
+function longestShift() {
+  const today = new Date().toISOString().slice(0, 10);
+  const own = team.filter((m) => m.pay_type !== "freelancer" && (!m.contract_until || m.contract_until >= today)).map((m) => m.shift_hours ?? 0);
+  return Math.max(hours.shift_hours ?? officeLen(), ...own);
+}
+function fitOffice(len) {
+  if (len == null || len >= 24 || len <= officeLen()) return;
+  let end = hours.work_start_hour + Math.ceil(len);
+  if (end > 24) end -= 24;
+  hours = { ...hours, work_end_hour: end };
+}
 function hourCost() {
   const rate = studioCosts.usd_rate ?? null;
-  const shift = hours.work_end_hour > hours.work_start_hour ? hours.work_end_hour - hours.work_start_hour : hours.work_end_hour + 24 - hours.work_start_hour;
+  const office = officeLen();
+  const shift = hours.shift_hours ?? office;
   const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => hours.work_days & (1 << d)).length;
   const brk = hours.work_break_hours ?? 1;
   const costs = expenses.filter((e) => e.currency === "PKR" || rate).reduce((s, e) => s + (e.currency === "USD" ? e.amount * rate : e.amount) / (e.every === "year" ? 12 : 1), 0);
@@ -105,6 +120,9 @@ function hourCost() {
     per_hour: hrs > 0 ? Math.round(total / hrs) : null,
     artist_part: hrs > 0 ? Math.round(artistPay / hrs) : null,
     studio_part: hrs > 0 ? Math.round((costs + otherPay) / hrs) : null,
+    office, longest: longestShift(),
+    office_hours: Math.round(office * days * 52 / 12 * 10) / 10,
+    per_office_hour: office * days > 0 ? Math.round(total / (office * days * 52 / 12)) : null,
   };
 }
 // Price list of the lead on screen. PKR rates: [default, minimum].
@@ -150,7 +168,8 @@ const SCENES = {
     savedQuote("sent", { id: "44444444-4444-4444-8444-444444444442", version: 2, client_total: 72, final_total: 72, deadline: "2027-01-10" });
     quotes.push({ ...quotes[0], id: "44444444-4444-4444-8444-444444444441", version: 1, status: "superseded" });
   },
-  owner: () => ((role = "owner"), (expenses = EXPENSES0()), (team = TEAM0())),
+  owner: () => ((role = "owner"), (expenses = EXPENSES0()), (team = TEAM0()), (hours = { work_start_hour: 21, work_end_hour: 6, work_days: 63, work_break_hours: 1, shift_hours: 9 })),
+  owner_no_artists: () => ((role = "owner"), (expenses = EXPENSES0()), (team = TEAM0().filter((m) => !m.is_artist || m.pay_type === "freelancer"))),
   owner_no_costs: () => ((role = "owner"), (expenses = []), (team = [])),
   brief_draft: () => ((role = "salesperson"), (state.brief = brief("draft")), (quotes = []), (lines = [])),
   // 10 emotes: the Owner's 10+ step lowers the rate without approval.
@@ -420,7 +439,12 @@ function rpc(name, a) {
     return row.id;
   }
   if (name === "delete_payment_method") return (methods = methods.filter((m) => m.id !== a.p_id)), null;
-  if (name === "save_work_hours") return (hours = { ...hours, work_start_hour: a.p_start, work_end_hour: a.p_end, work_days: a.p_days }), null;
+  if (name === "save_work_hours") {
+    const len = a.p_end > a.p_start ? a.p_end - a.p_start : a.p_end + 24 - a.p_start;
+    if (len < longestShift()) throw Object.assign(new Error("office_too_short"), { code: "22023" });
+    return (hours = { ...hours, work_start_hour: a.p_start, work_end_hour: a.p_end, work_days: a.p_days }), null;
+  }
+  if (name === "save_shift") return (hours = { ...hours, shift_hours: a.p_shift, work_break_hours: a.p_break }), fitOffice(a.p_shift), null;
   if (name === "save_break_hours") return (hours = { ...hours, work_break_hours: a.p_hours }), null;
   if (name === "studio_hour_cost") return hourCost();
   if (name === "save_expense") {
@@ -435,6 +459,7 @@ function rpc(name, a) {
       salary_pkr: p.pay_type === "freelancer" ? null : p.salary, is_artist: !!p.artist, shift_hours: p.shift_hours ?? null,
       days_per_week: p.days ?? null, contract_until: p.pay_type === "contract" ? p.until : null, created_at: String(nextId) };
     team = p.id ? team.map((m) => (m.id === p.id ? { ...row, created_at: m.created_at } : m)) : [...team, row];
+    fitOffice(row.shift_hours);
     return row.id;
   }
   if (name === "delete_team_member") return (team = team.filter((m) => m.id !== a.p_id)), null;

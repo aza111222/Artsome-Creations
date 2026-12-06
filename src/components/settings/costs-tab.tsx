@@ -37,8 +37,9 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
       <section className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div className="flex flex-col gap-1">
-            <span className="text-sm text-muted">{c.hourLabel}</span>
-            <b className="font-display text-4xl tabular-nums">{cost.per_hour == null ? "—" : rs(cost.per_hour)}</b>
+            {/* No artists yet: show what an open office hour costs instead of a dash. */}
+            <span className="text-sm text-muted">{cost.per_hour == null ? c.officeHourLabel : c.hourLabel}</span>
+            <b className="font-display text-4xl tabular-nums">{rs(cost.per_hour ?? cost.per_office_hour ?? 0)}</b>
           </div>
           {cost.per_hour != null ? (
             <span className="flex flex-col gap-0.5 text-sm text-muted tabular-nums sm:items-end sm:text-right">
@@ -58,14 +59,14 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
             {c.missingRate}
           </p>
         ) : null}
+        {cost.per_hour != null && cost.per_office_hour != null ? (
+          <p className="text-sm text-muted tabular-nums">{fill(c.officeLine, { rs: rs(cost.per_office_hour), total: rs(cost.total), hours: cost.office_hours })}</p>
+        ) : null}
         <p className="text-sm text-muted">{cost.per_hour == null ? c.noArtists : `${c.splitHint} ${c.estimate}`}</p>
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-lg">{c.costsTitle}</h3>
-          <span className="text-sm text-muted tabular-nums">{rs(cost.costs)}</span>
-        </div>
+        <h3 className="text-lg">{c.costsTitle}</h3>
         {expenses.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{c.noCosts}</p> : null}
         <ul className="-mx-2 flex flex-col">
           {expenses.map((e) => {
@@ -91,17 +92,19 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
             );
           })}
         </ul>
-        <button type="button" className="btn-ghost btn-compact self-start" onClick={() => setSheet({ type: "cost", row: null })}>
-          <Plus aria-hidden className="size-4" />
-          {c.addCost}
-        </button>
+        <div className="flex items-center justify-between gap-3">
+          <button type="button" className="btn-ghost btn-compact" onClick={() => setSheet({ type: "cost", row: null })}>
+            <Plus aria-hidden className="size-4" />
+            {c.addCost}
+          </button>
+          <span className="tabular-nums">
+            <span className="text-muted">{c.total}</span> <b>{rs(cost.costs)}</b>
+          </span>
+        </div>
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-lg">{c.teamTitle}</h3>
-          <span className="text-sm text-muted tabular-nums">{rs(pay)}</span>
-        </div>
+        <h3 className="text-lg">{c.teamTitle}</h3>
         {team.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{c.noTeam}</p> : null}
         <ul className="-mx-2 flex flex-col">
           {team.map((m) => {
@@ -138,10 +141,15 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
             );
           })}
         </ul>
-        <button type="button" className="btn-ghost btn-compact self-start" onClick={() => setSheet({ type: "person", row: null })}>
-          <Plus aria-hidden className="size-4" />
-          {c.addPerson}
-        </button>
+        <div className="flex items-center justify-between gap-3">
+          <button type="button" className="btn-ghost btn-compact" onClick={() => setSheet({ type: "person", row: null })}>
+            <Plus aria-hidden className="size-4" />
+            {c.addPerson}
+          </button>
+          <span className="tabular-nums">
+            <span className="text-muted">{c.total}</span> <b>{rs(pay)}</b>
+          </span>
+        </div>
       </section>
 
       {sheet?.type === "cost" ? (
@@ -367,7 +375,7 @@ function PersonSheet({ row, cost, staff, onDone, onCancel }: { row: Member | nul
                 shift_hours: !freelancer && own ? shift : null, days: freelancer || days === cost.days ? null : days,
               },
             }),
-          c.saved,
+          !freelancer && own && shift > cost.office ? fill(c.officeExtended, { h: Math.ceil(shift) }) : c.saved,
           close,
           c.errors.invalidMember,
         )
@@ -423,7 +431,7 @@ function PersonSheet({ row, cost, staff, onDone, onCancel }: { row: Member | nul
             <span className="text-sm text-muted">{c.shiftHint}</span>
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-3">
-            {own ? <Stepper label={c.shiftHours} value={shift} min={1} max={24} onChange={setShift} /> : null}
+            {own ? <Stepper label={c.shiftHours} value={shift} min={1} max={23} onChange={setShift} /> : null}
             <Stepper label={c.days} value={days} min={1} max={7} onChange={setDays} />
           </div>
           {artist ? (

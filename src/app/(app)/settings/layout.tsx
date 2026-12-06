@@ -39,7 +39,7 @@ async function Settings() {
       .from("payment_methods")
       .select("id, kind, provider, account_title, account_number, currency, auto_confirm, qr_path, enabled")
       .order("sort"),
-    supabase.from("studio_numbers").select("key, value").in("key", ["work_start_hour", "work_end_hour", "work_days", "work_break_hours"]),
+    supabase.from("studio_numbers").select("key, value").in("key", ["work_start_hour", "work_end_hour", "work_days", "work_break_hours", "shift_hours"]),
     supabase.from("service_production_hours").select("service_key, hours_per_unit"),
     supabase.from("service_package_steps").select("service_key, min_qty, pct").order("min_qty"),
     supabase.from("studio_costs").select("key, value"),
@@ -95,7 +95,7 @@ async function Settings() {
       rows={rows}
       settings={toSettings(settings.data)}
       methods={methods.data as MethodRow[]}
-      hours={{ start: n("work_start_hour", 10), end: n("work_end_hour", 19), days: n("work_days", 63), brk: n("work_break_hours", 1) }}
+      hours={{ start: n("work_start_hour", 10), end: n("work_end_hour", 19), days: n("work_days", 63), brk: n("work_break_hours", 1), shift: cost1.shift, longest: cost1.longest }}
       // Once the team has an artist, the hour cost comes from Kharcha; the old typed number is only a fallback.
       costs={{
         perHour: cost1.per_hour ?? cost("cost_per_hour_pkr"),

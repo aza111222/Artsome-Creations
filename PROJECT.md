@@ -179,6 +179,8 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 - PM/HR/Admin/Sales: timer nahi, tankhwah sirf kharche mein. Asal Rs/ghanta baad mein task timer se (login/logout se nahi).
 - Services ki cost patti: team mein artist ho to Rs/ghanta Kharcha se aata hai ("Kharcha se" link); haath wala number sirf fallback.
 - DB: studio_expenses, team_costs, studio_numbers.work_break_hours, studio_hour_cost() (migration 20261206090000_costs_team).
+- (7 Dec) Office ka waqt aur shift alag: office (khulna/band, clients availability dekhte hain) shift se lamba ho sakta hai (shifts aage peeche), kabhi chhota nahi. Kisi ki lambi shift (ya aam shift) office se lambi ho to band hone ka waqt khud aage chala jata hai. Aam shift (break samait, default 9) + break Kaam ke ghante mein. studio_numbers.shift_hours, save_shift(), fit_office().
+- (7 Dec) Artist na hon to Kharcha par "Office ka 1 khula ghanta" = kul kharcha ÷ mahine ke office ghante. Artist hon to yeh line neeche bhi dikhti hai. Kul raqam list ke neeche.
 
 ## Kaam ke rules
 - Owner se asaan Roman Urdu mein baat, jawab chhote (message limit).
