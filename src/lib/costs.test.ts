@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contractEnded, monthHours, monthlyRs } from "./costs";
+import { contractEnded, monthDays, monthHours, monthlyRs } from "./costs";
 
 describe("kharcha arithmetic", () => {
   it("turns dollars and yearly costs into rupees a month", () => {
@@ -14,6 +14,8 @@ describe("kharcha arithmetic", () => {
     expect(monthHours(9, 1, 6)).toBe(208);
     expect(monthHours(5, 1, 5)).toBe(86.7);
     expect(monthHours(1, 1, 6)).toBe(0);
+    expect(monthDays(6)).toBe(26);
+    expect(monthDays(5)).toBe(21.7);
   });
 
   it("ends a contract the day after its last day", () => {

@@ -45,6 +45,11 @@ export function monthHours(shift: number, brk: number, days: number): number {
   return Math.round(Math.max(shift - brk, 0) * days * (52 / 12) * 10) / 10;
 }
 
+/** Work days in a month: days a week × 52 weeks ÷ 12 months (6 days -> 26). */
+export function monthDays(days: number): number {
+  return Math.round(days * (52 / 12) * 10) / 10;
+}
+
 /** A contract counts until (and on) its last day. */
 export function contractEnded(until: string | null, today = new Date().toISOString().slice(0, 10)): boolean {
   return until != null && until < today;
