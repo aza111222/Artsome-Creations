@@ -7,10 +7,9 @@ import { useLanguage } from "@/lib/i18n";
 import { closeDialog, onDialogCancel } from "@/lib/motion";
 
 type Cost = { name: string; icon: LucideIcon; amount: number; cur: "PKR" | "USD"; every: "month" | "year"; kind: string; kindUr: string };
-type Person = { name: string; role: string; salary: number; artist: boolean; hours: number; days: number };
+type Person = { name: string; role: string; salary: number; artist: boolean; hours: number; days: number; pay: "fixed" | "contract" | "piece"; until?: string };
 
 const USD = 280;
-const SHARE = 85;
 const COSTS: Cost[] = [
   { name: "Office rent", icon: Home, amount: 60000, cur: "PKR", every: "month", kind: "Rent", kindUr: "Kiraya" },
   { name: "Electricity", icon: Zap, amount: 25000, cur: "PKR", every: "month", kind: "Bills", kindUr: "Bills" },
@@ -19,10 +18,11 @@ const COSTS: Cost[] = [
   { name: "Moho Pro", icon: AppWindow, amount: 120, cur: "USD", every: "year", kind: "Software", kindUr: "Software" },
 ];
 const TEAM: Person[] = [
-  { name: "Ali Raza", role: "Artist", salary: 60000, artist: true, hours: 8, days: 6 },
-  { name: "Sara Khan", role: "Artist", salary: 55000, artist: true, hours: 8, days: 6 },
-  { name: "Usman Tariq", role: "PM", salary: 70000, artist: false, hours: 8, days: 6 },
-  { name: "Hina Malik", role: "Salesperson", salary: 40000, artist: false, hours: 6, days: 6 },
+  { name: "Ali Raza", role: "Artist", salary: 60000, artist: true, hours: 8, days: 6, pay: "fixed" },
+  { name: "Sara Khan", role: "Artist", salary: 55000, artist: true, hours: 8, days: 6, pay: "contract", until: "30 Jun 2027" },
+  { name: "Usman Tariq", role: "PM", salary: 70000, artist: false, hours: 8, days: 6, pay: "fixed" },
+  { name: "Hina Malik", role: "Salesperson", salary: 40000, artist: false, hours: 8, days: 6, pay: "fixed" },
+  { name: "Bilal Ahmed", role: "Artist", salary: 600, artist: true, hours: 0, days: 0, pay: "piece" },
 ];
 
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
@@ -36,10 +36,11 @@ export function CostsMock() {
   const [sheet, setSheet] = useState<"cost" | "person" | null>(null);
 
   const costTotal = COSTS.reduce((s, c) => s + monthly(c), 0);
-  const teamTotal = TEAM.reduce((s, p) => s + p.salary, 0);
-  const artists = TEAM.filter((p) => p.artist);
+  const monthlyTeam = TEAM.filter((p) => p.pay !== "piece");
+  const teamTotal = monthlyTeam.reduce((s, p) => s + p.salary, 0);
+  const artists = monthlyTeam.filter((p) => p.artist);
   const allHours = artists.reduce((s, p) => s + monthHours(p), 0);
-  const workHours = Math.round((allHours * SHARE) / 100);
+  const workHours = allHours;
   const perHour = (costTotal + teamTotal) / workHours;
 
   return (
@@ -66,21 +67,11 @@ export function CostsMock() {
           <Stat label={ur ? "Tankhwahen" : "Salaries"} value={rs(teamTotal)} />
           <Stat label={ur ? `${artists.length} artists ke ghante` : `${artists.length} artists' hours`} value={`${allHours} h`} />
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-          <span id="share">{ur ? "Asal kaam par waqt" : "Time on real work"}</span>
-          <div role="group" aria-labelledby="share" className="inline-flex items-center rounded-[10px] border border-line bg-card">
-            <button type="button" className="inline-flex size-10 items-center justify-center text-muted hover:text-text" aria-label="Less">
-              <Minus aria-hidden className="size-4" />
-            </button>
-            <output className="min-w-12 text-center font-semibold tabular-nums">{SHARE}%</output>
-            <button type="button" className="inline-flex size-10 items-center justify-center text-muted hover:text-text" aria-label="More">
-              <Plus aria-hidden className="size-4" />
-            </button>
-          </div>
-          <span className="text-muted">
-            {ur ? "Baqi: break, meeting, galti theek karna" : "The rest: breaks, meetings, fixing mistakes"}
-          </span>
-        </div>
+        <p className="text-sm text-muted">
+          {ur
+            ? "Abhi yeh andaza hai. Task timer aane ke baad har mahine ka asal number bhi yahan dikhega."
+            : "This is an estimate for now. Once the task timer is in, each month's real number shows here too."}
+        </p>
       </section>
 
       <section className="flex flex-col gap-2.5">
@@ -124,7 +115,7 @@ export function CostsMock() {
           {TEAM.map((p) => (
             <li key={p.name}>
               <button type="button" onClick={() => setSheet("person")} className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2.5 text-left transition-colors hover:bg-soft">
-                <span aria-hidden className={`flex size-9 flex-none items-center justify-center rounded-full text-sm font-bold ${p.artist ? "bg-soft text-accent" : "bg-inset text-muted"}`}>
+                <span aria-hidden className={`flex size-9 flex-none items-center justify-center rounded-full text-sm font-bold ${p.artist && p.pay !== "piece" ? "bg-soft text-accent" : "bg-inset text-muted"}`}>
                   {p.name.split(" ").map((w) => w[0]).join("")}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -132,7 +123,13 @@ export function CostsMock() {
                     {p.name} <span className="font-normal text-muted">· {p.role}</span>
                   </b>
                   <span className="block truncate text-sm text-muted tabular-nums">
-                    {p.artist
+                    {p.pay === "piece"
+                      ? ur
+                        ? `Kaam ke hisab se: Rs ${p.salary} fi ghanta, order ke kharche mein`
+                        : `Paid per job: Rs ${p.salary} an hour, added to each order's cost`
+                      : p.pay === "contract"
+                        ? (ur ? `Contract ${p.until} tak · ` : `Contract until ${p.until} · `) + (ur ? `${p.hours} ghante × ${p.days} din = ${monthHours(p)} ghante mahina` : `${p.hours} h × ${p.days} days = ${monthHours(p)} h a month`)
+                        : p.artist
                       ? ur
                         ? `${p.hours} ghante × ${p.days} din hafta = ${monthHours(p)} ghante mahina`
                         : `${p.hours} h × ${p.days} days a week = ${monthHours(p)} h a month`
@@ -141,7 +138,7 @@ export function CostsMock() {
                         : "Not an artist: counted in costs only"}
                   </span>
                 </span>
-                <span className="font-semibold tabular-nums">{rs(p.salary)}</span>
+                <span className="font-semibold tabular-nums">{p.pay === "piece" ? (ur ? "Har order" : "Per order") : rs(p.salary)}</span>
               </button>
             </li>
           ))}
@@ -250,16 +247,30 @@ function PersonSheet({ ur, onClose }: { ur: boolean; onClose: () => void }) {
     <SheetFrame title={ur ? "Team member" : "Team member"} ur={ur} onClose={onClose} remove={ur ? "Team se hatayen" : "Remove from team"}>
       <label className="flex flex-col gap-1.5 font-bold">
         {ur ? "Kaun" : "Who"}
-        <input className="field font-normal" defaultValue="Ali Raza" />
+        <input className="field font-normal" defaultValue="Sara Khan" />
         <span className="text-sm font-normal text-muted">
           {ur ? "App ke users mein se chunein, ya naam likhein (account na ho to bhi)." : "Pick from the app's users, or type a name (no account needed)."}
         </span>
+      </label>
+      <div className="flex flex-col gap-1.5">
+        <span className="font-bold">{ur ? "Kaise kaam karta hai" : "How they work"}</span>
+        <Pills items={ur ? ["Pakki naukri", "Contract", "Kaam ke hisab se"] : ["Permanent", "Contract", "Per job"]} on={1} />
+        <span className="text-sm text-muted">
+          {ur
+            ? "Kaam ke hisab se: mahana tankhwah nahi, jab kaam mile tab paisa (fi ghanta). Yeh order ke kharche mein judta hai."
+            : "Per job: no monthly salary, paid when given work (per hour). Added to that order's cost."}
+        </span>
+      </div>
+      <label className="flex flex-col gap-1.5 font-bold">
+        {ur ? "Contract kab tak" : "Contract until"}
+        <input className="field font-normal" defaultValue="30 Jun 2027" />
+        <span className="text-sm font-normal text-muted">{ur ? "Is tareekh ke baad khud hisab se nikal jata hai." : "Drops out of the numbers by itself after this date."}</span>
       </label>
       <label className="flex flex-col gap-1.5 font-bold">
         {ur ? "Tankhwah (mahina)" : "Salary (a month)"}
         <span className="relative">
           <span className="absolute top-1/2 left-3.5 -translate-y-1/2 font-normal text-muted">Rs</span>
-          <input className="field !pl-10 font-normal tabular-nums" defaultValue="60,000" inputMode="numeric" />
+          <input className="field !pl-10 font-normal tabular-nums" defaultValue="55,000" inputMode="numeric" />
         </span>
       </label>
       <label className="flex items-start gap-3">
@@ -272,7 +283,7 @@ function PersonSheet({ ur, onClose }: { ur: boolean; onClose: () => void }) {
         </span>
       </label>
       <div className="flex flex-wrap gap-x-6 gap-y-3">
-        <Stepper label={ur ? "Roz ke ghante" : "Hours a day"} value={8} />
+        <Stepper label={ur ? "Roz kaam ke ghante (break ke baghair)" : "Work hours a day (no break)"} value={8} />
         <Stepper label={ur ? "Hafte mein din" : "Days a week"} value={6} />
       </div>
       <p className="rounded-[10px] bg-inset px-4 py-3 text-sm">
