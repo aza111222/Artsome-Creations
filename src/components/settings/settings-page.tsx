@@ -10,6 +10,7 @@ import type { SettingKey } from "@/lib/settings";
 import { AccessTab } from "./access-tab";
 import { PaymentsTab, WorkHoursForm, type Hours, type MethodRow } from "./payments-tab";
 import { RatesTab } from "./rates-tab";
+import { CostsMock } from "./costs-mock";
 import { toast } from "@/lib/motion";
 import { SETTINGS_SECTIONS, sectionOf, type SettingsSection } from "@/lib/settings-sections";
 
@@ -58,6 +59,7 @@ export function SettingsPage({
         <WorkHoursForm key={JSON.stringify(hours)} hours={hours} onSaved={() => toast(t.settings.saved)} />
       </div>
     ),
+    costs: <CostsMock />,
     payments: <PaymentsTab methods={methods} />,
     access: <AccessTab settings={settings} />,
   };

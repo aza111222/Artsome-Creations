@@ -970,6 +970,7 @@ const en = {
     sections: {
       services: { title: "Services", hint: "Rates, packages, work steps" },
       studio: { title: "Working hours", hint: "Work days and timing" },
+      costs: { title: "Costs", hint: "Monthly costs and team" },
       payments: { title: "Payments", hint: "Ways to take the advance" },
       access: { title: "Access", hint: "Who can see what" },
     },

@@ -74,7 +74,7 @@ const RATE_GRID =
   "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center";
 
 /** Studio settings: section heading, then the section's own boxes. */
-export function SettingsSkeleton({ section }: { section: "services" | "studio" | "payments" | "access" }) {
+export function SettingsSkeleton({ section }: { section: "services" | "studio" | "costs" | "payments" | "access" }) {
   return (
     <Busy className="mx-auto flex max-w-4xl flex-col gap-4">
       <Line w="w-32" size="xl" />
