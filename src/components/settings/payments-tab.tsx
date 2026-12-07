@@ -2,7 +2,7 @@
 
 import { Minus, Pencil, Plus, QrCode, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { closeDialog, Collapse, d, gsap, onDialogCancel, Roll, toast, useGSAP } from "@/lib/motion";
 import { clock, shiftEnd, shiftLength, type Currency, type MethodKind } from "@/lib/order";
@@ -20,7 +20,7 @@ export type MethodRow = {
   qr_path: string | null;
   enabled: boolean;
 };
-export type Hours = { start: number; end: number; days: number; brk?: number };
+export type Hours = { start: number; end: number; days: number; brk?: number; shift?: number; longest?: number };
 
 const IBAN = /^[A-Z]{2}[0-9]{2}[A-Z0-9]{8,30}$/;
 const clean = (text: string) => text.replace(/\s/g, "").toUpperCase();
@@ -337,9 +337,11 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
   const [length, setLength] = useState(shiftLength(Number(hours.start), Number(hours.end)));
   const [days, setDays] = useState(Number(hours.days));
   const [brk, setBrk] = useState(Number(hours.brk ?? 1));
-  const [brkDir, setBrkDir] = useState<"up" | "down">("up");
+  const [shift, setShift] = useState(Number(hours.shift ?? shiftLength(Number(hours.start), Number(hours.end))));
+  // Someone's own longer shift (from Kharcha): the office may not be shorter than that.
+  const longestOwn = Number(hours.longest ?? 0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<false | true | "short">(false);
   // Owner picks the start and how many hours; the end is worked out (may be the next day).
   const maxLength = start === 0 ? 24 : 23;
   const { end, nextDay } = shiftEnd(start, Math.min(length, maxLength));
@@ -348,9 +350,19 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
   const label = (h: number) => `${clock(h).hour}:00 ${clock(h).half}`;
   // Which way the numbers roll: more hours = forward (up), fewer = back (down).
   const [dir, setDir] = useState<"up" | "down">("up");
+  const minLength = Math.max(1, Math.ceil(Math.max(shift, longestOwn)));
   const step = (by: number) => {
     setDir(by > 0 ? "up" : "down");
-    setLength(Math.min(maxLength, Math.max(1, Math.min(length, maxLength) + by)));
+    setLength(Math.min(maxLength, Math.max(minLength, Math.min(length, maxLength) + by)));
+  };
+  // A longer shift than the office opens the office longer too (closing moves later).
+  const changeShift = (v: number) => {
+    setShift(v);
+    if (v > length) {
+      setDir("up");
+      setLength(Math.min(maxLength, Math.ceil(v)));
+    }
+    if (brk >= v) setBrk(Math.max(0, v - 1));
   };
 
   async function save(event: FormEvent) {
@@ -360,11 +372,11 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
     const db = createClient();
     const [one, two] = await Promise.all([
       db.rpc("save_work_hours", { p_start: start, p_end: end, p_days: days }),
-      db.rpc("save_break_hours", { p_hours: brk }),
+      db.rpc("save_shift", { p_shift: shift, p_break: brk }),
     ]);
     const failed = one.error ?? two.error;
     setBusy(false);
-    setError(Boolean(failed));
+    setError(failed ? (failed.message?.includes("office_too_short") ? "short" : true) : false);
     if (!failed) onSaved();
   }
 
@@ -374,6 +386,10 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
     <div className="flex flex-col gap-4">
       <p className="max-w-prose text-muted">{s.hoursHint}</p>
       <form onSubmit={save} className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
+        <div className="flex flex-col gap-0.5">
+          <b>{s.officeTitle}</b>
+          <span className="text-sm text-muted">{s.officeHint}</span>
+        </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label={s.hoursDays}>
           {DAYS.map((d) => {
             const on = (days & (1 << d)) !== 0;
@@ -396,7 +412,7 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
             <span id="shift-length">{s.hoursLength}</span>
             <div role="group" aria-labelledby="shift-length" className="inline-flex items-center rounded-[10px] border border-line bg-card">
               <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
-                aria-label={s.hoursLess} disabled={length <= 1} onClick={() => step(-1)}>
+                aria-label={s.hoursLess} disabled={length <= minLength} onClick={() => step(-1)}>
                 <Minus aria-hidden className="size-4" />
               </button>
               <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
@@ -420,27 +436,52 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
           </span>
           <span className="text-sm text-muted">PKT</span>
         </div>
-        {/* Break: paid, but orders count only real work hours (shift − break). */}
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span id="shift-break">{s.hoursBreak}</span>
-          <div role="group" aria-labelledby="shift-break" className="inline-flex items-center rounded-[10px] border border-line bg-card">
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
-              aria-label={`${s.hoursBreak} −`} disabled={brk <= 0} onClick={() => (setBrkDir("down"), setBrk(Math.max(0, brk - 0.5)))}>
-              <Minus aria-hidden className="size-4" />
-            </button>
-            <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
-              <Roll value={brk} dir={brkDir} />
-            </output>
-            <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
-              aria-label={`${s.hoursBreak} +`} disabled={brk >= Math.min(8, Math.min(length, maxLength) - 1)} onClick={() => (setBrkDir("up"), setBrk(brk + 0.5))}>
-              <Plus aria-hidden className="size-4" />
-            </button>
+        {length <= minLength && minLength > 1 ? (
+          <p className="-mt-2 text-sm text-muted">{s.officeMin.replace("{h}", String(minLength))}</p>
+        ) : null}
+        {/* One person's shift (break included): paid; orders count only shift − break. */}
+        <div className="flex flex-col gap-3 border-t border-line pt-4">
+          <div className="flex flex-col gap-0.5">
+            <b>{s.shiftTitle}</b>
+            <span className="text-sm text-muted">{s.shiftHint}</span>
           </div>
-          <span className="text-muted">{s.hoursBreakHint}</span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+            <HourStepper label={s.shiftLength} value={shift} min={Math.max(1, brk + 0.5)} max={23} step={0.5} onChange={changeShift} />
+            <HourStepper label={s.hoursBreak} value={brk} min={0} max={Math.min(8, shift - 0.5)} step={0.5} onChange={setBrk} />
+            <span>
+              = <b className="tabular-nums">{s.workHoursDay.replace("{h}", String(Math.max(shift - brk, 0)))}</b>
+            </span>
+          </div>
+          <span className="text-sm text-muted">{s.hoursBreakHint}</span>
         </div>
-        {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
+        {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error === "short" ? s.officeMin.replace("{h}", String(minLength)) : error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
         <button type="submit" className="btn-ghost self-start" disabled={!ok || busy}>{s.saveHours}</button>
       </form>
+    </div>
+  );
+}
+
+/** − value + for hours (rolls up or down like the office hours). */
+function HourStepper({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
+  const [dir, setDir] = useState<"up" | "down">("up");
+  const id = useId();
+  const go = (by: number) => (setDir(by > 0 ? "up" : "down"), onChange(Math.min(max, Math.max(min, value + by))));
+  return (
+    <div className="flex items-center gap-2">
+      <span id={id}>{label}</span>
+      <div role="group" aria-labelledby={id} className="inline-flex items-center rounded-[10px] border border-line bg-card">
+        <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
+          aria-label={`${label} −`} disabled={value <= min} onClick={() => go(-step)}>
+          <Minus aria-hidden className="size-4" />
+        </button>
+        <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
+          <Roll value={value} dir={dir} />
+        </output>
+        <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
+          aria-label={`${label} +`} disabled={value >= max} onClick={() => go(step)}>
+          <Plus aria-hidden className="size-4" />
+        </button>
+      </div>
     </div>
   );
 }
