@@ -689,7 +689,11 @@ export function RatesTab({
 /** Small "⋯" menu for one row. Closes on a pick, a click outside or Escape. */
 /** Orange ⚠ next to a service name; tap or click shows why (works on phones, unlike a hover title). */
 function WarnTip({ label, text }: { label: string; text: string }) {
-  const [open, setOpen] = useState(false);
+  // Computer: hover (or keyboard focus) shows it, a click does nothing. Phone (no hover): a tap opens it.
+  const [pinned, setPinned] = useState(false);
+  const [hover, setHover] = useState(false);
+  const open = pinned || hover;
+  const setOpen = setPinned;
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -703,8 +707,10 @@ function WarnTip({ label, text }: { label: string; text: string }) {
     };
   }, [open]);
   return (
-    <span ref={box} className="relative flex-none">
-      <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)}
+    <span ref={box} className="relative flex-none" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <button type="button" aria-label={label} aria-expanded={open}
+        onPointerUp={(e) => e.pointerType === "touch" && setOpen((o) => !o)}
+        onFocus={() => setHover(true)} onBlur={() => setHover(false)}
         className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-soft">
         <TriangleAlert aria-hidden className="size-[18px]" />
       </button>

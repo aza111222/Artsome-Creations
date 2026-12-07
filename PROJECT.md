@@ -182,6 +182,16 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 - (7 Dec) Office ka waqt aur shift alag: office (khulna/band, clients availability dekhte hain) shift se lamba ho sakta hai (shifts aage peeche), kabhi chhota nahi. Kisi ki lambi shift (ya aam shift) office se lambi ho to band hone ka waqt khud aage chala jata hai. Aam shift (break samait, default 9) + break Kaam ke ghante mein. studio_numbers.shift_hours, save_shift(), fit_office().
 - (7 Dec) Artist na hon to Kharcha par "Office ka 1 khula ghanta" = kul kharcha ÷ mahine ke office ghante. Artist hon to yeh line neeche bhi dikhti hai. Kul raqam list ke neeche.
 
+## 7 Dec: Sales team motivation (sirf faisle, abhi kuch nahi banana)
+- Tankhwah hamesha milti hai. Commission har Salesperson/Sale Lead ka apna mahana target; target se UPAR wali sale par % (poori sale par nahi, cliff se bachne ke liye).
+- Naye bande ka target dheere badhe (maslan 40% → 70% → 100%).
+- Naye bande ko starting period mein website ki direct (bina invite) sales pehle jayen; purana hone par direct sales sab mein barabar. Shuru aur khatam par use notification.
+- Mehnat bhi gini jaye (kitne leads se baat, kitni quotes), taake Owner ko pata ho ke banda kaam kar raha hai; senior ki guidance + Sale Lead ki nigrani.
+- Shabashi feed: har sale nahi, sirf achhi sale aur target ke hisse (25%, 50%, 75%, 100%); sab react kar sakte hain. Leaderboard nahi: har bande ko apna progress, Sale Lead/Owner ko sab ka.
+- Chhodne wale se wajah poochi jaye (kahan leak ho raha hai).
+- PM ko artist ka rupay wala Rs/ghanta nahi dikhega; raftaar, fursat aur app ka "behtar choice" dikhega. Rs/ghanta sirf Owner.
+- Services list: haath se likha USD = poori pati halki grey; Minimum kharche se kam = orange field + naam ke saath ⚠ (computer par hover, phone par tap) + list ke neeche note.
+
 ## Kaam ke rules
 - Owner se asaan Roman Urdu mein baat, jawab chhote (message limit).
 - Sirf zaroori files maango. Andaza nahi, repo check karo.
