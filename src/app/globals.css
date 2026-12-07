@@ -326,3 +326,9 @@ dialog[data-closing]::backdrop { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* A USD price typed by hand (not PKR + abroad %): soft tint so it stands out in the list and the sheet. */
+.field.own-usd {
+  background: var(--soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}

@@ -106,7 +106,8 @@ export function ServicePanel({
         <input
           inputMode="decimal"
           autoComplete="off"
-          className="field w-full !bg-card !pl-9 tabular-nums"
+          className={`field w-full !pl-9 tabular-nums ${cur === "usd" && usdWant[field] != null && form.usd[field].trim() !== "" && parseMoney(form.usd[field]) !== usdWant[field] ? "own-usd" : "!bg-card"}`}
+          title={cur === "usd" && usdWant[field] != null && form.usd[field].trim() !== "" && parseMoney(form.usd[field]) !== usdWant[field] ? t.rates.ownUsd : undefined}
           value={form[cur][field]}
           aria-invalid={invalid}
           onChange={(e) => {

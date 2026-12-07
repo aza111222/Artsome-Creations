@@ -831,6 +831,8 @@ const urLatn: Dictionary = {
   },
 
   rates: {
+    ownUsd: "Haath se likha: PKR + bahar % se nahi.",
+    ownUsdLegend: "Halke rang wala USD = haath se likha, PKR se nahi bhara.",
     list: "Price list",
     lists: { PKR: "Pakistan · PKR", USD: "Bahar · USD" },
     listsIntro: "Pakistan ke clients PKR list dekhte hain, baqi sab USD.",

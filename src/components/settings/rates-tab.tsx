@@ -229,6 +229,13 @@ export function RatesTab({
     );
   }
 
+  const anyOwnUsd = (rows ?? []).some((row) =>
+    (["low", "min"] as const).some((f) => {
+      const want = toUsd(parseMoney(drafts.PKR[row.key]?.[f] ?? ""), costs);
+      const usd = drafts.USD[row.key]?.[f] ?? "";
+      return want != null && usd.trim() !== "" && parseMoney(usd) !== want;
+    }),
+  );
   // USD typed by hand in this list stays; otherwise a PKR change fills that row's USD (+ abroad %).
   const ownUsd = useRef(new Set<string>());
   function edit(key: string, field: Field, value: string) {
@@ -285,8 +292,11 @@ export function RatesTab({
     const id = `${view}-${row.key}-${field}`;
     const other: Currency = view === "PKR" ? "USD" : "PKR";
     const spinning = spin;
+    // USD typed by hand (not PKR + abroad %): a light tint so it stands out from the rest.
+    const want = view === "USD" ? toUsd(parseMoney(drafts.PKR[row.key][field]), costs) : null;
+    const own = want != null && drafts.USD[row.key][field].trim() !== "" && parseMoney(drafts.USD[row.key][field]) !== want;
     return (
-      <label htmlFor={id} className="flex flex-col gap-1">
+      <label htmlFor={id} className="flex flex-col gap-1" title={own ? r.ownUsd : undefined}>
         <span className="text-sm text-muted md:sr-only">{label}</span>
         <span className="relative">
           <span
@@ -322,7 +332,7 @@ export function RatesTab({
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
+            className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : own && !spinning ? "own-usd" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
             value={drafts[view][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
@@ -507,6 +517,14 @@ export function RatesTab({
           })}
         </ul>
       </div>
+
+      {/* Under the list, so switching PKR/USD never moves the rows. */}
+      <Collapse show={view === "USD" && anyOwnUsd} gap={16}>
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <span aria-hidden className="field own-usd inline-block !min-h-0 size-3.5 !rounded !p-0" />
+          {r.ownUsdLegend}
+        </p>
+      </Collapse>
 
       <Collapse show={view === "PKR" && missing.length > 0} gap={16}>
         <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-text">
