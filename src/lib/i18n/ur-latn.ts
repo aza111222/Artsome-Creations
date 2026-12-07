@@ -831,6 +831,11 @@ const urLatn: Dictionary = {
   },
 
   rates: {
+    ownUsd: "Haath se likha: PKR + bahar % se nahi.",
+    belowCost: "Kharche se kam: ek unit studio ko taqreeban {cost} ki padti hai.",
+    belowCostLabel: "{name}: Minimum kharche se kam",
+    belowCostTip: "Ek unit ka kharcha taqreeban {cost}. Minimum {min} → har unit par taqreeban {loss} nuqsan.",
+    belowCostNote: "In ka Minimum kharche se kam hai: {list}. ⚠ par click karein ya service kholein to poora hisab dikhega.",
     list: "Price list",
     lists: { PKR: "Pakistan · PKR", USD: "Bahar · USD" },
     listsIntro: "Pakistan ke clients PKR list dekhte hain, baqi sab USD.",

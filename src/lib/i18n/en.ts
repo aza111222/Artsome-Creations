@@ -829,6 +829,11 @@ const en = {
   },
 
   rates: {
+    ownUsd: "Typed by hand: not PKR + abroad %.",
+    belowCost: "Below cost: one unit costs the studio about {cost}.",
+    belowCostLabel: "{name}: Minimum below cost",
+    belowCostTip: "One unit costs about {cost}. Minimum {min} → about {loss} loss per unit.",
+    belowCostNote: "Minimum is below cost for: {list}. Tap ⚠ or open the service to see the sums.",
     list: "Price list",
     lists: { PKR: "Pakistan · PKR", USD: "Abroad · USD" },
     listsIntro: "Clients in Pakistan see the PKR list, everyone else USD.",

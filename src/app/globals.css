@@ -326,3 +326,13 @@ dialog[data-closing]::backdrop { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* A USD price typed by hand (not PKR + abroad %), in the service sheet: light grey like the list row. */
+.field.own-usd {
+  background: var(--inset);
+}
+/* Minimum below what one unit costs the studio: soft orange, like other things that need attention. */
+.field.below-cost {
+  background: var(--soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}

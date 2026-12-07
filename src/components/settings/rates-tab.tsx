@@ -229,6 +229,16 @@ export function RatesTab({
     );
   }
 
+  // Minimum below one unit's cost (hours × hour cost), in the list being shown.
+  function lossOf(row: RateRow): { cost: number; minRs: number; min: string } | null {
+    const cost = row.hours && costs.perHour ? row.hours * costs.perHour : null;
+    const typed = parseMoney(drafts[view][row.key]?.min ?? "");
+    const minRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
+    if (cost == null || minRs == null || minRs >= cost) return null;
+    const min = view === "USD" ? `$${typed} (Rs ${Math.round(minRs).toLocaleString("en-US")})` : `Rs ${Math.round(minRs).toLocaleString("en-US")}`;
+    return { cost, minRs, min };
+  }
+  const belowList = rows.filter((row) => lossOf(row) != null);
   // USD typed by hand in this list stays; otherwise a PKR change fills that row's USD (+ abroad %).
   const ownUsd = useRef(new Set<string>());
   function edit(key: string, field: Field, value: string) {
@@ -285,8 +295,14 @@ export function RatesTab({
     const id = `${view}-${row.key}-${field}`;
     const other: Currency = view === "PKR" ? "USD" : "PKR";
     const spinning = spin;
+    // USD typed by hand (not PKR + abroad %): a light tint so it stands out from the rest.
+    // Minimum below what one unit costs the studio (hours × hour cost): an orange field, like other warnings.
+    const unitCost = row.hours && costs.perHour ? row.hours * costs.perHour : null;
+    const typed = parseMoney(drafts[view][row.key][field]);
+    const asRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
+    const belowCost = field === "min" && unitCost != null && asRs != null && asRs < unitCost;
     return (
-      <label htmlFor={id} className="flex flex-col gap-1">
+      <label htmlFor={id} className="flex flex-col gap-1" title={belowCost ? r.belowCost.replace("{cost}", `Rs ${Math.round(unitCost!).toLocaleString("en-US")}`) : undefined}>
         <span className="text-sm text-muted md:sr-only">{label}</span>
         <span className="relative">
           <span
@@ -322,7 +338,7 @@ export function RatesTab({
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
+            className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : belowCost && !spinning ? "below-cost" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
             value={drafts[view][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
@@ -424,14 +440,21 @@ export function RatesTab({
             const bad = problem ? badFields(draft, view) : [];
             const name = nameOf(row);
             const off = row.active === false;
+            // USD typed by hand (not PKR + abroad %): the whole row turns light grey.
+            const ownRow =
+              view === "USD" &&
+              (["low", "min"] as const).some((f) => {
+                const want = toUsd(parseMoney(drafts.PKR[row.key][f]), costs);
+                return want != null && draft[f].trim() !== "" && parseMoney(draft[f]) !== want;
+              });
             return (
               <li
+                title={ownRow ? r.ownUsd : undefined}
                 key={row.key}
-                className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center ${isChanged(row, draft, view) ? "bg-soft/40" : ""}`}
+                className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center ${isChanged(row, draft, view) ? "bg-soft/40" : ownRow ? "bg-inset" : ""}`}
               >
-                <div
-                  className={`col-span-2 min-w-0 md:col-span-1 ${off ? "opacity-60" : ""}`}
-                >
+                <div className="col-span-2 flex min-w-0 items-start gap-2 md:col-span-1">
+                <div className={`min-w-0 flex-1 ${off ? "opacity-60" : ""}`}>
                   <button
                     type="button"
                     className="text-left font-bold hover:text-accent hover:underline"
@@ -448,6 +471,19 @@ export function RatesTab({
                     {unitOf(row)}
                     {off ? ` · ${r.hiddenLine}` : ""}
                   </p>
+                </div>
+                {(() => {
+                  const loss = lossOf(row);
+                  return loss ? (
+                    <WarnTip
+                      label={r.belowCostLabel.replace("{name}", name)}
+                      text={r.belowCostTip
+                        .replace("{cost}", `Rs ${Math.round(loss.cost).toLocaleString("en-US")}`)
+                        .replace("{min}", loss.min)
+                        .replace("{loss}", `Rs ${Math.round(loss.cost - loss.minRs).toLocaleString("en-US")}`)}
+                    />
+                  ) : null;
+                })()}
                 </div>
                 <div className="row-start-1 col-start-3 md:row-start-auto md:col-start-auto md:order-last">
                   <RowMenu
@@ -507,6 +543,13 @@ export function RatesTab({
           })}
         </ul>
       </div>
+
+      <Collapse show={belowList.length > 0} gap={16}>
+        <p className="flex items-start gap-2 rounded-[10px] border border-line bg-soft/60 p-3.5 text-sm">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none text-accent" />
+          {r.belowCostNote.replace("{list}", belowList.map(nameOf).join(", "))}
+        </p>
+      </Collapse>
 
       <Collapse show={view === "PKR" && missing.length > 0} gap={16}>
         <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-text">
@@ -644,6 +687,42 @@ export function RatesTab({
 }
 
 /** Small "⋯" menu for one row. Closes on a pick, a click outside or Escape. */
+/** Orange ⚠ next to a service name; tap or click shows why (works on phones, unlike a hover title). */
+function WarnTip({ label, text }: { label: string; text: string }) {
+  // Computer: hover (or keyboard focus) shows it, a click does nothing. Phone (no hover): a tap opens it.
+  const [pinned, setPinned] = useState(false);
+  const [hover, setHover] = useState(false);
+  const open = pinned || hover;
+  const setOpen = setPinned;
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: MouseEvent) => !box.current?.contains(event.target as Node) && setOpen(false);
+    const key = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  return (
+    <span ref={box} className="relative flex-none" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <button type="button" aria-label={label} aria-expanded={open}
+        onPointerUp={(e) => e.pointerType === "touch" && setOpen((o) => !o)}
+        onFocus={() => setHover(true)} onBlur={() => setHover(false)}
+        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-soft">
+        <TriangleAlert aria-hidden className="size-[18px]" />
+      </button>
+      {open ? (
+        <span role="status" className="absolute top-full right-0 z-20 mt-1 w-64 rounded-[10px] border border-line bg-card p-3 text-sm shadow-lg">
+          {text}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function RowMenu({
   label,
   items,
