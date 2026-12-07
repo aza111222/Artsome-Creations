@@ -888,6 +888,7 @@ const en = {
       prices: "Prices",
       price: "Price",
       min: "Minimum",
+      usdRefill: "Fill USD from PKR: {price} and {min}",
       usdAuto: "USD fills itself from PKR + {pct}%.",
       pkrEmpty: "Leave PKR empty if you don't sell it in Pakistan yet.",
       costLine: "Cost per {unit}: {cost} ({hours} h × {rate})",

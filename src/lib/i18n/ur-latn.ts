@@ -890,6 +890,7 @@ const urLatn: Dictionary = {
       prices: "Prices",
       price: "Price",
       min: "Minimum",
+      usdRefill: "PKR se USD bharein: {price} aur {min}",
       usdAuto: "USD khud PKR + {pct}% se bhar jata hai.",
       pkrEmpty: "Pakistan mein abhi nahi bechte to PKR khali chhor dein.",
       costLine: "Ek {unit} ka kharcha: {cost} ({hours} ghante × {rate})",
