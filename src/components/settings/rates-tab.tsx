@@ -229,12 +229,17 @@ export function RatesTab({
     );
   }
 
+  // USD typed by hand in this list stays; otherwise a PKR change fills that row's USD (+ abroad %).
+  const ownUsd = useRef(new Set<string>());
   function edit(key: string, field: Field, value: string) {
     rolling.current?.kill();
     setSpin(false);
+    if (view === "USD") ownUsd.current.add(`${key}:${field}`);
+    const usd = view === "PKR" && !ownUsd.current.has(`${key}:${field}`) ? toUsd(parseMoney(value), costs) : null;
     setDrafts((all) => ({
       ...all,
       [view]: { ...all[view], [key]: { ...all[view][key], [field]: value } },
+      ...(usd != null ? { USD: { ...all.USD, [key]: { ...all.USD[key], [field]: String(usd) } } } : {}),
     }));
     setMessage(null);
   }

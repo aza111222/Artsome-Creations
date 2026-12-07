@@ -46,6 +46,8 @@ export function ServicePanel({
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<keyof typeof p.errors | null>(null);
+  // USD the Owner typed himself in this sheet stays; otherwise USD always follows PKR (+ abroad %).
+  const [ownUsd, setOwnUsd] = useState({ price: false, min: false });
 
   useEffect(() => {
     const dialog = ref.current;
@@ -57,6 +59,11 @@ export function ServicePanel({
     setFailed(null);
   };
   const errors = checkForm(form);
+  const usdWant = { price: toUsd(parseMoney(form.pkr.price), costs), min: toUsd(parseMoney(form.pkr.min), costs) };
+  const usdOff =
+    (usdWant.price != null && parseMoney(form.usd.price) !== usdWant.price) || (usdWant.min != null && parseMoney(form.usd.min) !== usdWant.min)
+      ? usdWant
+      : null;
   const shown = tried ? errors : {};
   const below = new Set(stepsBelowMin(form));
   const gain = profit(form, costs);
@@ -104,11 +111,12 @@ export function ServicePanel({
           aria-invalid={invalid}
           onChange={(e) => {
             const value = e.target.value;
-            if (cur === "usd") return set({ usd: { ...form.usd, [field]: value } });
-            // Typing PKR fills USD (+ abroad %), unless the Owner typed a different USD already.
-            const before = toUsd(parseMoney(form.pkr[field]), costs);
-            const usdNow = form.usd[field].trim();
-            const follow = usdNow === "" || (before != null && parseMoney(usdNow) === before);
+            if (cur === "usd") {
+              setOwnUsd((o) => ({ ...o, [field]: true }));
+              return set({ usd: { ...form.usd, [field]: value } });
+            }
+            // Typing PKR fills USD (+ abroad %), unless the Owner typed USD himself in this sheet.
+            const follow = !ownUsd[field];
             const after = toUsd(parseMoney(value), costs);
             set({ pkr: { ...form.pkr, [field]: value }, ...(follow && after != null ? { usd: { ...form.usd, [field]: String(after) } } : {}) });
           }}
@@ -204,6 +212,16 @@ export function ServicePanel({
             {costs.usdRate != null && costs.markup != null ? `${p.usdAuto.replace("{pct}", String(costs.markup))} ` : ""}
             {p.pkrEmpty}
           </span>
+          {/* Old USD that no longer matches PKR + abroad %: one tap fills it again. */}
+          {usdOff ? (
+            <button type="button" className="self-start text-xs font-semibold text-accent underline underline-offset-2"
+              onClick={() => {
+                setOwnUsd({ price: false, min: false });
+                set({ usd: { price: String(usdOff.price ?? form.usd.price), min: String(usdOff.min ?? form.usd.min) } });
+              }}>
+              {p.usdRefill.replace("{price}", `$${usdOff.price ?? form.usd.price}`).replace("{min}", `$${usdOff.min ?? form.usd.min}`)}
+            </button>
+          ) : null}
           {fieldError("usd")}
           {fieldError("pkr")}
 
