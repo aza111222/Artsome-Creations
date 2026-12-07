@@ -229,6 +229,16 @@ export function RatesTab({
     );
   }
 
+  // Minimum below one unit's cost (hours × hour cost), in the list being shown.
+  function lossOf(row: RateRow): { cost: number; minRs: number; min: string } | null {
+    const cost = row.hours && costs.perHour ? row.hours * costs.perHour : null;
+    const typed = parseMoney(drafts[view][row.key]?.min ?? "");
+    const minRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
+    if (cost == null || minRs == null || minRs >= cost) return null;
+    const min = view === "USD" ? `$${typed} (Rs ${Math.round(minRs).toLocaleString("en-US")})` : `Rs ${Math.round(minRs).toLocaleString("en-US")}`;
+    return { cost, minRs, min };
+  }
+  const belowList = rows.filter((row) => lossOf(row) != null);
   // USD typed by hand in this list stays; otherwise a PKR change fills that row's USD (+ abroad %).
   const ownUsd = useRef(new Set<string>());
   function edit(key: string, field: Field, value: string) {
@@ -443,9 +453,8 @@ export function RatesTab({
                 key={row.key}
                 className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center ${isChanged(row, draft, view) ? "bg-soft/40" : ownRow ? "bg-inset" : ""}`}
               >
-                <div
-                  className={`col-span-2 min-w-0 md:col-span-1 ${off ? "opacity-60" : ""}`}
-                >
+                <div className="col-span-2 flex min-w-0 items-start gap-2 md:col-span-1">
+                <div className={`min-w-0 flex-1 ${off ? "opacity-60" : ""}`}>
                   <button
                     type="button"
                     className="text-left font-bold hover:text-accent hover:underline"
@@ -462,6 +471,19 @@ export function RatesTab({
                     {unitOf(row)}
                     {off ? ` · ${r.hiddenLine}` : ""}
                   </p>
+                </div>
+                {(() => {
+                  const loss = lossOf(row);
+                  return loss ? (
+                    <WarnTip
+                      label={r.belowCostLabel.replace("{name}", name)}
+                      text={r.belowCostTip
+                        .replace("{cost}", `Rs ${Math.round(loss.cost).toLocaleString("en-US")}`)
+                        .replace("{min}", loss.min)
+                        .replace("{loss}", `Rs ${Math.round(loss.cost - loss.minRs).toLocaleString("en-US")}`)}
+                    />
+                  ) : null;
+                })()}
                 </div>
                 <div className="row-start-1 col-start-3 md:row-start-auto md:col-start-auto md:order-last">
                   <RowMenu
@@ -521,6 +543,13 @@ export function RatesTab({
           })}
         </ul>
       </div>
+
+      <Collapse show={belowList.length > 0} gap={16}>
+        <p className="flex items-start gap-2 rounded-[10px] border border-line bg-soft/60 p-3.5 text-sm">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none text-accent" />
+          {r.belowCostNote.replace("{list}", belowList.map(nameOf).join(", "))}
+        </p>
+      </Collapse>
 
       <Collapse show={view === "PKR" && missing.length > 0} gap={16}>
         <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-text">
@@ -658,6 +687,36 @@ export function RatesTab({
 }
 
 /** Small "⋯" menu for one row. Closes on a pick, a click outside or Escape. */
+/** Orange ⚠ next to a service name; tap or click shows why (works on phones, unlike a hover title). */
+function WarnTip({ label, text }: { label: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: MouseEvent) => !box.current?.contains(event.target as Node) && setOpen(false);
+    const key = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  return (
+    <span ref={box} className="relative flex-none">
+      <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-soft">
+        <TriangleAlert aria-hidden className="size-[18px]" />
+      </button>
+      {open ? (
+        <span role="status" className="absolute top-full right-0 z-20 mt-1 w-64 rounded-[10px] border border-line bg-card p-3 text-sm shadow-lg">
+          {text}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function RowMenu({
   label,
   items,
