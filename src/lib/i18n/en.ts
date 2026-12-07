@@ -830,7 +830,7 @@ const en = {
 
   rates: {
     ownUsd: "Typed by hand: not PKR + abroad %.",
-    ownUsdLegend: "Tinted USD = typed by hand, not filled from PKR.",
+    belowCost: "Below cost: one unit costs the studio about {cost}.",
     list: "Price list",
     lists: { PKR: "Pakistan · PKR", USD: "Abroad · USD" },
     listsIntro: "Clients in Pakistan see the PKR list, everyone else USD.",
