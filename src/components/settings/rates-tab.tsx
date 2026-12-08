@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { EyeOff, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
@@ -229,7 +229,7 @@ export function RatesTab({
     );
   }
 
-  // Minimum below one unit's cost (hours Ã— hour cost), in the list being shown.
+  // Minimum below one unit's cost (hours × hour cost), in the list being shown.
   function lossOf(row: RateRow): { cost: number; minRs: number; min: string } | null {
     const cost = row.hours && costs.perHour ? row.hours * costs.perHour : null;
     const typed = parseMoney(drafts[view][row.key]?.min ?? "");
@@ -296,7 +296,7 @@ export function RatesTab({
     const other: Currency = view === "PKR" ? "USD" : "PKR";
     const spinning = spin;
     // USD typed by hand (not PKR + abroad %): a light tint so it stands out from the rest.
-    // Minimum below what one unit costs the studio (hours Ã— hour cost): an orange field, like other warnings.
+    // Minimum below what one unit costs the studio (hours × hour cost): an orange field, like other warnings.
     const unitCost = row.hours && costs.perHour ? row.hours * costs.perHour : null;
     const typed = parseMoney(drafts[view][row.key][field]);
     const asRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
@@ -469,7 +469,7 @@ export function RatesTab({
                   ) : null}
                   <p className="text-sm text-muted">
                     {unitOf(row)}
-                    {off ? ` Â· ${r.hiddenLine}` : ""}
+                    {off ? ` · ${r.hiddenLine}` : ""}
                   </p>
                 </div>
                 {(() => {
@@ -523,7 +523,7 @@ export function RatesTab({
                         key={step.qty}
                         className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-ok tabular-nums"
                       >
-                        {step.qty}+ âˆ’{step.pct}%
+                        {step.qty}+ −{step.pct}%
                       </span>
                     ))
                   ) : (
@@ -795,9 +795,6 @@ function CostStrip({
   const { t } = useLanguage();
   const c = t.rates.cost;
   const [editing, setEditing] = useState(false);
-  const [perHour, setPerHour] = useState(
-    costs.perHour == null ? "" : String(costs.perHour),
-  );
   const [rate, setRate] = useState(
     costs.usdRate == null ? "" : String(costs.usdRate),
   );
@@ -829,12 +826,11 @@ function CostStrip({
 
   async function save() {
     const read = (s: string) => (s.trim() === "" ? null : parseMoney(s));
-    // When Kharcha works the hour out, the typed number stays as it was (only a fallback).
-    const a = costs.fromTeam ? (costs.manualPerHour ?? null) : read(perHour);
+    // The hour cost comes from Kharcha only; the old typed number is left as it was.
+    const a = costs.manualPerHour ?? null;
     const b = read(rate);
     const m = read(markup);
     if (
-      (!costs.fromTeam && perHour.trim() && (a === null || a <= 0)) ||
       (rate.trim() && (b === null || b <= 0)) ||
       (markup.trim() && (m === null || m <= 0 || m > 500))
     )
@@ -858,12 +854,18 @@ function CostStrip({
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1.5 pt-2">
           <span>
             <span className="text-muted">{c.perHour}</span>{" "}
-            <b className="tabular-nums">{show(costs.perHour)}</b>
-            {costs.fromTeam ? (
-              <Link href="/settings/costs" className="ml-1.5 text-xs font-semibold text-accent underline underline-offset-2">
-                {c.fromKharcha}
+            {costs.perHour == null ? (
+              <Link href="/settings/costs" className="text-xs font-semibold text-accent underline underline-offset-2">
+                {c.needArtist}
               </Link>
-            ) : null}
+            ) : (
+              <>
+                <b className="tabular-nums">{show(costs.perHour)}</b>
+                <Link href="/settings/costs" className="ml-1.5 text-xs font-semibold text-accent underline underline-offset-2">
+                  {c.fromKharcha}
+                </Link>
+              </>
+            )}
           </span>
           <span>
             <span className="text-muted">{c.usdRate}</span>{" "}
@@ -903,7 +905,6 @@ function CostStrip({
       }}
     >
       {[
-        ...(costs.fromTeam ? [] : [{ label: c.perHour, value: perHour, set: setPerHour, pct: false }]),
         { label: c.usdRate, value: rate, set: setRate, pct: false },
         { label: c.markupField, value: markup, set: setMarkup, pct: true },
       ].map((f) => (

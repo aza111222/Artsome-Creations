@@ -7,11 +7,13 @@ import type { Currency } from "@/lib/order";
 import type { RateRow } from "@/lib/rates";
 import type { Costs } from "@/lib/service-form";
 import type { SettingKey } from "@/lib/settings";
+import type { Shift } from "@/lib/office";
 import { AccessTab } from "./access-tab";
-import { PaymentsTab, WorkHoursForm, type Hours, type MethodRow } from "./payments-tab";
+import { PaymentsTab, type MethodRow } from "./payments-tab";
 import { RatesTab } from "./rates-tab";
 import { CostsTab, type Staff } from "./costs-tab";
 import type { Expense, HourCost, Member } from "@/lib/costs";
+import { ShiftsTab } from "./shifts-tab";
 import { toast } from "@/lib/motion";
 import { SETTINGS_SECTIONS, sectionOf, type SettingsSection } from "@/lib/settings-sections";
 
@@ -19,14 +21,14 @@ export function SettingsPage({
   rows,
   settings,
   methods,
-  hours,
+  shifts,
   costs,
   kharcha,
 }: {
   rows: RateRow[] | null;
   settings: Record<SettingKey, boolean> | null;
   methods: MethodRow[] | null;
-  hours: Hours | null;
+  shifts: Shift[] | null;
   costs: Costs | null;
   kharcha: { expenses: Expense[]; team: Member[]; cost: HourCost; staff: Staff[] } | null;
 }) {
@@ -37,7 +39,7 @@ export function SettingsPage({
   // Numbers count up once, only when the page opens on Services.
   const [opened, setOpened] = useState(section !== "services");
 
-  if (!rows || !settings || !methods || !hours || !costs || !kharcha)
+  if (!rows || !settings || !methods || !shifts || !costs || !kharcha)
     return (
       <p role="alert" className="text-muted">
         {t.rates.loadFailed}
@@ -57,12 +59,8 @@ export function SettingsPage({
         onIntroDone={() => setOpened(true)}
       />
     ),
-    studio: (
-      <div className="max-w-2xl">
-        <WorkHoursForm key={JSON.stringify(hours)} hours={hours} onSaved={() => toast(t.settings.saved)} />
-      </div>
-    ),
-    costs: <CostsTab {...kharcha} />,
+    shifts: <ShiftsTab shifts={shifts} cost={kharcha.cost} />,
+    costs: <CostsTab {...kharcha} shifts={shifts} />,
     payments: <PaymentsTab methods={methods} />,
     access: <AccessTab settings={settings} />,
   };

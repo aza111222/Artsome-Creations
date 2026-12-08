@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { openDialog, closeDialog, Collapse, onDialogCancel, Roll, toast } from "@/lib/motion";
-import { contractEnded, monthHours, monthlyRs, rs, type Expense, type ExpenseKind, type HourCost, type Member, type PayType } from "@/lib/costs";
+import { contractEnded, monthDays, monthlyRs, rs, type Expense, type ExpenseKind, type Every, type HourCost, type Member, type PayType } from "@/lib/costs";
+import { memberDay, memberDays, memberMonthHours, type Shift } from "@/lib/office";
 import { parseMoney } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/client";
 
@@ -13,10 +14,11 @@ export type Staff = { id: string; name: string };
 const KIND_ICON: Record<ExpenseKind, LucideIcon> = { rent: Home, bills: Zap, software: AppWindow, equipment: Monitor, other: Receipt };
 const fill = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), text);
+const dayCount = (mask: number) => [0, 1, 2, 3, 4, 5, 6].filter((d) => (mask & (1 << d)) !== 0).length;
 const dateText = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** Owner: monthly costs + team -> cost of one studio work hour. */
-export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[]; team: Member[]; cost: HourCost; staff: Staff[] }) {
+export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Expense[]; team: Member[]; cost: HourCost; staff: Staff[]; shifts: Shift[] }) {
   const { t } = useLanguage();
   const c = t.settings.costs;
   const router = useRouter();
@@ -62,6 +64,11 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
         {cost.per_hour != null && cost.per_office_hour != null ? (
           <p className="text-sm text-muted tabular-nums">{fill(c.officeLine, { rs: rs(cost.per_office_hour), total: rs(cost.total), hours: cost.office_hours })}</p>
         ) : null}
+        {/* The whole month in one number: costs + every salary (owner, 8 Dec). */}
+        <p className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-4">
+          <span className="text-sm text-muted">{c.allIn}</span>
+          <b className="font-display text-xl tabular-nums">{rs(cost.total)}</b>
+        </p>
         <p className="text-sm text-muted">{cost.per_hour == null ? c.noArtists : `${c.splitHint} ${c.estimate}`}</p>
       </section>
 
@@ -71,8 +78,9 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
         <ul className="-mx-2 flex flex-col">
           {expenses.map((e) => {
             const Icon = KIND_ICON[e.kind];
-            const month = monthlyRs(e, cost.usd_rate);
-            const odd = e.currency === "USD" || e.every === "year";
+            const month = monthlyRs(e, cost.usd_rate, cost.days);
+            const odd = e.currency === "USD" || e.every !== "month";
+            const often = c.everyShort[e.every];
             return (
               <li key={e.id}>
                 <button type="button" onClick={() => setSheet({ type: "cost", row: e })} className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2.5 text-left transition-colors hover:bg-soft">
@@ -83,10 +91,10 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
                     <b className="block truncate font-semibold">{e.name}</b>
                     <span className="block truncate text-sm text-muted">
                       {c.kinds[e.kind]}
-                      {odd ? ` Â· ${e.currency === "USD" ? `$${e.amount.toLocaleString("en-US")}` : rs(e.amount)} ${e.every === "year" ? c.aYear : c.aMonth}` : ""}
+                      {odd ? ` · ${e.currency === "USD" ? `$${e.amount.toLocaleString("en-US")}` : rs(e.amount)} ${e.every === "year" ? c.aYear : c.aMonth}` : ""}
                     </span>
                   </span>
-                  <span className="font-semibold tabular-nums">{month == null ? "â€”" : rs(month)}</span>
+                  <span className="font-semibold tabular-nums">{month == null ? "—" : rs(month)}</span>
                 </button>
               </li>
             );
@@ -109,17 +117,18 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
         <ul className="-mx-2 flex flex-col">
           {team.map((m) => {
             const ended = contractEnded(m.contract_until);
-            const shift = m.shift_hours ?? cost.shift;
-            const days = m.days_per_week ?? cost.days;
-            const hours = fill(c.rowHours, { work: Math.max(shift - cost.break, 0), days, h: monthHours(shift, cost.break, days) });
+            const day = memberDay(m, shifts);
+            const days = memberDays(m, shifts);
+            const where = day.shift ? day.shift.name : c.flexible;
+            const hours = fill(c.rowHours, { work: day.work, days, h: memberMonthHours(m, shifts) });
             const line =
               m.pay_type === "freelancer"
                 ? c.rowFreelancer
                 : ended
                   ? fill(c.rowEnded, { date: dateText(m.contract_until!) })
-                  : [m.pay_type === "contract" ? fill(c.rowContract, { date: dateText(m.contract_until!) }) : null, m.is_artist ? hours : c.rowNotArtist]
+                  : [m.pay_type === "contract" ? fill(c.rowContract, { date: dateText(m.contract_until!) }) : null, m.is_artist ? `${where} · ${hours}` : `${where} · ${c.rowNotArtist}`]
                       .filter(Boolean)
-                      .join(" Â· ");
+                      .join(" · ");
             const lit = m.is_artist && counted(m);
             return (
               <li key={m.id}>
@@ -131,7 +140,7 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
                   <span className="min-w-0 flex-1">
                     <b className="block truncate font-semibold">
                       {m.name}
-                      {m.job ? <span className="font-normal text-muted"> Â· {m.job}</span> : null}
+                      {m.job ? <span className="font-normal text-muted"> · {m.job}</span> : null}
                     </b>
                     <span className="block text-sm text-muted tabular-nums">{line}</span>
                   </span>
@@ -153,10 +162,10 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
       </section>
 
       {sheet?.type === "cost" ? (
-        <CostSheet key={sheet.row?.id ?? "new"} row={sheet.row} usdRate={cost.usd_rate} onDone={done} onCancel={() => setSheet(null)} />
+        <CostSheet key={sheet.row?.id ?? "new"} row={sheet.row} usdRate={cost.usd_rate} officeDays={cost.days} onDone={done} onCancel={() => setSheet(null)} />
       ) : null}
       {sheet?.type === "person" ? (
-        <PersonSheet key={sheet.row?.id ?? "new"} row={sheet.row} cost={cost} staff={staff} onDone={done} onCancel={() => setSheet(null)} />
+        <PersonSheet key={sheet.row?.id ?? "new"} row={sheet.row} cost={cost} staff={staff} shifts={shifts} onDone={done} onCancel={() => setSheet(null)} />
       ) : null}
     </div>
   );
@@ -195,7 +204,7 @@ function Stepper({ label, value, min, max, step = 1, onChange }: { label: string
     <div className="flex flex-col gap-1.5">
       <span className="font-bold" id={id}>{label}</span>
       <div role="group" aria-labelledby={id} className="inline-flex items-center self-start rounded-[10px] border border-line bg-card">
-        <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40" aria-label={`${label} âˆ’`} disabled={value <= min} onClick={() => go(-step)}>
+        <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40" aria-label={`${label} −`} disabled={value <= min} onClick={() => go(-step)}>
           <Minus aria-hidden className="size-4" />
         </button>
         <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums"><Roll value={value} dir={dir} /></output>
@@ -270,18 +279,18 @@ function useAction(onDone: (text: string) => void, fallback: string) {
   return { busy, error, run, closed };
 }
 
-function CostSheet({ row, usdRate, onDone, onCancel }: { row: Expense | null; usdRate: number | null; onDone: (t: string) => void; onCancel: () => void }) {
+function CostSheet({ row, usdRate, officeDays, onDone, onCancel }: { row: Expense | null; usdRate: number | null; officeDays: number; onDone: (t: string) => void; onCancel: () => void }) {
   const { t } = useLanguage();
   const c = t.settings.costs;
   const [name, setName] = useState(row?.name ?? "");
   const [kind, setKind] = useState<ExpenseKind>(row?.kind ?? "bills");
   const [amount, setAmount] = useState(row ? String(row.amount) : "");
   const [currency, setCurrency] = useState<"PKR" | "USD">(row?.currency ?? "PKR");
-  const [every, setEvery] = useState<"month" | "year">(row?.every ?? "month");
+  const [every, setEvery] = useState<Every>(row?.every ?? "month");
   const act = useAction(onDone, c.errors.unknown);
   const value = parseMoney(amount);
   const ready = name.trim() !== "" && value !== null && value > 0;
-  const month = ready ? monthlyRs({ amount: value!, currency, every }, usdRate) : null;
+  const month = ready ? monthlyRs({ amount: value!, currency, every }, usdRate, officeDays) : null;
   const kinds = (Object.keys(c.kinds) as ExpenseKind[]).map((k) => ({ key: k, text: c.kinds[k] }));
   const db = createClient();
 
@@ -320,15 +329,15 @@ function CostSheet({ row, usdRate, onDone, onCancel }: { row: Expense | null; us
       </div>
       <div className="flex flex-col gap-1.5">
         <span className="font-bold">{c.howOften}</span>
-        <Pills label={c.howOften} items={[{ key: "month", text: c.everyMonth }, { key: "year", text: c.everyYear }]} value={every} onChange={setEvery} />
+        <Pills label={c.howOften} items={(["month", "week", "day", "year"] as const).map((k) => ({ key: k, text: c.every[k] }))} value={every} onChange={setEvery} />
       </div>
       <p className="rounded-[10px] bg-inset px-4 py-3 text-sm">
-        {c.eachMonth} <b className="tabular-nums">{month == null ? "â€”" : rs(month)}</b>
+        {c.eachMonth} <b className="tabular-nums">{month == null ? "—" : rs(month)}</b>
         {ready && (currency === "USD" || every === "year") && month != null ? (
           <span className="text-muted">
             {" "}
-            ({currency === "USD" ? `$${value} Ã— Rs ${usdRate}` : rs(value!)}
-            {every === "year" ? " Ã· 12" : ""})
+            ({currency === "USD" ? `$${value} × Rs ${usdRate}` : rs(value!)}
+            {every === "year" ? " ÷ 12" : ""})
           </span>
         ) : null}
       </p>
@@ -337,7 +346,8 @@ function CostSheet({ row, usdRate, onDone, onCancel }: { row: Expense | null; us
   );
 }
 
-function PersonSheet({ row, cost, staff, onDone, onCancel }: { row: Member | null; cost: HourCost; staff: Staff[]; onDone: (t: string) => void; onCancel: () => void }) {
+
+function PersonSheet({ row, cost, staff, shifts, onDone, onCancel }: { row: Member | null; cost: HourCost; staff: Staff[]; shifts: Shift[]; onDone: (t: string) => void; onCancel: () => void }) {
   const { t } = useLanguage();
   const c = t.settings.costs;
   const [name, setName] = useState(row?.name ?? "");
@@ -346,41 +356,73 @@ function PersonSheet({ row, cost, staff, onDone, onCancel }: { row: Member | nul
   const [salary, setSalary] = useState(row?.salary_pkr ? row.salary_pkr.toLocaleString("en-US") : "");
   const [artist, setArtist] = useState(row?.is_artist ?? true);
   const [until, setUntil] = useState(row?.contract_until ?? "");
-  const [own, setOwn] = useState(row?.shift_hours != null);
-  const [shift, setShift] = useState(row?.shift_hours ?? cost.shift);
-  const [days, setDays] = useState(row?.days_per_week ?? cost.days);
-  const act = useAction(onDone, c.errors.unknown);
+  // Waqt: one of the studio's shifts, or Flexible (any time, own hours a day).
+  const [shiftId, setShiftId] = useState<string | null>(row ? row.shift_id : (shifts[0]?.id ?? null));
+  // A person with their own deal (7 h, no break): only then are hours and break written by hand.
+  const [own, setOwn] = useState(row != null && row.shift_id != null && row.work_hours != null);
+  const [hours, setHours] = useState(row?.work_hours ?? 8);
+  const [brk, setBrk] = useState(row?.work_break ?? 0);
+  const [days, setDays] = useState(row?.days_per_week ?? 5);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const pay = parseMoney(salary);
   const freelancer = type === "freelancer";
-  const ready = name.trim() !== "" && (freelancer || (pay !== null && pay > 0)) && (type !== "contract" || until !== "");
-  const useShift = own ? shift : cost.shift;
+  const shift = shifts.find((s) => s.id === shiftId) ?? null;
+  const flex = !shift;
+  const dayHours = flex || own ? hours : shift!.hours;
+  const dayBreak = flex ? 0 : own ? brk : shift!.break_hours;
+  const work = Math.max(dayHours - dayBreak, 0);
+  const member = { shift_id: shiftId, work_hours: flex || own ? dayHours : null, work_break: flex ? 0 : own ? dayBreak : null, days_per_week: flex ? days : null };
+  const month = memberMonthHours(member, shifts);
+  const ready =
+    name.trim() !== "" &&
+    (freelancer || (pay !== null && pay > 0)) &&
+    (type !== "contract" || until !== "") &&
+    (freelancer || work > 0);
   const profile = staff.find((s) => s.name.toLowerCase() === name.trim().toLowerCase())?.id ?? null;
   const db = createClient();
 
+  async function save(close: () => void) {
+    if (!ready || busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: failed } = await db.rpc("save_team_member", {
+      p: {
+        id: row?.id ?? null, profile_id: profile, name: name.trim(), job: job.trim() || null, pay_type: type,
+        salary: freelancer ? null : pay, artist: freelancer ? true : artist, until: type === "contract" ? until : null,
+        shift_id: freelancer ? null : shiftId,
+        work_hours: freelancer ? null : flex ? hours : own ? hours : null,
+        work_break: freelancer ? null : flex ? 0 : own ? brk : null,
+        days: freelancer || !flex ? null : days,
+      },
+    });
+    setBusy(false);
+    if (failed) return setError(failed.message?.includes("invalid") ? c.errors.invalidMember : c.errors.unknown);
+    onDone(c.saved);
+    close();
+  }
+
+  async function remove(close: () => void) {
+    if (!row || busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: failed } = await db.rpc("delete_team_member", { p_id: row.id });
+    setBusy(false);
+    if (failed) return setError(c.errors.unknown);
+    onDone(c.removed);
+    close();
+  }
+
   return (
     <Sheet
-      title={c.editPerson}
+      title={row ? c.editPerson : c.addPerson}
       remove={row ? c.removePerson : null}
-      busy={act.busy}
+      busy={busy}
       ready={ready}
-      error={act.error}
-      onClosed={() => act.closed(onCancel)}
-      onSave={(close) =>
-        void act.run(
-          () =>
-            db.rpc("save_team_member", {
-              p: {
-                id: row?.id ?? null, profile_id: profile, name: name.trim(), job: job.trim() || null, pay_type: type,
-                salary: freelancer ? null : pay, artist: freelancer ? true : artist, until: type === "contract" ? until : null,
-                shift_hours: !freelancer && own ? shift : null, days: freelancer || days === cost.days ? null : days,
-              },
-            }),
-          !freelancer && own && shift > cost.office ? fill(c.officeExtended, { h: Math.ceil(shift) }) : c.saved,
-          close,
-          c.errors.invalidMember,
-        )
-      }
-      onRemove={(close) => row && void act.run(() => db.rpc("delete_team_member", { p_id: row.id }), c.removed, close)}
+      error={error}
+      onClosed={onCancel}
+      onSave={(close) => void save(close)}
+      onRemove={(close) => void remove(close)}
     >
       <label className="flex flex-col gap-1.5 font-bold">
         {c.who}
@@ -425,19 +467,47 @@ function PersonSheet({ row, cost, staff, onDone, onCancel }: { row: Member | nul
             </span>
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="font-bold">{c.shift}</span>
-            <Pills label={c.shift} value={own ? "own" : "studio"} onChange={(v) => setOwn(v === "own")}
-              items={[{ key: "studio", text: fill(c.studioShift, { shift: cost.shift, break: cost.break }) }, { key: "own", text: c.ownShift }]} />
-            <span className="text-sm text-muted">{c.shiftHint}</span>
+            <span className="font-bold">{c.time}</span>
+            <Pills
+              label={c.time}
+              value={flex ? "flex" : shiftId ?? "flex"}
+              onChange={(v) => { setShiftId(v === "flex" ? null : v); setOwn(false); }}
+              items={[...shifts.map((s) => ({ key: s.id, text: s.name })), { key: "flex", text: c.flexible }]}
+            />
+            <span className="text-sm text-muted">{c.timeHint}</span>
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-3">
-            {own ? <Stepper label={c.shiftHours} value={shift} min={1} max={23} onChange={setShift} /> : null}
-            <Stepper label={c.days} value={days} min={1} max={7} onChange={setDays} />
-          </div>
+          {flex ? (
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              <Stepper label={c.hoursDay} value={hours} min={1} max={23} onChange={setHours} />
+              <Stepper label={c.days} value={days} min={1} max={7} onChange={setDays} />
+            </div>
+          ) : (
+            <>
+              <div className="flex items-start gap-3">
+                <button type="button" role="switch" aria-checked={own} aria-labelledby="own-label" className="switch mt-0.5 flex-none" onClick={() => setOwn(!own)}>
+                  <span aria-hidden />
+                </button>
+                <span>
+                  <b id="own-label">{c.ownHours}</b>
+                  <span className="block text-sm text-muted">{c.ownHoursHint}</span>
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                {own ? (
+                  <>
+                    <Stepper label={c.hoursDay} value={hours} min={1} max={23} step={0.5} onChange={(v) => { setHours(v); if (brk >= v) setBrk(Math.max(0, v - 1)); }} />
+                    <Stepper label={c.hoursBreak} value={brk} min={0} max={8} step={0.5} onChange={setBrk} />
+                  </>
+                ) : (
+                  <span className="text-sm text-muted tabular-nums">{fill(c.fromShift, { hours: shift!.hours, brk: shift!.break_hours, work: shift!.hours - shift!.break_hours })}</span>
+                )}
+              </div>
+            </>
+          )}
           {artist ? (
             <p className="flex flex-col gap-0.5 rounded-[10px] bg-inset px-4 py-3 text-sm tabular-nums">
-              <b>{fill(c.monthHours, { h: monthHours(useShift, cost.break, days) })}</b>
-              <span className="text-muted">{fill(c.monthHoursWhy, { work: Math.max(useShift - cost.break, 0), days })}</span>
+              <b>{fill(c.monthHours, { h: month })}</b>
+              <span className="text-muted">{fill(c.monthHoursWhy, { work, days: flex ? days : dayCount(shift!.days) })}</span>
             </p>
           ) : null}
         </>
