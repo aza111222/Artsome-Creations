@@ -122,6 +122,17 @@ export function closeDialog(dialog: HTMLDialogElement | null) {
   });
 }
 
+/**
+ * Open a native dialog. The dialog itself takes the focus, not its first control: a sheet that opens by
+ * itself must not show the orange focus ring on whichever row happens to be first (owner, 8 Dec).
+ * Give the dialog element `tabIndex={-1}` for this.
+ */
+export function openDialog(dialog: HTMLDialogElement | null) {
+  if (!dialog || dialog.open) return;
+  dialog.showModal();
+  dialog.focus({ preventScroll: true });
+}
+
 /** Escape key on a dialog: close it with motion instead of at once. */
 export function onDialogCancel(event: React.SyntheticEvent<HTMLDialogElement>) {
   event.preventDefault();

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { EyeOff, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
@@ -36,7 +36,7 @@ import {
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
-import {
+import { openDialog,
   closeDialog,
   Collapse,
   onDialogCancel,
@@ -149,7 +149,7 @@ export function RatesTab({
   async function askDelete(row: RateRow) {
     setPanel(null);
     setDeleting({ row, state: "checking", leads: 0, projects: 0 });
-    confirm.current?.showModal();
+    openDialog(confirm.current);
     const { data, error } = await createClient().rpc("service_usage", {
       p_key: row.key,
     });
@@ -229,7 +229,7 @@ export function RatesTab({
     );
   }
 
-  // Minimum below one unit's cost (hours × hour cost), in the list being shown.
+  // Minimum below one unit's cost (hours Ã— hour cost), in the list being shown.
   function lossOf(row: RateRow): { cost: number; minRs: number; min: string } | null {
     const cost = row.hours && costs.perHour ? row.hours * costs.perHour : null;
     const typed = parseMoney(drafts[view][row.key]?.min ?? "");
@@ -296,7 +296,7 @@ export function RatesTab({
     const other: Currency = view === "PKR" ? "USD" : "PKR";
     const spinning = spin;
     // USD typed by hand (not PKR + abroad %): a light tint so it stands out from the rest.
-    // Minimum below what one unit costs the studio (hours × hour cost): an orange field, like other warnings.
+    // Minimum below what one unit costs the studio (hours Ã— hour cost): an orange field, like other warnings.
     const unitCost = row.hours && costs.perHour ? row.hours * costs.perHour : null;
     const typed = parseMoney(drafts[view][row.key][field]);
     const asRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
@@ -469,7 +469,7 @@ export function RatesTab({
                   ) : null}
                   <p className="text-sm text-muted">
                     {unitOf(row)}
-                    {off ? ` · ${r.hiddenLine}` : ""}
+                    {off ? ` Â· ${r.hiddenLine}` : ""}
                   </p>
                 </div>
                 {(() => {
@@ -523,7 +523,7 @@ export function RatesTab({
                         key={step.qty}
                         className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-ok tabular-nums"
                       >
-                        {step.qty}+ −{step.pct}%
+                        {step.qty}+ âˆ’{step.pct}%
                       </span>
                     ))
                   ) : (
@@ -609,7 +609,7 @@ export function RatesTab({
         />
       ) : null}
 
-      <dialog
+      <dialog tabIndex={-1}
         ref={confirm}
         className="confirm"
         aria-labelledby="delete-title"
@@ -686,8 +686,8 @@ export function RatesTab({
   );
 }
 
-/** Small "⋯" menu for one row. Closes on a pick, a click outside or Escape. */
-/** Orange ⚠ next to a service name; tap or click shows why (works on phones, unlike a hover title). */
+/** Small "â‹¯" menu for one row. Closes on a pick, a click outside or Escape. */
+/** Orange âš  next to a service name; tap or click shows why (works on phones, unlike a hover title). */
 function WarnTip({ label, text }: { label: string; text: string }) {
   // Computer: hover (or keyboard focus) shows it, a click does nothing. Phone (no hover): a tap opens it.
   const [pinned, setPinned] = useState(false);

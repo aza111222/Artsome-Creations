@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import { ChevronLeft, Menu } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { SettingsNav } from "@/components/settings/settings-nav";
 import { useLanguage } from "@/lib/i18n";
-import { closeDialog, d, gsap, onDialogCancel } from "@/lib/motion";
+import { openDialog, closeDialog, d, gsap, onDialogCancel } from "@/lib/motion";
 import type { NavItem } from "@/lib/navigation";
 import { NavLinks } from "./app-shell";
 
@@ -33,7 +33,7 @@ export function PhoneMenu({ items, pathname }: { items: NavItem[]; pathname: str
   function open() {
     // Inside Studio settings the sheet opens on its sections; one tap back shows the full menu.
     setLevel(inSettings ? 1 : 0);
-    sheet.current?.showModal();
+    openDialog(sheet.current);
     setOpened((n) => n + 1);
   }
   const close = () => closeDialog(sheet.current);
@@ -99,7 +99,7 @@ export function PhoneMenu({ items, pathname }: { items: NavItem[]; pathname: str
       <button type="button" className="btn-icon md:!hidden" onClick={open} aria-label={t.common.openMenu}>
         <Menu aria-hidden className="size-5" />
       </button>
-      <dialog
+      <dialog tabIndex={-1}
         ref={sheet}
         className="menu-sheet sidebar md:hidden"
         aria-label={t.nav.label}

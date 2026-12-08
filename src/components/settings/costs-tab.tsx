@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import { AppWindow, Home, Minus, Monitor, Plus, Receipt, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { closeDialog, Collapse, onDialogCancel, Roll, toast } from "@/lib/motion";
+import { openDialog, closeDialog, Collapse, onDialogCancel, Roll, toast } from "@/lib/motion";
 import { contractEnded, monthHours, monthlyRs, rs, type Expense, type ExpenseKind, type HourCost, type Member, type PayType } from "@/lib/costs";
 import { parseMoney } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/client";
@@ -83,10 +83,10 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
                     <b className="block truncate font-semibold">{e.name}</b>
                     <span className="block truncate text-sm text-muted">
                       {c.kinds[e.kind]}
-                      {odd ? ` · ${e.currency === "USD" ? `$${e.amount.toLocaleString("en-US")}` : rs(e.amount)} ${e.every === "year" ? c.aYear : c.aMonth}` : ""}
+                      {odd ? ` Â· ${e.currency === "USD" ? `$${e.amount.toLocaleString("en-US")}` : rs(e.amount)} ${e.every === "year" ? c.aYear : c.aMonth}` : ""}
                     </span>
                   </span>
-                  <span className="font-semibold tabular-nums">{month == null ? "—" : rs(month)}</span>
+                  <span className="font-semibold tabular-nums">{month == null ? "â€”" : rs(month)}</span>
                 </button>
               </li>
             );
@@ -119,7 +119,7 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
                   ? fill(c.rowEnded, { date: dateText(m.contract_until!) })
                   : [m.pay_type === "contract" ? fill(c.rowContract, { date: dateText(m.contract_until!) }) : null, m.is_artist ? hours : c.rowNotArtist]
                       .filter(Boolean)
-                      .join(" · ");
+                      .join(" Â· ");
             const lit = m.is_artist && counted(m);
             return (
               <li key={m.id}>
@@ -131,7 +131,7 @@ export function CostsTab({ expenses, team, cost, staff }: { expenses: Expense[];
                   <span className="min-w-0 flex-1">
                     <b className="block truncate font-semibold">
                       {m.name}
-                      {m.job ? <span className="font-normal text-muted"> · {m.job}</span> : null}
+                      {m.job ? <span className="font-normal text-muted"> Â· {m.job}</span> : null}
                     </b>
                     <span className="block text-sm text-muted tabular-nums">{line}</span>
                   </span>
@@ -195,7 +195,7 @@ function Stepper({ label, value, min, max, step = 1, onChange }: { label: string
     <div className="flex flex-col gap-1.5">
       <span className="font-bold" id={id}>{label}</span>
       <div role="group" aria-labelledby={id} className="inline-flex items-center self-start rounded-[10px] border border-line bg-card">
-        <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40" aria-label={`${label} −`} disabled={value <= min} onClick={() => go(-step)}>
+        <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40" aria-label={`${label} âˆ’`} disabled={value <= min} onClick={() => go(-step)}>
           <Minus aria-hidden className="size-4" />
         </button>
         <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums"><Roll value={value} dir={dir} /></output>
@@ -216,11 +216,11 @@ function Sheet({ title, remove, busy, ready, error, onSave, onRemove, onClosed, 
   const c = t.settings.costs;
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (ref.current && !ref.current.open) ref.current.showModal();
+    openDialog(ref.current);
   }, []);
   const close = () => closeDialog(ref.current);
   return (
-    <dialog ref={ref} className="sheet" aria-label={title} onCancel={onDialogCancel} onClose={onClosed}
+    <dialog tabIndex={-1} ref={ref} className="sheet" aria-label={title} onCancel={onDialogCancel} onClose={onClosed}
       onClick={(e) => e.target === ref.current && close()}>
       <form onSubmit={(e: FormEvent) => (e.preventDefault(), ready && !busy && onSave(close))} className="flex min-h-full flex-col gap-5 p-5">
         <div className="flex items-center justify-between gap-3">
@@ -323,12 +323,12 @@ function CostSheet({ row, usdRate, onDone, onCancel }: { row: Expense | null; us
         <Pills label={c.howOften} items={[{ key: "month", text: c.everyMonth }, { key: "year", text: c.everyYear }]} value={every} onChange={setEvery} />
       </div>
       <p className="rounded-[10px] bg-inset px-4 py-3 text-sm">
-        {c.eachMonth} <b className="tabular-nums">{month == null ? "—" : rs(month)}</b>
+        {c.eachMonth} <b className="tabular-nums">{month == null ? "â€”" : rs(month)}</b>
         {ready && (currency === "USD" || every === "year") && month != null ? (
           <span className="text-muted">
             {" "}
-            ({currency === "USD" ? `$${value} × Rs ${usdRate}` : rs(value!)}
-            {every === "year" ? " ÷ 12" : ""})
+            ({currency === "USD" ? `$${value} Ã— Rs ${usdRate}` : rs(value!)}
+            {every === "year" ? " Ã· 12" : ""})
           </span>
         ) : null}
       </p>

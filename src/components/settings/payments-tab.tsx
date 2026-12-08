@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import { Minus, Pencil, Plus, QrCode, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { closeDialog, Collapse, d, gsap, onDialogCancel, Roll, toast, useGSAP } from "@/lib/motion";
+import { openDialog, closeDialog, Collapse, d, gsap, onDialogCancel, Roll, toast, useGSAP } from "@/lib/motion";
 import { clock, shiftEnd, shiftLength, type Currency, type MethodKind } from "@/lib/order";
 import { PK_BANKS, PK_WALLETS, searchProviders } from "@/lib/pk-providers";
 import { createClient } from "@/lib/supabase/client";
@@ -27,9 +27,9 @@ const clean = (text: string) => text.replace(/\s/g, "").toUpperCase();
 // Long numbers are shortened in the list; an email or ID shows as it is.
 const masked = (m: MethodRow) =>
   m.kind === "bank"
-    ? `${m.account_number.slice(0, 4)} •••• ${m.account_number.slice(-4)}`
+    ? `${m.account_number.slice(0, 4)} â€¢â€¢â€¢â€¢ ${m.account_number.slice(-4)}`
     : /^[0-9+ -]{8,}$/.test(m.account_number)
-      ? m.account_number.replace(/^(.{4}).*(.{3})$/, "$1 •••• $2")
+      ? m.account_number.replace(/^(.{4}).*(.{3})$/, "$1 â€¢â€¢â€¢â€¢ $2")
       : m.account_number;
 
 /** Owner: the ways clients can pay the advance. */
@@ -68,12 +68,12 @@ export function PaymentsTab({ methods }: { methods: MethodRow[] }) {
             </span>
             <span className="min-w-0 flex-1">
               <b className="block truncate">
-                {m.provider} <span className="font-normal text-muted">· {m.currency}</span>
+                {m.provider} <span className="font-normal text-muted">Â· {m.currency}</span>
               </b>
               <span className="block truncate text-sm text-muted">
-                {m.account_title} · {masked(m)}
-                {m.qr_path ? ` · ${s.qrAdded}` : ""}
-                {m.auto_confirm ? ` · ${s.autoShort}` : ""}
+                {m.account_title} Â· {masked(m)}
+                {m.qr_path ? ` Â· ${s.qrAdded}` : ""}
+                {m.auto_confirm ? ` Â· ${s.autoShort}` : ""}
               </span>
             </span>
             <button type="button" className="btn-icon" aria-label={s.editMethod.replace("{name}", m.provider)} title={s.editMethod.replace("{name}", m.provider)} onClick={() => setEditing(m)}>
@@ -139,7 +139,7 @@ function MethodSheet({ row, onDone, onCancel }: { row: MethodRow | null; onDone:
   const done = useRef<string | null>(null);
   useEffect(() => {
     const dialog = sheet.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    openDialog(dialog);
   }, []);
   const finish = (text: string) => {
     done.current = text;
@@ -201,7 +201,7 @@ function MethodSheet({ row, onDone, onCancel }: { row: MethodRow | null; onDone:
 
   const kinds: MethodKind[] = ["bank", "wallet", "payoneer", "other"];
   return (
-    <dialog
+    <dialog tabIndex={-1}
       ref={sheet}
       className="sheet"
       aria-labelledby="method-sheet-title"
@@ -439,7 +439,7 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
         {length <= minLength && minLength > 1 ? (
           <p className="-mt-2 text-sm text-muted">{s.officeMin.replace("{h}", String(minLength))}</p>
         ) : null}
-        {/* One person's shift (break included): paid; orders count only shift − break. */}
+        {/* One person's shift (break included): paid; orders count only shift âˆ’ break. */}
         <div className="flex flex-col gap-3 border-t border-line pt-4">
           <div className="flex flex-col gap-0.5">
             <b>{s.shiftTitle}</b>
@@ -461,7 +461,7 @@ export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () =>
   );
 }
 
-/** − value + for hours (rolls up or down like the office hours). */
+/** âˆ’ value + for hours (rolls up or down like the office hours). */
 function HourStepper({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
   const [dir, setDir] = useState<"up" | "down">("up");
   const id = useId();
@@ -471,7 +471,7 @@ function HourStepper({ label, value, min, max, step, onChange }: { label: string
       <span id={id}>{label}</span>
       <div role="group" aria-labelledby={id} className="inline-flex items-center rounded-[10px] border border-line bg-card">
         <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
-          aria-label={`${label} −`} disabled={value <= min} onClick={() => go(-step)}>
+          aria-label={`${label} âˆ’`} disabled={value <= min} onClick={() => go(-step)}>
           <Minus aria-hidden className="size-4" />
         </button>
         <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
