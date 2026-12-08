@@ -2,8 +2,10 @@
 
 export type ExpenseKind = "rent" | "bills" | "software" | "equipment" | "other";
 export type PayType = "fixed" | "contract" | "freelancer";
+/** day / week count only the days the studio opens; month / year are the calendar ones. */
+export type Every = "day" | "week" | "month" | "year";
 
-export type Expense = { id: string; name: string; kind: ExpenseKind; amount: number; currency: "PKR" | "USD"; every: "month" | "year" };
+export type Expense = { id: string; name: string; kind: ExpenseKind; amount: number; currency: "PKR" | "USD"; every: Every };
 export type Member = {
   id: string;
   profile_id: string | null;
@@ -12,7 +14,12 @@ export type Member = {
   pay_type: PayType;
   salary_pkr: number | null;
   is_artist: boolean;
-  shift_hours: number | null;
+  /** Which shift they sit in. Empty = Flexible (own hours a day, any time). */
+  shift_id: string | null;
+  /** Their own day in hours (null = the shift's). Flexible needs this. */
+  work_hours: number | null;
+  /** Their own break (null = the shift's break). */
+  work_break: number | null;
   days_per_week: number | null;
   contract_until: string | null;
 };
@@ -23,25 +30,31 @@ export type HourCost = {
   total: number;
   hours: number;
   artists: number;
-  shift: number;
-  break: number;
+  shifts: number;
+  /** Days a week any shift runs. */
   days: number;
+  /** Open hours a month (all shifts added together). */
+  office_hours: number;
+  windows: { name: string; start: number; end: number; hours: number; days?: number }[];
   usd_rate: number | null;
   missing_rate: boolean;
   per_hour: number | null;
   artist_part: number | null;
   studio_part: number | null;
-  office: number;
-  longest: number;
-  office_hours: number;
   per_office_hour: number | null;
 };
 
-/** Rupees a month for one cost: dollars at the rate, a yearly amount split over 12. Null when a dollar rate is missing. */
-export function monthlyRs(e: Pick<Expense, "amount" | "currency" | "every">, usdRate: number | null): number | null {
+/**
+ * Rupees a month for one cost: dollars at the rate.
+ * day / week are spread over the days the studio actually opens (officeDays a week × 52 ÷ 12).
+ * Null when a dollar rate is missing.
+ */
+export function monthlyRs(e: Pick<Expense, "amount" | "currency" | "every">, usdRate: number | null, officeDays = 0): number | null {
   if (e.currency === "USD" && usdRate == null) return null;
   const rs = e.currency === "USD" ? e.amount * (usdRate ?? 0) : e.amount;
-  return Math.round(rs / (e.every === "year" ? 12 : 1));
+  const perMonth =
+    e.every === "year" ? 1 / 12 : e.every === "week" ? 52 / 12 : e.every === "day" ? (officeDays * 52) / 12 : 1;
+  return Math.round(rs * perMonth);
 }
 
 /** Real work hours a month: (shift − break) × days a week × 52 ÷ 12, one decimal. */

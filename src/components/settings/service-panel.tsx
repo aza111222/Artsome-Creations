@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { closeDialog, onDialogCancel, shake, SlideGroup } from "@/lib/motion";
+import { openDialog, closeDialog, onDialogCancel, shake, SlideGroup } from "@/lib/motion";
 import { Plus, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
@@ -51,7 +51,7 @@ export function ServicePanel({
 
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    openDialog(dialog);
   }, []);
 
   const set = (patch: Partial<ServiceForm>) => {
@@ -129,7 +129,7 @@ export function ServicePanel({
   const fieldError = (key: keyof typeof p.errors) => (shown[key as keyof typeof shown] ? <p className="text-sm font-bold text-accent">{p.errors[key]}</p> : null);
 
   return (
-    <dialog
+    <dialog tabIndex={-1}
       ref={ref}
       className="sheet"
       aria-labelledby="service-panel-title"

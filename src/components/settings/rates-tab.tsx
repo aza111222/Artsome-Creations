@@ -36,7 +36,7 @@ import {
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
-import {
+import { openDialog,
   closeDialog,
   Collapse,
   onDialogCancel,
@@ -86,6 +86,8 @@ export function RatesTab({
   // Roll 1 is the opening count (from 0); later rolls are list switches.
   const [roll, setRoll] = useState(intro ? 1 : 0);
   const [spin, setSpin] = useState(intro);
+  // Colours fade in together with the numbers rolling (not after): one wave, same order.
+  const [painted, setPainted] = useState(false);
   // "Fill USD" switches the list itself and runs its own count, so that switch does not spin.
   const [quiet, setQuiet] = useState(false);
   if (seen !== view) {
@@ -149,7 +151,7 @@ export function RatesTab({
   async function askDelete(row: RateRow) {
     setPanel(null);
     setDeleting({ row, state: "checking", leads: 0, projects: 0 });
-    confirm.current?.showModal();
+    openDialog(confirm.current);
     const { data, error } = await createClient().rpc("service_usage", {
       p_key: row.key,
     });
@@ -281,6 +283,10 @@ export function RatesTab({
   // The counts end at different times; the overlay goes only when every price has landed.
   // Counted per field (a field can report twice in dev), so the overlay never leaves early.
   const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setPainted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   const landing = useRef({ id: 0, done: new Set<string>() });
   function landed(id: number, field: string) {
     if (landing.current.id !== id) landing.current = { id, done: new Set() };
@@ -301,13 +307,19 @@ export function RatesTab({
     const typed = parseMoney(drafts[view][row.key][field]);
     const asRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
     const belowCost = field === "min" && unitCost != null && asRs != null && asRs < unitCost;
+    // Numbers and colours share one schedule: the whole list is spread over 1 s, so each row starts 1 s ÷ rows later.
+    const startAt = rows.findIndex((x) => x.key === row.key) / Math.max(1, rows.length);
     return (
-      <label htmlFor={id} className="flex flex-col gap-1" title={belowCost ? r.belowCost.replace("{cost}", `Rs ${Math.round(unitCost!).toLocaleString("en-US")}`) : undefined}>
+      <label
+        htmlFor={id}
+        className={`flex flex-col gap-1 ${belowCost ? "has-tip" : ""}`}
+        data-tip={belowCost ? r.belowCost.replace("{cost}", `Rs ${Math.round(unitCost!).toLocaleString("en-US")}`) : undefined}
+      >
         <span className="text-sm text-muted md:sr-only">{label}</span>
         <span className="relative">
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted"
+            className="pointer-events-none absolute inset-y-0 left-3 z-[1] flex items-center text-muted"
           >
             {view === "PKR" ? "Rs" : "$"}
           </span>
@@ -327,9 +339,8 @@ export function RatesTab({
                     : drafts[other][row.key][field]
                 }
                 to={drafts[view][row.key][field]}
-                delay={field === "min" ? 0.02 : 0}
-                wave={0.45}
-                waveFrom={() => list.current?.getBoundingClientRect().top ?? 0}
+                delay={startAt + (field === "min" ? 0.02 : 0)}
+                wave={0}
                 onDone={() => landed(roll, id)}
               />
             </span>
@@ -338,7 +349,8 @@ export function RatesTab({
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : belowCost && !spinning ? "below-cost" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
+            className={`field w-full !pl-9 tabular-nums ${view === "PKR" && isBlank(drafts.PKR[row.key]) ? "blank-warn" : belowCost ? "below-cost" : "!bg-card"} ${painted ? "colour-now" : ""} ${spinning ? "!text-transparent" : ""}`}
+            style={{ "--delay": `${startAt}s` } as React.CSSProperties}
             value={drafts[view][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
@@ -609,7 +621,7 @@ export function RatesTab({
         />
       ) : null}
 
-      <dialog
+      <dialog tabIndex={-1}
         ref={confirm}
         className="confirm"
         aria-labelledby="delete-title"
@@ -795,9 +807,6 @@ function CostStrip({
   const { t } = useLanguage();
   const c = t.rates.cost;
   const [editing, setEditing] = useState(false);
-  const [perHour, setPerHour] = useState(
-    costs.perHour == null ? "" : String(costs.perHour),
-  );
   const [rate, setRate] = useState(
     costs.usdRate == null ? "" : String(costs.usdRate),
   );
@@ -829,12 +838,11 @@ function CostStrip({
 
   async function save() {
     const read = (s: string) => (s.trim() === "" ? null : parseMoney(s));
-    // When Kharcha works the hour out, the typed number stays as it was (only a fallback).
-    const a = costs.fromTeam ? (costs.manualPerHour ?? null) : read(perHour);
+    // The hour cost comes from Kharcha only; the old typed number is left as it was.
+    const a = costs.manualPerHour ?? null;
     const b = read(rate);
     const m = read(markup);
     if (
-      (!costs.fromTeam && perHour.trim() && (a === null || a <= 0)) ||
       (rate.trim() && (b === null || b <= 0)) ||
       (markup.trim() && (m === null || m <= 0 || m > 500))
     )
@@ -855,15 +863,21 @@ function CostStrip({
     return (
       <div className="flex items-start gap-4 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
         {/* Values and the note wrap on the left; Edit always stays top right. */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1.5 pt-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1.5">
           <span>
             <span className="text-muted">{c.perHour}</span>{" "}
-            <b className="tabular-nums">{show(costs.perHour)}</b>
-            {costs.fromTeam ? (
-              <Link href="/settings/costs" className="ml-1.5 text-xs font-semibold text-accent underline underline-offset-2">
-                {c.fromKharcha}
+            {costs.perHour == null ? (
+              <Link href="/settings/costs" className="text-xs font-semibold text-accent underline underline-offset-2">
+                {c.needArtist}
               </Link>
-            ) : null}
+            ) : (
+              <>
+                <b className="tabular-nums">{show(costs.perHour)}</b>
+                <Link href="/settings/costs" className="ml-1.5 text-xs font-semibold text-accent underline underline-offset-2">
+                  {c.fromKharcha}
+                </Link>
+              </>
+            )}
           </span>
           <span>
             <span className="text-muted">{c.usdRate}</span>{" "}
@@ -903,7 +917,6 @@ function CostStrip({
       }}
     >
       {[
-        ...(costs.fromTeam ? [] : [{ label: c.perHour, value: perHour, set: setPerHour, pct: false }]),
         { label: c.usdRate, value: rate, set: setRate, pct: false },
         { label: c.markupField, value: markup, set: setMarkup, pct: true },
       ].map((f) => (

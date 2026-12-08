@@ -3,7 +3,8 @@
 import { Check, Clock, Copy, Download, FileUp, Play, TriangleAlert, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { atWork, cash, cleanTid, groupIban, minutesText, orderError, proofPath, proofProblem, PROOF_TYPES, tidOk, type OrderData, type OrderErrorKey, type PayMethod } from "@/lib/order";
+import { cash, cleanTid, groupIban, minutesText, orderError, proofPath, proofProblem, PROOF_TYPES, tidOk, type OrderData, type OrderErrorKey, type PayMethod } from "@/lib/order";
+import { atWorkWindows, windowsText } from "@/lib/office";
 import { shortDate } from "@/lib/quote";
 import { currentSignals } from "@/lib/region";
 import { createClient } from "@/lib/supabase/client";
@@ -265,7 +266,7 @@ function Checking({ order, onReplace, reload }: { order: OrderData; onReplace: (
   const [preview, setPreview] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<OrderErrorKey | "type" | "size" | null>(null);
-  const open = atWork(order.hours);
+  const open = atWorkWindows(order.hours.windows);
   const usual = order.hours.avg_minutes ? minutesText(order.hours.avg_minutes) : null;
 
   useEffect(() => {
@@ -290,9 +291,7 @@ function Checking({ order, onReplace, reload }: { order: OrderData; onReplace: (
     else await reload();
   }
 
-  const hours = o.hours
-    .replace("{start}", `${String(order.hours.start).padStart(2, "0")}:00`)
-    .replace("{end}", `${String(order.hours.end).padStart(2, "0")}:00`);
+  const hours = o.hours.replace("{times}", windowsText(order.hours.windows, o.nextDay));
   return (
     <div className="flex flex-col gap-3">
       <div className="rounded-xl bg-soft px-4 py-3 text-sm">

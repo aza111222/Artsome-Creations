@@ -1,11 +1,11 @@
-"use client";
+﻿"use client";
 
 import { Minus, Pencil, Plus, QrCode, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { closeDialog, Collapse, d, gsap, onDialogCancel, Roll, toast, useGSAP } from "@/lib/motion";
-import { clock, shiftEnd, shiftLength, type Currency, type MethodKind } from "@/lib/order";
+import { openDialog, closeDialog, Collapse, d, gsap, onDialogCancel, Roll, toast, useGSAP } from "@/lib/motion";
+import type { Currency, MethodKind } from "@/lib/order";
 import { PK_BANKS, PK_WALLETS, searchProviders } from "@/lib/pk-providers";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,7 +20,6 @@ export type MethodRow = {
   qr_path: string | null;
   enabled: boolean;
 };
-export type Hours = { start: number; end: number; days: number; brk?: number; shift?: number; longest?: number };
 
 const IBAN = /^[A-Z]{2}[0-9]{2}[A-Z0-9]{8,30}$/;
 const clean = (text: string) => text.replace(/\s/g, "").toUpperCase();
@@ -139,7 +138,7 @@ function MethodSheet({ row, onDone, onCancel }: { row: MethodRow | null; onDone:
   const done = useRef<string | null>(null);
   useEffect(() => {
     const dialog = sheet.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    openDialog(dialog);
   }, []);
   const finish = (text: string) => {
     done.current = text;
@@ -201,7 +200,7 @@ function MethodSheet({ row, onDone, onCancel }: { row: MethodRow | null; onDone:
 
   const kinds: MethodKind[] = ["bank", "wallet", "payoneer", "other"];
   return (
-    <dialog
+    <dialog tabIndex={-1}
       ref={sheet}
       className="sheet"
       aria-labelledby="method-sheet-title"
@@ -326,188 +325,5 @@ function MethodSheet({ row, onDone, onCancel }: { row: MethodRow | null; onDone:
         </div>
       </form>
     </dialog>
-  );
-}
-
-const DAYS = [0, 1, 2, 3, 4, 5, 6];
-export function WorkHoursForm({ hours, onSaved }: { hours: Hours; onSaved: () => void }) {
-  const { t } = useLanguage();
-  const s = t.settings;
-  const [start, setStart] = useState(Number(hours.start));
-  const [length, setLength] = useState(shiftLength(Number(hours.start), Number(hours.end)));
-  const [days, setDays] = useState(Number(hours.days));
-  const [brk, setBrk] = useState(Number(hours.brk ?? 1));
-  const [shift, setShift] = useState(Number(hours.shift ?? shiftLength(Number(hours.start), Number(hours.end))));
-  // Someone's own longer shift (from Kharcha): the office may not be shorter than that.
-  const longestOwn = Number(hours.longest ?? 0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<false | true | "short">(false);
-  // Owner picks the start and how many hours; the end is worked out (may be the next day).
-  const maxLength = start === 0 ? 24 : 23;
-  const { end, nextDay } = shiftEnd(start, Math.min(length, maxLength));
-  const ok = days > 0;
-  const ends = clock(end);
-  const label = (h: number) => `${clock(h).hour}:00 ${clock(h).half}`;
-  // Which way the numbers roll: more hours = forward (up), fewer = back (down).
-  const [dir, setDir] = useState<"up" | "down">("up");
-  const minLength = Math.max(1, Math.ceil(Math.max(shift, longestOwn)));
-  const step = (by: number) => {
-    setDir(by > 0 ? "up" : "down");
-    setLength(Math.min(maxLength, Math.max(minLength, Math.min(length, maxLength) + by)));
-  };
-  // A longer shift than the office opens the office longer too (closing moves later).
-  const changeShift = (v: number) => {
-    setShift(v);
-    if (v > length) {
-      setDir("up");
-      setLength(Math.min(maxLength, Math.ceil(v)));
-    }
-    if (brk >= v) setBrk(Math.max(0, v - 1));
-  };
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!ok || busy) return;
-    setBusy(true);
-    const db = createClient();
-    const [one, two] = await Promise.all([
-      db.rpc("save_work_hours", { p_start: start, p_end: end, p_days: days }),
-      db.rpc("save_shift", { p_shift: shift, p_break: brk }),
-    ]);
-    const failed = one.error ?? two.error;
-    setBusy(false);
-    setError(failed ? (failed.message?.includes("office_too_short") ? "short" : true) : false);
-    if (!failed) onSaved();
-  }
-
-  const hourOptions = Array.from({ length: 25 }, (_, h) => h);
-  return (
-    // The section heading already says "Office hours", so the card has no title of its own.
-    <div className="flex flex-col gap-4">
-      <p className="max-w-prose text-muted">{s.hoursHint}</p>
-      <form onSubmit={save} className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
-        <div className="flex flex-col gap-0.5">
-          <b>{s.officeTitle}</b>
-          <span className="text-sm text-muted">{s.officeHint}</span>
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={s.hoursDays}>
-          {DAYS.map((d) => {
-            const on = (days & (1 << d)) !== 0;
-            return (
-              <button key={d} type="button" aria-pressed={on} onClick={() => setDays(days ^ (1 << d))}
-                className={`day-pill min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold ${on ? "border-btn bg-soft text-accent" : "border-line text-muted"}`}>
-                {s.dayNames[d]}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            {s.hoursFrom}
-            <select className="field !min-h-10 !w-auto" value={start} onChange={(e) => setStart(Number(e.target.value))}>
-              {hourOptions.slice(0, 24).map((h) => <option key={h} value={h}>{label(h)}</option>)}
-            </select>
-          </label>
-          <div className="flex items-center gap-2 text-sm">
-            <span id="shift-length">{s.hoursLength}</span>
-            <div role="group" aria-labelledby="shift-length" className="inline-flex items-center rounded-[10px] border border-line bg-card">
-              <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
-                aria-label={s.hoursLess} disabled={length <= minLength} onClick={() => step(-1)}>
-                <Minus aria-hidden className="size-4" />
-              </button>
-              <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
-                <Roll value={Math.min(length, maxLength)} dir={dir} />
-              </output>
-              <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
-                aria-label={s.hoursMore} disabled={length >= maxLength} onClick={() => step(1)}>
-                <Plus aria-hidden className="size-4" />
-              </button>
-            </div>
-          </div>
-          <span className="text-sm">
-            {s.hoursEnds}{" "}
-            {/* Only the part that changes rolls: the hour, and AM/PM when it flips. */}
-            <b className="inline-flex items-baseline tabular-nums">
-              <Roll value={ends.hour} dir={dir} />
-              <span>:00&nbsp;</span>
-              <Roll value={ends.half} dir={dir} />
-            </b>
-            <NextDay show={nextDay || end === 24} text={s.nextDay} />
-          </span>
-          <span className="text-sm text-muted">PKT</span>
-        </div>
-        {length <= minLength && minLength > 1 ? (
-          <p className="-mt-2 text-sm text-muted">{s.officeMin.replace("{h}", String(minLength))}</p>
-        ) : null}
-        {/* One person's shift (break included): paid; orders count only shift − break. */}
-        <div className="flex flex-col gap-3 border-t border-line pt-4">
-          <div className="flex flex-col gap-0.5">
-            <b>{s.shiftTitle}</b>
-            <span className="text-sm text-muted">{s.shiftHint}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-            <HourStepper label={s.shiftLength} value={shift} min={Math.max(1, brk + 0.5)} max={23} step={0.5} onChange={changeShift} />
-            <HourStepper label={s.hoursBreak} value={brk} min={0} max={Math.min(8, shift - 0.5)} step={0.5} onChange={setBrk} />
-            <span>
-              = <b className="tabular-nums">{s.workHoursDay.replace("{h}", String(Math.max(shift - brk, 0)))}</b>
-            </span>
-          </div>
-          <span className="text-sm text-muted">{s.hoursBreakHint}</span>
-        </div>
-        {!ok || error ? <p role="alert" className="text-sm font-semibold text-accent">{error === "short" ? s.officeMin.replace("{h}", String(minLength)) : error ? s.methodErrors.unknown : s.hoursBad}</p> : null}
-        <button type="submit" className="btn-ghost self-start" disabled={!ok || busy}>{s.saveHours}</button>
-      </form>
-    </div>
-  );
-}
-
-/** − value + for hours (rolls up or down like the office hours). */
-function HourStepper({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
-  const [dir, setDir] = useState<"up" | "down">("up");
-  const id = useId();
-  const go = (by: number) => (setDir(by > 0 ? "up" : "down"), onChange(Math.min(max, Math.max(min, value + by))));
-  return (
-    <div className="flex items-center gap-2">
-      <span id={id}>{label}</span>
-      <div role="group" aria-labelledby={id} className="inline-flex items-center rounded-[10px] border border-line bg-card">
-        <button type="button" className="inline-flex size-10 items-center justify-center rounded-l-[10px] text-muted hover:text-text disabled:opacity-40"
-          aria-label={`${label} −`} disabled={value <= min} onClick={() => go(-step)}>
-          <Minus aria-hidden className="size-4" />
-        </button>
-        <output aria-live="polite" className="min-w-10 text-center font-semibold tabular-nums">
-          <Roll value={value} dir={dir} />
-        </output>
-        <button type="button" className="inline-flex size-10 items-center justify-center rounded-r-[10px] text-muted hover:text-text disabled:opacity-40"
-          aria-label={`${label} +`} disabled={value >= max} onClick={() => go(step)}>
-          <Plus aria-hidden className="size-4" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** Small "next day" tag that pops in and out instead of appearing at once. */
-function NextDay({ show, text }: { show: boolean; text: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const first = useRef(true);
-  useGSAP(
-    () => {
-      const el = ref.current;
-      if (!el) return;
-      if (first.current) {
-        first.current = false;
-        gsap.set(el, { autoAlpha: show ? 1 : 0, scale: show ? 1 : 0.8 });
-        return;
-      }
-      gsap.to(el, show
-        ? { autoAlpha: 1, scale: 1, duration: d(0.25), ease: "back.out(2)", overwrite: true }
-        : { autoAlpha: 0, scale: 0.8, duration: d(0.15), ease: "power2.in", overwrite: true });
-    },
-    { dependencies: [show] },
-  );
-  return (
-    <span ref={ref} aria-hidden={!show} className="ml-1.5 inline-block rounded-full bg-soft px-2 py-0.5 text-xs font-semibold text-accent">
-      {text}
-    </span>
   );
 }

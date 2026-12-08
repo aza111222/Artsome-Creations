@@ -3,7 +3,7 @@ export type OrderStatus = "awaiting_advance" | "checking" | "advance_rejected" |
 export type Currency = "PKR" | "USD";
 export type MethodKind = "bank" | "wallet" | "payoneer" | "other";
 export type PayMethod = { id: string; kind: MethodKind; provider: string; title: string; number: string; auto: boolean; qr_path: string | null };
-export type WorkHours = { start: number; end: number; days: number; avg_minutes: number | null };
+export type WorkHours = { windows: { name: string; start: number; end: number; hours: number; days?: number }[]; avg_minutes: number | null };
 export type Invoice = {
   no: string;
   date: string;
@@ -54,7 +54,7 @@ export const tidOk = (text: string) => /^[A-Z0-9-]{3,60}$/.test(cleanTid(text));
 
 /** Is the accounts team at work at this moment (Pakistan time)? days: Mon = 1, Tue = 2 ... Sun = 64.
  * Hours may pass midnight (21 to 6): the day ticked is the day the shift starts. */
-export function atWork(hours: Pick<WorkHours, "start" | "end" | "days">, now = new Date()): boolean {
+export function atWork(hours: { start: number; end: number; days: number }, now = new Date()): boolean {
   const pkt = new Date(now.getTime() + (5 * 60 + now.getTimezoneOffset()) * 60000);
   const day = (pkt.getDay() + 6) % 7; // Mon = 0
   const h = pkt.getHours();

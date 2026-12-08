@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCurrentUser } from "@/components/current-user";
 import { useLanguage } from "@/lib/i18n";
-import { closeDialog, Collapse, onDialogCancel } from "@/lib/motion";
+import { openDialog, closeDialog, Collapse, onDialogCancel } from "@/lib/motion";
 import { DetailsForm } from "@/components/profile/details-form";
 import type { Details } from "@/lib/profile";
 import { ROLES, type Role } from "@/lib/roles";
@@ -39,7 +39,7 @@ export function UserPanel({
   const sheet = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = sheet.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    openDialog(dialog);
   }, []);
   const { t } = useLanguage();
   const me = useCurrentUser();
@@ -56,7 +56,7 @@ export function UserPanel({
   }
 
   return (
-    <dialog
+    <dialog tabIndex={-1}
       ref={sheet}
       className="sheet"
       aria-labelledby="user-panel-name"

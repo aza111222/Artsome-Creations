@@ -7,7 +7,7 @@ import { useLanguage } from "@/lib/i18n";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/settings-sections";
 
 
-const ICONS: Record<SettingsSection, LucideIcon> = { services: Layers, studio: Clock, costs: Receipt, payments: Wallet, access: ShieldCheck };
+const ICONS: Record<SettingsSection, LucideIcon> = { services: Layers, shifts: Clock, costs: Receipt, payments: Wallet, access: ShieldCheck };
 
 /** Studio settings sections: the second sidebar on desktop (same row style as the main menu). */
 export function SettingsNav({

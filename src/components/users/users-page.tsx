@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
@@ -11,7 +11,7 @@ import { NO_DETAILS, type Details } from "@/lib/profile";
 import { filterUsers, userError, type UserFilter, type UserRow } from "@/lib/users";
 import { AccessTable } from "./access-table";
 import { UserPanel } from "./user-panel";
-import { closeDialog, Collapse, onDialogCancel, SlideGroup, toast } from "@/lib/motion";
+import { openDialog, closeDialog, Collapse, onDialogCancel, SlideGroup, toast } from "@/lib/motion";
 
 type Message =
   | { ok: "saved" | "detailsSaved" | "resetSent" | "turnedOff" | "turnedOn" }
@@ -67,7 +67,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
     if (user.status === "disabled") return void setStatus(user, "active");
     // Turning off asks first.
     setTurningOff(user);
-    confirm.current?.showModal();
+    openDialog(confirm.current);
   }
 
   const saveRoles = (user: UserRow, roles: Role[]) =>
@@ -214,7 +214,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
         </div>
       )}
 
-      <dialog ref={confirm} className="confirm" aria-labelledby="turn-off-title" onCancel={onDialogCancel}>
+      <dialog tabIndex={-1} ref={confirm} className="confirm" aria-labelledby="turn-off-title" onCancel={onDialogCancel}>
         <h3 id="turn-off-title" className="text-xl">{u.offTitle}</h3>
         <p className="font-bold break-words">{turningOff?.display_name}</p>
         <p className="text-muted">{u.offBody}</p>

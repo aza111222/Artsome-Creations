@@ -66,7 +66,11 @@ const METHODS0 = () => [
   { id: "m5", kind: "payoneer", provider: "Payoneer", account_title: "Artsome Creations", account_number: "pay@artsome.studio", currency: "USD", auto_confirm: false, qr_path: null, enabled: true },
 ];
 let methods = METHODS0();
-let hours = { work_start_hour: 21, work_end_hour: 6, work_days: 63, work_break_hours: 1, shift_hours: 9 };
+// Studio shifts (owner, 8 Dec): the office time comes from these.
+let shifts = [
+  { id: "s1", name: "Din", start_hour: 9, hours: 9, break_hours: 1, days: 63, sort: 0 },
+  { id: "s2", name: "Raat", start_hour: 21, hours: 9, break_hours: 1, days: 31, sort: 1 },
+];
 // Kharcha (Owner): monthly costs and team. Same arithmetic as studio_hour_cost in the database.
 const EXPENSES0 = () => [
   { id: "e1", name: "Office rent", kind: "rent", amount: 60000, currency: "PKR", every: "month", created_at: "1" },
@@ -86,43 +90,55 @@ let expenses = EXPENSES0();
 let team = TEAM0();
 let nextId = 100;
 let delayMs = 0;
-function officeLen() {
-  return hours.work_end_hour > hours.work_start_hour ? hours.work_end_hour - hours.work_start_hour : hours.work_end_hour + 24 - hours.work_start_hour;
+let delayMs2 = 0;
+function officeDaysWeek() {
+  let mask = 0;
+  for (const s of shifts) mask |= s.days;
+  return [0, 1, 2, 3, 4, 5, 6].filter((d) => mask & (1 << d)).length;
 }
-function longestShift() {
-  const today = new Date().toISOString().slice(0, 10);
-  const own = team.filter((m) => m.pay_type !== "freelancer" && (!m.contract_until || m.contract_until >= today)).map((m) => m.shift_hours ?? 0);
-  return Math.max(hours.shift_hours ?? officeLen(), ...own);
+function officeMinutesWeek() {
+  const covered = new Set();
+  for (let d = 0; d < 7; d++) {
+    for (const s of shifts) {
+      if (!((s.days >> d) & 1)) continue;
+      const from = Math.round(s.start_hour * 60);
+      const to = from + Math.round(s.hours * 60);
+      for (let m = from; m < Math.min(to, 1440); m++) covered.add(d * 1440 + m);
+      for (let m = 0; m < to - 1440; m++) covered.add(((d + 1) % 7) * 1440 + m);
+    }
+  }
+  return covered.size;
 }
-function fitOffice(len) {
-  if (len == null || len >= 24 || len <= officeLen()) return;
-  let end = hours.work_start_hour + Math.ceil(len);
-  if (end > 24) end -= 24;
-  hours = { ...hours, work_end_hour: end };
-}
+const shiftOf = (m) => shifts.find((s) => s.id === m.shift_id) ?? null;
+const shiftDays = (s) => [0, 1, 2, 3, 4, 5, 6].filter((d) => (s.days >> d) & 1).length;
 function hourCost() {
   const rate = studioCosts.usd_rate ?? null;
-  const office = officeLen();
-  const shift = hours.shift_hours ?? office;
-  const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => hours.work_days & (1 << d)).length;
-  const brk = hours.work_break_hours ?? 1;
-  const costs = expenses.filter((e) => e.currency === "PKR" || rate).reduce((s, e) => s + (e.currency === "USD" ? e.amount * rate : e.amount) / (e.every === "year" ? 12 : 1), 0);
+  const days = officeDaysWeek();
+  const officeHours = Math.round((officeMinutesWeek() / 60) * 52 / 12 * 10) / 10;
+  const perMonth = (e) => (e.every === "day" ? days * 52 / 12 : e.every === "week" ? 52 / 12 : e.every === "year" ? 1 / 12 : 1);
+  const costs = expenses.filter((e) => e.currency === "PKR" || rate).reduce((s, e) => s + (e.currency === "USD" ? e.amount * rate : e.amount) * perMonth(e), 0);
   const today = new Date().toISOString().slice(0, 10);
   const live = team.filter((m) => m.pay_type !== "freelancer" && (!m.contract_until || m.contract_until >= today));
   const artistPay = live.filter((m) => m.is_artist).reduce((s, m) => s + m.salary_pkr, 0);
   const otherPay = live.filter((m) => !m.is_artist).reduce((s, m) => s + m.salary_pkr, 0);
-  const hrs = Math.round(live.filter((m) => m.is_artist).reduce((s, m) => s + Math.max((m.shift_hours ?? shift) - brk, 0) * (m.days_per_week ?? days) * 52 / 12, 0) * 10) / 10;
+  const hrs = Math.round(live.filter((m) => m.is_artist).reduce((s, m) => {
+    const sh = shiftOf(m);
+    const h = m.work_hours ?? sh?.hours ?? 8;
+    const b = m.work_break ?? sh?.break_hours ?? 0;
+    const d = sh ? shiftDays(sh) : (m.days_per_week ?? 5);
+    return s + Math.max(h - b, 0) * d * 52 / 12;
+  }, 0) * 10) / 10;
   const total = costs + artistPay + otherPay;
   return {
     costs: Math.round(costs), artist_pay: artistPay, other_pay: otherPay, total: Math.round(total), hours: hrs,
-    artists: live.filter((m) => m.is_artist).length, shift, break: brk, days, usd_rate: rate,
+    artists: live.filter((m) => m.is_artist).length, days, shifts: shifts.length, usd_rate: rate,
+    windows: shifts.map((s) => ({ name: s.name, start: s.start_hour, end: s.start_hour + s.hours, hours: s.hours, days: s.days })),
+    office_hours: officeHours,
     missing_rate: expenses.some((e) => e.currency === "USD" && !rate),
     per_hour: hrs > 0 ? Math.round(total / hrs) : null,
     artist_part: hrs > 0 ? Math.round(artistPay / hrs) : null,
     studio_part: hrs > 0 ? Math.round((costs + otherPay) / hrs) : null,
-    office, longest: longestShift(),
-    office_hours: Math.round(office * days * 52 / 12 * 10) / 10,
-    per_office_hour: office * days > 0 ? Math.round(total / (office * days * 52 / 12)) : null,
+    per_office_hour: officeHours > 0 ? Math.round(total / officeHours) : null,
   };
 }
 // Price list of the lead on screen. PKR rates: [default, minimum].
@@ -168,7 +184,7 @@ const SCENES = {
     savedQuote("sent", { id: "44444444-4444-4444-8444-444444444442", version: 2, client_total: 72, final_total: 72, deadline: "2027-01-10" });
     quotes.push({ ...quotes[0], id: "44444444-4444-4444-8444-444444444441", version: 1, status: "superseded" });
   },
-  owner: () => ((role = "owner"), (expenses = EXPENSES0()), (team = TEAM0()), (hours = { work_start_hour: 21, work_end_hour: 6, work_days: 63, work_break_hours: 1, shift_hours: 9 })),
+  owner: () => ((role = "owner"), (expenses = EXPENSES0()), (team = TEAM0()), (shifts = [{ id: "s1", name: "Din", start_hour: 9, hours: 9, break_hours: 1, days: 63, sort: 0 }, { id: "s2", name: "Raat", start_hour: 21, hours: 9, break_hours: 1, days: 31, sort: 1 }], (shifts = shifts))),
   owner_no_artists: () => ((role = "owner"), (expenses = EXPENSES0()), (team = TEAM0().filter((m) => !m.is_artist || m.pay_type === "freelancer"))),
   owner_no_costs: () => ((role = "owner"), (expenses = []), (team = [])),
   brief_draft: () => ((role = "salesperson"), (state.brief = brief("draft")), (quotes = []), (lines = [])),
@@ -326,7 +342,8 @@ const tables = () => ({
   service_production_hours: [...Object.entries(HOURS).map(([k, v]) => ({ service_key: k, hours_per_unit: v }))],
   service_package_steps: packageSteps,
   studio_costs: Object.entries(studioCosts).map(([key, value]) => ({ key, value })),
-  studio_numbers: [...Object.entries(NUMBERS), ...Object.entries(hours)].map(([key, value]) => ({ key, value })),
+  studio_numbers: Object.entries(NUMBERS).map(([key, value]) => ({ key, value })),
+  studio_shifts: [...shifts],
   service_rates: [
     ...Object.keys(UNITS).map((k) => ({ service_key: k, price_low: RATES[k][0], price_high: RATES[k][0], price_low_pkr: PKR_RATES[k]?.[0] ?? null, price_high_pkr: PKR_RATES[k]?.[0] ?? null })),
     { service_key: "reel_editing", price_low: 25, price_high: 25, price_low_pkr: 2500, price_high_pkr: 2500 },
@@ -439,13 +456,18 @@ function rpc(name, a) {
     return row.id;
   }
   if (name === "delete_payment_method") return (methods = methods.filter((m) => m.id !== a.p_id)), null;
-  if (name === "save_work_hours") {
-    const len = a.p_end > a.p_start ? a.p_end - a.p_start : a.p_end + 24 - a.p_start;
-    if (len < longestShift()) throw Object.assign(new Error("office_too_short"), { code: "22023" });
-    return (hours = { ...hours, work_start_hour: a.p_start, work_end_hour: a.p_end, work_days: a.p_days }), null;
+  if (name === "save_shift_rule") {
+    const p = a.p;
+    const row = { start_hour: p.start, hours: p.hours, break_hours: p.break, days: p.days, name: p.name };
+    if (p.id) shifts = shifts.map((s) => (s.id === p.id ? { ...s, ...row } : s));
+    else shifts = [...shifts, { id: "s" + nextId++, sort: shifts.length, ...row }];
+    return p.id ?? shifts[shifts.length - 1].id;
   }
-  if (name === "save_shift") return (hours = { ...hours, shift_hours: a.p_shift, work_break_hours: a.p_break }), fitOffice(a.p_shift), null;
-  if (name === "save_break_hours") return (hours = { ...hours, work_break_hours: a.p_hours }), null;
+  if (name === "delete_shift_rule") {
+    if (team.some((m) => m.shift_id === a.p_id)) throw new Error("shift_in_use");
+    shifts = shifts.filter((s) => s.id !== a.p_id);
+    return null;
+  }
   if (name === "studio_hour_cost") return hourCost();
   if (name === "save_expense") {
     const row = { ...a.p, amount: Number(a.p.amount), id: a.p.id ?? `e${nextId++}`, created_at: String(nextId) };
@@ -456,10 +478,10 @@ function rpc(name, a) {
   if (name === "save_team_member") {
     const p = a.p;
     const row = { id: p.id ?? `m${nextId++}`, profile_id: p.profile_id, name: p.name, job: p.job, pay_type: p.pay_type,
-      salary_pkr: p.pay_type === "freelancer" ? null : p.salary, is_artist: !!p.artist, shift_hours: p.shift_hours ?? null,
+      salary_pkr: p.pay_type === "freelancer" ? null : p.salary, is_artist: !!p.artist, shift_id: p.shift_id ?? null,
+      work_hours: p.work_hours ?? null, work_break: p.work_break ?? null,
       days_per_week: p.days ?? null, contract_until: p.pay_type === "contract" ? p.until : null, created_at: String(nextId) };
     team = p.id ? team.map((m) => (m.id === p.id ? { ...row, created_at: m.created_at } : m)) : [...team, row];
-    fitOffice(row.shift_hours);
     return row.id;
   }
   if (name === "delete_team_member") return (team = team.filter((m) => m.id !== a.p_id)), null;
@@ -496,7 +518,7 @@ function rpc(name, a) {
     return {
       ...order,
       methods: order.status === "started" ? null : methods.filter((m) => m.enabled && m.currency === cur).sort((x, y) => y.auto_confirm - x.auto_confirm).map((m) => ({ id: m.id, kind: m.kind, provider: m.provider, title: m.account_title, number: m.account_number, auto: m.auto_confirm, qr_path: m.qr_path })),
-      hours: { start: hours.work_start_hour, end: hours.work_end_hour, days: hours.work_days, avg_minutes: 110 },
+      hours: { windows: shifts.map((s) => ({ name: s.name, start: s.start_hour, end: s.start_hour + s.hours, hours: s.hours, days: s.days })), avg_minutes: 110 },
       invoice: order.status === "started" ? { no: "INV-2026-0042", date: "2026-12-04T09:00:00Z", lines, discount: cur === "PKR" ? 1300 : 6, rush: 0, paid: [{ amount: order.advance_amount, date: "2026-12-04T09:00:00Z", method: order.payment?.method ?? "Meezan Bank", tid: order.payment?.tid ?? "48213977561" }], balance: order.total - order.advance_amount } : null,
     };
   }

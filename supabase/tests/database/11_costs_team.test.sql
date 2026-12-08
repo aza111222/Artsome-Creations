@@ -1,9 +1,9 @@
--- Kharcha: monthly costs, team and the cost of one studio work hour (Owner only).
+﻿-- Kharcha: monthly costs, team and the cost of one studio work hour (Owner only).
 -- Run with: npm run db:test (rolled back).
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(30);
+select plan(31);
 
 delete from public.studio_expenses;
 delete from public.team_costs;
@@ -75,13 +75,13 @@ select throws_ok($$ select save_expense('{"name":"X","kind":"food","amount":5,"c
 select is((studio_hour_cost() ->> 'costs')::numeric, 99240::numeric, 'Monthly costs: dollars and yearly turned into rupees a month');
 
 -- Team
-select lives_ok($$ select save_team_member('{"name":"Ali Raza","job":"Artist","pay_type":"fixed","salary":60000,"artist":true}') $$, 'permanent artist');
-select lives_ok($$ select save_team_member('{"name":"Sara Khan","job":"Artist","pay_type":"contract","salary":55000,"artist":true,"until":"2099-06-30"}') $$, 'contract artist');
-select lives_ok($$ select save_team_member('{"name":"Usman","job":"PM","pay_type":"fixed","salary":70000,"artist":false}') $$, 'PM');
-select lives_ok($$ select save_team_member('{"name":"Hina","job":"Salesperson","pay_type":"fixed","salary":40000}') $$, 'Salesperson');
+select lives_ok(format($$ select save_team_member('{"shift_id":"%s","name":"Ali Raza","job":"Artist","pay_type":"fixed","salary":60000,"artist":true}') $$, pg_temp.shift_id()), 'permanent artist');
+select lives_ok(format($$ select save_team_member('{"shift_id":"%s","name":"Sara Khan","job":"Artist","pay_type":"contract","salary":55000,"artist":true,"until":"2099-06-30"}') $$, pg_temp.shift_id()), 'contract artist');
+select lives_ok(format($$ select save_team_member('{"shift_id":"%s","name":"Usman","job":"PM","pay_type":"fixed","salary":70000,"artist":false}') $$, pg_temp.shift_id()), 'PM');
+select lives_ok(format($$ select save_team_member('{"shift_id":"%s","name":"Hina","job":"Salesperson","pay_type":"fixed","salary":40000}') $$, pg_temp.shift_id()), 'Salesperson');
 insert into t select 'bilal', save_team_member('{"name":"Bilal","job":"Artist","pay_type":"freelancer","salary":9999,"artist":true}')::text;
 select is((select salary_pkr from team_costs where id = (select v from t where k = 'bilal')::uuid), null, 'Freelancer keeps no salary');
-select lives_ok($$ select save_team_member('{"name":"Old","pay_type":"contract","salary":50000,"artist":true,"until":"2020-01-31"}') $$, 'ended contract');
+select lives_ok(format($$ select save_team_member('{"name":"Old","pay_type":"contract","salary":50000,"artist":true,"until":"2020-01-31","shift_id":"%s"}') $$, pg_temp.shift_id()), 'ended contract');
 select throws_ok($$ select save_team_member('{"name":"X","pay_type":"contract","salary":50000}') $$,
   '22023', 'invalid_member', 'Contract needs an end date');
 select throws_ok($$ select save_team_member('{"name":"X","pay_type":"fixed"}') $$,
