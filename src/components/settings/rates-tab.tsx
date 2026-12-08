@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useTransition,
@@ -281,6 +282,17 @@ export function RatesTab({
   // The counts end at different times; the overlay goes only when every price has landed.
   // Counted per field (a field can report twice in dev), so the overlay never leaves early.
   const list = useRef<HTMLUListElement>(null);
+  // The orange below-cost colour fills in on the same wave the numbers roll with: top row first, no jump.
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (!box) return;
+    const origin = Math.max(0, Math.min(window.innerHeight - 1, box.getBoundingClientRect().top));
+    const span = Math.max(1, window.innerHeight - origin);
+    box.querySelectorAll<HTMLInputElement>(".field.below-cost").forEach((field) => {
+      const start = 0.45 * Math.min(1, Math.max(0, (field.getBoundingClientRect().top - origin) / span));
+      field.style.setProperty("--delay", `${start}s`);
+    });
+  }, [rows, view, spin]);
   const landing = useRef({ id: 0, done: new Set<string>() });
   function landed(id: number, field: string) {
     if (landing.current.id !== id) landing.current = { id, done: new Set() };
@@ -343,7 +355,6 @@ export function RatesTab({
             inputMode="decimal"
             autoComplete="off"
             className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : belowCost && !spinning ? "below-cost" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
-            style={{ "--i": rows.findIndex((x) => x.key === row.key) } as React.CSSProperties}
             value={drafts[view][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
