@@ -45,10 +45,21 @@ export function ShiftsTab({ shifts, cost }: { shifts: Shift[]; cost: HourCost })
     <div className="flex max-w-2xl flex-col gap-5">
       <p className="max-w-prose text-muted">{s.intro}</p>
 
-      {/* The answer first: when the studio is open, worked out from the shifts below. */}
-      <section className="flex flex-col gap-1 rounded-[14px] border border-line bg-card p-5">
+      {/* The answer first: when the studio is open, worked out from the shifts below. One line a shift. */}
+      <section className="flex flex-col gap-2 rounded-[14px] border border-line bg-card p-5">
         <span className="text-sm text-muted">{s.openLabel}</span>
-        <b className="font-display text-xl">{shifts.length === 0 ? s.closed : shifts.map((x) => span(x, s.nextDay)).join(", ")}</b>
+        {shifts.length === 0 ? (
+          <b className="font-display text-lg">{s.closed}</b>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {shifts.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <b className="font-display text-lg tabular-nums">{span(x, s.nextDay)}</b>
+                <span className="text-sm text-muted">{x.name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <span className="text-sm text-muted tabular-nums">
           {fill(s.openLine, { days, hours: openHours })}
         </span>

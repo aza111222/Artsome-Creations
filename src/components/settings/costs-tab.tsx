@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { AppWindow, Home, Minus, Monitor, Plus, Receipt, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
+import { AppWindow, Home, Info, Minus, Monitor, Plus, Receipt, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
@@ -40,7 +40,10 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div className="flex flex-col gap-1">
             {/* No artists yet: show what an open office hour costs instead of a dash. */}
-            <span className="text-sm text-muted">{cost.per_hour == null ? c.officeHourLabel : c.hourLabel}</span>
+            <span className="flex items-center gap-1.5 text-sm text-muted">
+              {cost.per_hour == null ? c.officeHourLabel : c.hourLabel}
+              <InfoTip text={`${c.splitHint} ${c.estimate}`} label={c.howItWorks} />
+            </span>
             <b className="font-display text-4xl tabular-nums">{rs(cost.per_hour ?? cost.per_office_hour ?? 0)}</b>
           </div>
           {cost.per_hour != null ? (
@@ -69,7 +72,6 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
           <span className="text-sm text-muted">{c.allIn}</span>
           <b className="font-display text-xl tabular-nums">{rs(cost.total)}</b>
         </p>
-        <p className="text-sm text-muted">{cost.per_hour == null ? c.noArtists : `${c.splitHint} ${c.estimate}`}</p>
       </section>
 
       <section className="flex flex-col gap-2.5">
@@ -168,6 +170,16 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
         <PersonSheet key={sheet.row?.id ?? "new"} row={sheet.row} cost={cost} staff={staff} shifts={shifts} onDone={done} onCancel={() => setSheet(null)} />
       ) : null}
     </div>
+  );
+}
+
+function InfoTip({ text, label }: { text: string; label: string }) {
+  return (
+    <span className="has-tip inline-flex" data-tip={text}>
+      <button type="button" aria-label={label} className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-text">
+        <Info aria-hidden className="size-4" />
+      </button>
+    </span>
   );
 }
 

@@ -337,4 +337,37 @@ dialog[data-closing]::backdrop { opacity: 0; }
 .field.below-cost {
   background: var(--soft);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  /* One after another on page load, so the eye is not hit by every field at once (owner, 8 Dec). */
+  animation: field-in 260ms cubic-bezier(0.22, 0.68, 0, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+@keyframes field-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field.below-cost { animation: none; }
+}
+
+/* A small card in place of the browser's own title box: shows on hover, on keyboard focus, and on a tap. */
+.has-tip[data-tip] { position: relative; }
+.has-tip[data-tip]:hover::after,
+.has-tip[data-tip]:focus-within::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: 15rem;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  pointer-events: none;
 }

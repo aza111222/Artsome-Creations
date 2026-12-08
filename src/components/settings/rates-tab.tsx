@@ -302,12 +302,16 @@ export function RatesTab({
     const asRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
     const belowCost = field === "min" && unitCost != null && asRs != null && asRs < unitCost;
     return (
-      <label htmlFor={id} className="flex flex-col gap-1" title={belowCost ? r.belowCost.replace("{cost}", `Rs ${Math.round(unitCost!).toLocaleString("en-US")}`) : undefined}>
+      <label
+        htmlFor={id}
+        className={`flex flex-col gap-1 ${belowCost ? "has-tip" : ""}`}
+        data-tip={belowCost ? r.belowCost.replace("{cost}", `Rs ${Math.round(unitCost!).toLocaleString("en-US")}`) : undefined}
+      >
         <span className="text-sm text-muted md:sr-only">{label}</span>
         <span className="relative">
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted"
+            className="pointer-events-none absolute inset-y-0 left-3 z-[1] flex items-center text-muted"
           >
             {view === "PKR" ? "Rs" : "$"}
           </span>
@@ -339,6 +343,7 @@ export function RatesTab({
             inputMode="decimal"
             autoComplete="off"
             className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : belowCost && !spinning ? "below-cost" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
+            style={{ "--i": rows.findIndex((x) => x.key === row.key) } as React.CSSProperties}
             value={drafts[view][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
@@ -851,7 +856,7 @@ function CostStrip({
     return (
       <div className="flex items-start gap-4 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
         {/* Values and the note wrap on the left; Edit always stays top right. */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1.5 pt-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1.5">
           <span>
             <span className="text-muted">{c.perHour}</span>{" "}
             {costs.perHour == null ? (
