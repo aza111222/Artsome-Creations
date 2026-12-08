@@ -193,13 +193,15 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 - Services list: haath se likha USD = poori pati halki grey; Minimum kharche se kam = orange field + naam ke saath ⚠ (computer par hover, phone par tap) + list ke neeche note.
 
 
-## 8 Dec: Shifts (branch `claude/shifts`, local; online migration aur merge abhi nahi)
+## 8 Dec: Shifts (branch `claude/shifts`, GitHub par push; PR khula; online migration aur merge abhi nahi)
 - Studio ka waqt ab **shifts ki list** hai: har shift ka naam, shuru, ghante, break, din. Office ka waqt inhi se khud banta hai (overlap ek dafa gina jata hai). "Kaam ke ghante" section ab **Shifts** hai, address `/settings/shifts`.
 - **Team (Kharcha → Team):** Waqt = koi shift ya **Flexible** (jab bhi, roz ke ghante + din). Kisi ki khaas deal ho to "Apne ghante" + apna break. Shift ke ghante/din khud aate hain; kuch do dafa likhna nahi padta.
 - **Kharcha:** `All in a month` (kharche + tankhwahen) card mein; kharche ab **Har din / Har hafta / Har mahina / Har saal** (din/hafta sirf khule dinon par). "Other" ka naam Roman Urdu mein "Doosra".
 - **Services:** Rs/ghanta haath se likhne wala field hata diya; number sirf Kharcha se aata hai, artist na hon to "Kharcha mein artist add karein".
 - **DB:** migration `20261208100000_shifts.sql` (`studio_shifts`, team_costs.shift_id/work_hours/work_break, `save_shift_rule`/`delete_shift_rule`, naya `studio_hour_cost`, order_status mein `hours.windows`). `studio_numbers` se work_start_hour/work_end_hour/work_days/work_break_hours/shift_hours nikal gaye.
 - **Test:** PGlite (asal Postgres) par sab migrations + hisab check: 2 shifts (Din 6 din, Raat 5) = 429 khule ghante/mahina; 2 artists 346.7 h; Rs 935/h. pgTAP `13_shifts.test.sql` (17) aur `11_costs_team.test.sql` update — **owner ke PC par `npm run db:test` chalani hai**.
+- **PR:** https://github.com/aza111222/Artsome-Creations/pull/new/claude/shifts (8 Dec ko push).
+- **Tarteeb zaroori hai:** pehle online migration, phir merge. Warna main par auto-deploy hone wali app un tables ko dhoondegi jo abhi online nahi hain.
 - **Baad mein:** online migration (ijazat ke baad), merge, phir live test. Screens: `shots/t1-shifts.png`...`t5` (local, nakli Supabase).
 - **Do chhote fix (commit `47e771a`):** sheet khulne par pehli row par orange focus ring (mobile menu + payment sheet) hata diya (keyboard par ring waise hi aata hai); `Â·`/`â€”` waghera kharab characters (payments, rates, costs) theek kiye.
 
