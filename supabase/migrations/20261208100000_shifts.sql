@@ -25,7 +25,7 @@ create index studio_shifts_updated_by_idx on public.studio_shifts (updated_by);
 
 -- Start with one shift built from today's settings: nothing changes for anyone.
 insert into public.studio_shifts (name, start_hour, hours, break_hours, days, sort)
-select 'Din',
+select case when coalesce((select value from public.studio_numbers where key = 'work_start_hour'), 10) >= 12 then 'Raat' else 'Din' end,
        coalesce((select value from public.studio_numbers where key = 'work_start_hour'), 10),
        least(23, greatest(1, coalesce(
          (select value from public.studio_numbers where key = 'shift_hours'),
@@ -195,10 +195,11 @@ begin
          coalesce(sum(m.salary_pkr) filter (where not m.is_artist), 0),
          coalesce(sum(greatest(coalesce(m.work_hours, s.hours, 8) - coalesce(m.work_break, s.break_hours, 0), 0)
                       * coalesce(
+                          m.days_per_week,
                           case when s.id is not null then
                             (select count(*) from generate_series(0, 6) d where (s.days >> d) & 1 = 1)
                           end,
-                          m.days_per_week, v_days) * 52 / 12) filter (where m.is_artist), 0),
+                          v_days) * 52 / 12) filter (where m.is_artist), 0),
          count(*) filter (where m.is_artist)
   into v_artist_pay, v_other_pay, v_hours, v_artists
   from public.team_costs m

@@ -1,14 +1,29 @@
--- Shifts: quick check that runs anywhere (no pgTAP), and rolls itself back.
--- Use after applying 20261208100000_shifts.sql, e.g. in the Supabase SQL editor:
---   paste the whole file, run once. Nothing is kept; any failure raises an error.
+-- Shifts: quick check that runs anywhere (no pgTAP) and rolls itself back.
+-- Works in the Supabase SQL editor too: it makes its own temporary Owner sign-in, then removes everything.
+-- Paste the whole file and run it once. Nothing is kept; any failure raises an error.
 begin;
+
+-- A temporary Owner sign-in for this transaction only.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000a1', 'shift-check@test.local', '{}') on conflict do nothing;
+insert into public.user_roles (user_id, role_key) values
+  ('00000000-0000-0000-0000-0000000000a1', 'owner') on conflict do nothing;
+insert into auth.sessions (id, user_id) values
+  ('10000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a1') on conflict do nothing;
+insert into public.session_roles (session_id, user_id, role_key) values
+  ('10000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a1', 'owner') on conflict do nothing;
+select set_config('request.jwt.claims', json_build_object(
+  'sub', '00000000-0000-0000-0000-0000000000a1',
+  'role', 'authenticated',
+  'session_id', '10000000-0000-0000-0000-0000000000a1'
+)::text, false);
 
 do $$
 declare
   v_din uuid;
   v_raat uuid;
-  v_hours numeric;
   v_sara uuid;
+  v_hours numeric;
   v_total numeric;
 begin
   -- Start clean inside this transaction only.
