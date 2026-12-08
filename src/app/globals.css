@@ -338,9 +338,17 @@ dialog[data-closing]::backdrop { opacity: 0; }
    The colour fills in from the left on the same wave the numbers roll with; the field itself stays put. */
 /* Minimum below what one unit costs the studio: soft orange, like other things that need attention.
    The colour fades in on the same wave the numbers roll with; the field itself stays put. */
+/* Minimum below what one unit costs the studio: soft orange, like other things that need attention.
+   A blank PKR price: soft yellow. Both fade in on the same wave the numbers roll with; the fields stay put. */
 .field.below-cost {
   background-color: var(--soft);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.field.blank-warn {
+  background-color: var(--warn-soft);
+  border-color: var(--warn-line);
+}
+.field.colour-now {
   animation: colour-in 340ms ease-out both;
   animation-delay: var(--delay, 0s);
 }
@@ -351,7 +359,7 @@ dialog[data-closing]::backdrop { opacity: 0; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .field.below-cost { animation: none; }
+  .field.colour-now { animation: none; }
 }
 
 /* A small card in place of the browser's own title box: shows on hover, on keyboard focus, and on a tap. */

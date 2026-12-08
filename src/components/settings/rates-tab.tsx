@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   useDeferredValue,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useTransition,
@@ -87,6 +86,8 @@ export function RatesTab({
   // Roll 1 is the opening count (from 0); later rolls are list switches.
   const [roll, setRoll] = useState(intro ? 1 : 0);
   const [spin, setSpin] = useState(intro);
+  // Colours fade in together with the numbers rolling (not after): one wave, same order.
+  const [painted, setPainted] = useState(false);
   // "Fill USD" switches the list itself and runs its own count, so that switch does not spin.
   const [quiet, setQuiet] = useState(false);
   if (seen !== view) {
@@ -282,17 +283,10 @@ export function RatesTab({
   // The counts end at different times; the overlay goes only when every price has landed.
   // Counted per field (a field can report twice in dev), so the overlay never leaves early.
   const list = useRef<HTMLUListElement>(null);
-  // The orange below-cost colour fills in on the same wave the numbers roll with: top row first, no jump.
-  useLayoutEffect(() => {
-    const box = list.current;
-    if (!box) return;
-    const origin = Math.max(0, Math.min(window.innerHeight - 1, box.getBoundingClientRect().top));
-    const span = Math.max(1, window.innerHeight - origin);
-    box.querySelectorAll<HTMLInputElement>(".field.below-cost").forEach((field) => {
-      const start = 0.45 * Math.min(1, Math.max(0, (field.getBoundingClientRect().top - origin) / span));
-      field.style.setProperty("--delay", `${start}s`);
-    });
-  }, [rows, view, spin]);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setPainted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   const landing = useRef({ id: 0, done: new Set<string>() });
   function landed(id: number, field: string) {
     if (landing.current.id !== id) landing.current = { id, done: new Set() };
@@ -313,6 +307,8 @@ export function RatesTab({
     const typed = parseMoney(drafts[view][row.key][field]);
     const asRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
     const belowCost = field === "min" && unitCost != null && asRs != null && asRs < unitCost;
+    // Numbers and colours share one schedule: the whole list is spread over 1 s, so each row starts 1 s ÷ rows later.
+    const startAt = rows.findIndex((x) => x.key === row.key) / Math.max(1, rows.length);
     return (
       <label
         htmlFor={id}
@@ -343,9 +339,8 @@ export function RatesTab({
                     : drafts[other][row.key][field]
                 }
                 to={drafts[view][row.key][field]}
-                delay={field === "min" ? 0.02 : 0}
-                wave={0.45}
-                waveFrom={() => list.current?.getBoundingClientRect().top ?? 0}
+                delay={startAt + (field === "min" ? 0.02 : 0)}
+                wave={0}
                 onDone={() => landed(roll, id)}
               />
             </span>
@@ -354,7 +349,8 @@ export function RatesTab({
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full !pl-9 tabular-nums ${!spinning && view === "PKR" && isBlank(drafts.PKR[row.key]) ? "!border-warn-line !bg-warn-soft" : belowCost && !spinning ? "below-cost" : "!bg-card"} ${spinning ? "!text-transparent" : ""}`}
+            className={`field w-full !pl-9 tabular-nums ${view === "PKR" && isBlank(drafts.PKR[row.key]) ? "blank-warn" : belowCost ? "below-cost" : "!bg-card"} ${painted ? "colour-now" : ""} ${spinning ? "!text-transparent" : ""}`}
+            style={{ "--delay": `${startAt}s` } as React.CSSProperties}
             value={drafts[view][row.key][field]}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
@@ -702,8 +698,8 @@ export function RatesTab({
   );
 }
 
-/** Small "â‹¯" menu for one row. Closes on a pick, a click outside or Escape. */
-/** Orange âš  next to a service name; tap or click shows why (works on phones, unlike a hover title). */
+/** Small "⋯" menu for one row. Closes on a pick, a click outside or Escape. */
+/** Orange ⚠ next to a service name; tap or click shows why (works on phones, unlike a hover title). */
 function WarnTip({ label, text }: { label: string; text: string }) {
   // Computer: hover (or keyboard focus) shows it, a click does nothing. Phone (no hover): a tap opens it.
   const [pinned, setPinned] = useState(false);
