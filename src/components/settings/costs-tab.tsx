@@ -93,7 +93,7 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
                     <b className="block truncate font-semibold">{e.name}</b>
                     <span className="block truncate text-sm text-muted">
                       {c.kinds[e.kind]}
-                      {odd ? ` · ${e.currency === "USD" ? `$${e.amount.toLocaleString("en-US")}` : rs(e.amount)} ${e.every === "year" ? c.aYear : c.aMonth}` : ""}
+                      {odd ? ` · ${e.currency === "USD" ? `$${e.amount.toLocaleString("en-US")}` : rs(e.amount)} ${often}` : ""}
                     </span>
                   </span>
                   <span className="font-semibold tabular-nums">{month == null ? "—" : rs(month)}</span>
