@@ -193,7 +193,7 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 - Services list: haath se likha USD = poori pati halki grey; Minimum kharche se kam = orange field + naam ke saath ⚠ (computer par hover, phone par tap) + list ke neeche note.
 
 
-## 8 Dec: Shifts (branch `claude/shifts`, GitHub par push; PR khula; online migration aur merge abhi nahi)
+## 8 Dec: Shifts (mukammal: online migration lag gayi, main mein merge, Cloudflare deploy)
 - Studio ka waqt ab **shifts ki list** hai: har shift ka naam, shuru, ghante, break, din. Office ka waqt inhi se khud banta hai (overlap ek dafa gina jata hai). "Kaam ke ghante" section ab **Shifts** hai, address `/settings/shifts`.
 - **Team (Kharcha → Team):** Waqt = koi shift ya **Flexible** (jab bhi, roz ke ghante + din). Kisi ki khaas deal ho to "Apne ghante" + apna break. Shift ke ghante/din khud aate hain; kuch do dafa likhna nahi padta.
 - **Kharcha:** `All in a month` (kharche + tankhwahen) card mein; kharche ab **Har din / Har hafta / Har mahina / Har saal** (din/hafta sirf khule dinon par). "Other" ka naam Roman Urdu mein "Doosra".
@@ -202,7 +202,8 @@ Abhi koi nahi. Docs ke 9 gaps 30 Nov ko theek ho gaye.
 - **Test:** PGlite (asal Postgres) par sab migrations + hisab check: 2 shifts (Din 6 din, Raat 5) = 429 khule ghante/mahina; 2 artists 346.7 h; Rs 935/h. pgTAP `13_shifts.test.sql` (17) aur `11_costs_team.test.sql` update — **owner ke PC par `npm run db:test` chalani hai**.
 - **PR:** https://github.com/aza111222/Artsome-Creations/pull/new/claude/shifts (8 Dec ko push).
 - **Tarteeb zaroori hai:** pehle online migration, phir merge. Warna main par auto-deploy hone wali app un tables ko dhoondegi jo abhi online nahi hain.
-- **Baad mein:** online migration (ijazat ke baad), merge, phir live test. Screens: `shots/t1-shifts.png`...`t5` (local, nakli Supabase).
+- **9 Dec: mukammal.** Online migration Management API se lagayi (transaction), usi par smoke test pass (429 khule ghante, 346.7 ghante, shift_in_use rok), main mein merge, Cloudflare deploy ho gayi. Live par owner ko test karna hai.
+- **Live data:** purani office setting se ek shift bani — "Raat" 21:00, 9 h, 1 h break, 5 din (mask 31). Team ke 3 log usi shift par, un ke 6 din wese hi rehte hain (days_per_week override). Screens: `shots/t1-shifts.png`...`t5` (local, nakli Supabase).
 - **Do chhote fix (commit `47e771a`):** sheet khulne par pehli row par orange focus ring (mobile menu + payment sheet) hata diya (keyboard par ring waise hi aata hai); `Â·`/`â€”` waghera kharab characters (payments, rates, costs) theek kiye.
 
 ## Kaam ke rules
