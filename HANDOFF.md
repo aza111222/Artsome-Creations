@@ -1,0 +1,43 @@
+# HANDOFF — [date/time] — [agent name]
+
+## 1. Objective (one line)
+...
+
+## 2. Status
+`in-progress` | `blocked` | `done`
+
+## 3. Progress
+Task: X/Y (Z%) · Plan: A/B (C%)
+
+## 4. Files changed
+- `path/to/file` — kya badla
+- ...
+
+## 5. Done (verified)
+- [x] ...
+- [x] ...
+
+## 6. Remaining / not done
+- [ ] ...
+- [ ] ...
+
+## 7. Failed approaches (why)
+- Approach: ... → fail kyun hua: ...
+- (Agar kuch fail nahi hua to "none")
+
+## 8. Next steps (exact, 1–3)
+1. ...
+2. ...
+3. ...
+
+## 9. Acceptance criteria
+- ...
+
+## 10. Commands / env needed
+- `npm run check`
+- `npm run db:test`
+- ...
+
+## 11. Warnings for next agent
+- ...
+- **HANDOFF likhne ke baad code mat likho.**
