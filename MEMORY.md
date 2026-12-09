@@ -1,0 +1,19 @@
+# MEMORY.md — project lessons index
+
+> Har session start par sirf yeh index parho (~50 lines).
+> Detail card tab kholo jab us topic ka kaam ho: `docs/lessons/L-XXX-name.md`.
+> Ek lesson = ek file. Index mein one-line entry. Delete mat karo; `superseded` mark karo.
+
+## Status
+- `active` — abhi bhi lagu
+- `superseded` — naye lesson ne replace kiya
+
+## Lessons
+| ID | Topic | One-line | Status |
+|---|---|---|---|
+| L-001 | supabase-migration | Pehle online migration, phir main merge | active |
+| L-002 | ui-text | Har naya UI text dono translation files mein | active |
+| L-003 | handoff | Limit se pehle HANDOFF.md likho, code band | active |
+| L-004 | rls | Nayi table: grant + RLS + pgTAP test lazmi | active |
+| L-005 | ui-check | UI badle to Playwright screenshot se check | active |
+| L-006 | impeccable | Owner ki ijazat ke baghair `scripts/impeccable` na chalao | active |
