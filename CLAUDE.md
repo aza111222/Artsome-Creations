@@ -1,5 +1,8 @@
 # CLAUDE.md
+@AGENTS.md
 
-- Project ke rules `AGENTS.md` mein hain. Unhe bhi follow karein.
-- UI/UX, design ya frontend layout ke kaam par `ui-ux-pro-max` skill use karein. Baqi tasks par pehle se maujood relevant skills normal tareeqe se use karein.
-- Har jawab aur code output ultra-short, direct, aur zero-fluff rakhein (Caveman mode).
+## Claude Code specific
+- UI/UX, design, layout → `ui-ux-pro-max` skill (`.claude/skills/ui-ux-pro-max/SKILL.md`). Baqi routing `SKILLS.md`.
+- Limit/session rukne wala ho → `/handoff` chalao; `HANDOFF.md` likho; code band.
+- Global file: `~/.claude/CLAUDE.md`. Session end par global lesson append karo (append-only, duplicate na ho).
+- `.handoff/last-session.md` raw chat tail hai (agar maujood); distilled truth `HANDOFF.md` hai.
