@@ -18,6 +18,7 @@
     "db:update": "supabase migration up --local",
     "db:test": "supabase test db",
     "db:env": "node scripts/setup-env.mjs",
+    "progress": "node scripts/progress.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
