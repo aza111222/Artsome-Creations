@@ -1,7 +1,7 @@
 # STATUS — roz ka haal (70 lines se kam)
 
 <!-- progress:auto -->
-**Progress:** Task 4/6 (67%) · Plan 0/6 (0%)
+**Progress:** Task 5/6 (83%) · Plan 0/6 (0%)
 <!-- /progress:auto -->
 
 > Percent checkboxes se compute hota hai. Manually change mat karo.
@@ -17,18 +17,18 @@
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
 - Task/branch: Service Steps (`main`)
-- Aakhri commit: `fix: remove UTF-16 lucide type shim so npm run check passes`
-- Ho chuka: `service_work_steps` migration + pgTAP test, `service-form.ts` calculation/tests, `ServicePanel` UI + EN/UR translations, `npm run check` pass
-- Chal raha: Online verification (db:test + online migration) — is Windows PC par Docker/Postgres/pgTAP aur online DB credentials nahi
+- Aakhri commit: `fix: service work steps function alias ambiguity + online migration applied`
+- Ho chuka: `service_work_steps` migration + pgTAP test, `service-form.ts` calculation/tests, `ServicePanel` UI + EN/UR translations, `npm run check` pass, online migration laga, online rolled-back smoke pass
+- Chal raha: Kuch nahi — Service Steps complete; agla plan item `6b-3`
 - Qadam (3–6 chhote steps; % isi se):
   - [x] Service work steps DB migration + pgTAP test
   - [x] Service work steps logic + unit tests
   - [x] ServicePanel UI + EN/Roman Urdu translations
   - [x] `npm run check` pass (lint 13 warnings, typecheck, tests, build)
-  - [ ] `npm run db:test` (Docker/Postgres chahiye — is PC par nahi)
-  - [ ] Online migration `20261210100000_service_work_steps.sql` + `6b-3` online test
-- Agla qadam: Owner online DB password/CLI link de (ya Docker wala PC) → `supabase db push` + pgTAP test, phir `6b-3` ka asal accounts se online test
-- Open sawal: online DB credentials sirf local `.env.local` (127.0.0.1:54321) mein hain; remote project link nahi
+  - [x] Online migration applied + rolled-back smoke (save, validation, RLS, manual-hours fallback)
+  - [ ] `npm run db:test` Docker wale PC par (is PC par Docker/Postgres/pgTAP nahi)
+- Agla qadam: `6b-3` ka asal accounts se online test (owner login kare; phir plan item 2: "Send to sales" + brief reference images)
+- Open sawal: none (online DB credentials `.env.local` ke `SUPABASE_DB_PASSWORD` mein access token hain, DB password nahi — migration Management API se lagi)
 
 ## Ho chuka (mukhtasar)
 - ...

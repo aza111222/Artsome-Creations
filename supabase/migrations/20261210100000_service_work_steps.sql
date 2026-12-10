@@ -177,10 +177,10 @@ begin
   if has_work_steps then
     delete from public.service_work_steps where service_key = k;
     insert into public.service_work_steps (service_key, sort, name, name_ur, hours, per, every_n)
-    select k, ord::integer, btrim(ws ->> 'name'), nullif(btrim(coalesce(ws ->> 'name_ur', '')), ''),
-           (ws ->> 'hours')::numeric, ws ->> 'per',
-           case when ws ->> 'per' = 'every_n' then (ws ->> 'every_n')::integer else null end
-    from jsonb_array_elements(p -> 'work_steps') with ordinality as t(ws, ord);
+    select k, ord::integer, btrim(st.step ->> 'name'), nullif(btrim(coalesce(st.step ->> 'name_ur', '')), ''),
+           (st.step ->> 'hours')::numeric, st.step ->> 'per',
+           case when st.step ->> 'per' = 'every_n' then (st.step ->> 'every_n')::integer else null end
+    from jsonb_array_elements(p -> 'work_steps') with ordinality as st(step, ord);
   end if;
 
   return k;

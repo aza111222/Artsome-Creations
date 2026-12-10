@@ -18,3 +18,4 @@
 | L-005 | ui-check | UI badle to Playwright screenshot se check | active |
 | L-006 | impeccable | Owner ki ijazat ke baghair `scripts/impeccable` na chalao | active |
 | L-007 | file-encoding | UTF-16 (BOM `FF FE`) files ESLint/build tor deti hain — UTF-8 likho | active |
+| L-008 | plpgsql-alias | Function variable aur query alias ka naam alag rakho; save_service `ws` ambiguity | active |
