@@ -903,6 +903,8 @@ const urLatn: Dictionary = {
       workStepHours: "Ghante",
       workStepPer: "Kis par",
       workStepEveryN: "Har N",
+      workStepSum: "Har {unit}: in steps se {hours} ghante",
+      workStepSumFixed: "Saath har order par +{hours} ghante",
       addWorkStep: "Work step add karein",
       removeWorkStep: "Work step hatayein",
       workPer: {
@@ -911,7 +913,7 @@ const urLatn: Dictionary = {
         character: "Har character",
         background: "Har background",
         drawing: "Har drawing",
-        every_n: "Har N second",
+        every_n: "Har N",
       },
       prices: "Prices",
       price: "Price",

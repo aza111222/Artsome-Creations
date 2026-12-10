@@ -2,7 +2,7 @@
 
 import { openDialog, closeDialog, onDialogCancel, shake, SlideGroup } from "@/lib/motion";
 import { Plus, TriangleAlert, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { parseMoney } from "@/lib/rates";
 import type { WorkStepPer } from "@/lib/rates";
@@ -184,86 +184,103 @@ export function ServicePanel({
           </SlideGroup>
         </fieldset>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">{p.hours[form.unit]}</span>
-          <input
-            className={`field w-32 tabular-nums ${form.workSteps.length > 0 ? "!bg-inset text-muted" : "!bg-card"}`}
-            inputMode="decimal"
-            readOnly={form.workSteps.length > 0}
-            value={form.workSteps.length > 0 ? String(gain.perUnitHours) : form.hours}
-            aria-invalid={Boolean(shown.hours)}
-            onChange={(e) => set({ hours: e.target.value })}
-          />
-          <span className="text-xs text-muted">{form.workSteps.length > 0 ? p.hoursFromWork : p.hoursHint}</span>
-        </label>
-        {fieldError("hours")}
+        {/* With work steps the hours come from them, so the manual box is only for services without steps. */}
+        {form.workSteps.length === 0 ? (
+          <>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold">{p.hours[form.unit]}</span>
+              <input
+                className="field w-32 tabular-nums !bg-card"
+                inputMode="decimal"
+                value={form.hours}
+                aria-invalid={Boolean(shown.hours)}
+                onChange={(e) => set({ hours: e.target.value })}
+              />
+              <span className="text-xs text-muted">{p.hoursHint}</span>
+            </label>
+            {fieldError("hours")}
+          </>
+        ) : null}
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-semibold">{p.workSteps}</legend>
           <span className="-mt-1 text-xs text-muted">{p.workStepsHint}</span>
           {form.workSteps.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              {form.workSteps.map((ws, i) => {
-                const editWs = (patch: Partial<typeof ws>) =>
-                  set({ workSteps: form.workSteps.map((row, j) => (j === i ? { ...row, ...patch } : row)) });
-                const perOptions: WorkStepPer[] = ["order", "unit", "character", "background", "drawing", "every_n"];
-                return (
-                  <div key={i} className="grid grid-cols-[minmax(0,1fr)_4.5rem_auto_2.5rem] items-center gap-2">
-                    <input
-                      className="field min-w-0 !bg-card"
-                      maxLength={60}
-                      placeholder={p.workStepPh}
-                      aria-label={`${p.workStepName} ${i + 1}`}
-                      value={ws.name}
-                      aria-invalid={Boolean(shown.workStep) && !ws.name.trim()}
-                      onChange={(e) => editWs({ name: e.target.value })}
-                    />
-                    <input
-                      className="field w-full !bg-card tabular-nums"
-                      inputMode="decimal"
-                      placeholder="0"
-                      aria-label={`${p.workStepHours} ${i + 1}`}
-                      value={ws.hours}
-                      aria-invalid={Boolean(shown.workStep)}
-                      onChange={(e) => editWs({ hours: e.target.value })}
-                    />
-                    <div className="flex items-center gap-1.5">
-                      <select
-                        className="field !bg-card pr-7 text-sm"
-                        aria-label={`${p.workStepPer} ${i + 1}`}
-                        value={ws.per}
-                        onChange={(e) => editWs({ per: e.target.value as WorkStepPer, ...(e.target.value !== "every_n" ? { everyN: "" } : {}) })}
+            <>
+              {/* Header and rows share one grid, so every title sits exactly over its input. */}
+              <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_2.25rem] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_3.5rem_10.5rem_2.25rem]">
+                <span className="col-span-3 text-xs text-muted md:col-span-1">{p.workStepName}</span>
+                <span className="text-xs text-muted">{p.workStepHours}</span>
+                <span className="col-span-2 text-xs text-muted md:col-span-1">{p.workStepPer}</span>
+                <span className="hidden md:block" />
+                {form.workSteps.map((ws, i) => {
+                  const editWs = (patch: Partial<typeof ws>) =>
+                    set({ workSteps: form.workSteps.map((row, j) => (j === i ? { ...row, ...patch } : row)) });
+                  const perOptions: WorkStepPer[] = ["order", "unit", "character", "background", "drawing", "every_n"];
+                  return (
+                    <Fragment key={i}>
+                      <input
+                        className="field col-span-3 min-w-0 !bg-card md:col-span-1"
+                        maxLength={60}
+                        placeholder={p.workStepPh}
+                        aria-label={`${p.workStepName} ${i + 1}`}
+                        value={ws.name}
+                        aria-invalid={Boolean(shown.workStep) && !ws.name.trim()}
+                        onChange={(e) => editWs({ name: e.target.value })}
+                      />
+                      <input
+                        className="field w-full !bg-card tabular-nums"
+                        inputMode="decimal"
+                        placeholder="0"
+                        aria-label={`${p.workStepHours} ${i + 1}`}
+                        value={ws.hours}
+                        aria-invalid={Boolean(shown.workStep)}
+                        onChange={(e) => editWs({ hours: e.target.value })}
+                      />
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <select
+                          className="field min-w-0 flex-1 !bg-card pr-6 text-sm"
+                          aria-label={`${p.workStepPer} ${i + 1}`}
+                          value={ws.per}
+                          onChange={(e) => editWs({ per: e.target.value as WorkStepPer, ...(e.target.value !== "every_n" ? { everyN: "" } : {}) })}
+                        >
+                          {perOptions.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt === "unit" ? p.workPer.unit.replace("{unit}", unitWord) : p.workPer[opt]}
+                            </option>
+                          ))}
+                        </select>
+                        {ws.per === "every_n" ? (
+                          <input
+                            className="field w-12 shrink-0 !bg-card text-center tabular-nums"
+                            inputMode="numeric"
+                            placeholder="5"
+                            aria-label={`${p.workStepEveryN} ${i + 1}`}
+                            value={ws.everyN}
+                            aria-invalid={Boolean(shown.workStep)}
+                            onChange={(e) => editWs({ everyN: e.target.value })}
+                          />
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-icon min-h-11 text-muted"
+                        aria-label={`${p.removeWorkStep} ${i + 1}`}
+                        onClick={() => set({ workSteps: form.workSteps.filter((_, j) => j !== i) })}
                       >
-                        {perOptions.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt === "unit" ? p.workPer.unit.replace("{unit}", unitWord) : p.workPer[opt]}
-                          </option>
-                        ))}
-                      </select>
-                      {ws.per === "every_n" ? (
-                        <input
-                          className="field w-14 !bg-card text-center tabular-nums"
-                          inputMode="numeric"
-                          placeholder="5"
-                          aria-label={`${p.workStepEveryN} ${i + 1}`}
-                          value={ws.everyN}
-                          aria-invalid={Boolean(shown.workStep)}
-                          onChange={(e) => editWs({ everyN: e.target.value })}
-                        />
-                      ) : null}
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-icon min-h-11 text-muted"
-                      aria-label={`${p.removeWorkStep} ${i + 1}`}
-                      onClick={() => set({ workSteps: form.workSteps.filter((_, j) => j !== i) })}
-                    >
-                      <X aria-hidden className="size-4" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+                        <X aria-hidden className="size-4" />
+                      </button>
+                    </Fragment>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] bg-inset px-3 py-2 text-sm tabular-nums">
+                <span>{p.workStepSum.replace("{unit}", unitWord).replace("{hours}", String(gain.perUnitHours))}</span>
+                {gain.fixedOrderHours > 0 ? (
+                  <span className="text-muted">{p.workStepSumFixed.replace("{hours}", String(gain.fixedOrderHours))}</span>
+                ) : null}
+              </div>
+            </>
           ) : null}
           {form.workSteps.length < 30 ? (
             <button

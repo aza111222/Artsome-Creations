@@ -901,6 +901,8 @@ const en = {
       workStepHours: "Hours",
       workStepPer: "Applies to",
       workStepEveryN: "Every N",
+      workStepSum: "Per {unit}: {hours} h from these steps",
+      workStepSumFixed: "Plus {hours} h on every order",
       addWorkStep: "Add work step",
       removeWorkStep: "Remove work step",
       workPer: {
@@ -909,7 +911,7 @@ const en = {
         character: "Per character",
         background: "Per background",
         drawing: "Per drawing",
-        every_n: "Every N seconds",
+        every_n: "Every N",
       },
       prices: "Prices",
       price: "Price",

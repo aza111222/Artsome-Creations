@@ -13,6 +13,7 @@
   - Online DB: migration `20261210100000_service_work_steps.sql` applied 11 Dec via Management API (history entry pehle se tha magar table maujood nahi thi — dobara lagayi)
   - Bug fix: `save_service` ka `ws` alias ambiguity (`42702`) — ab `st(step, ord)`
   - Verify: online rolled-back smoke pass (steps=4, hpu=0.70, validation 22023, PM 4 rows / client 0 rows, clear → 3.50)
+  - UI (11 Dec): steps ke upar titles (Step | Hours | Applies to), steps hone par manual "per item hours" box nahi dikhta (total niche line mein), mobile par name apni line par. Screenshots: `docs/ui-shots/panel-steps*.png`
 
 ### 📦 Database (Supabase: fwedoiyctkvntfgdagaf)
 - 20 migrations, online history sync; public tables incl. `service_work_steps`, `service_production_hours`, `quotes`, `orders`, `payment_methods`, `studio_shifts`, `team_costs`
@@ -22,6 +23,7 @@
 ### 🔧 Code Quality
 - `npm run check` passes: lint (13 warnings), typecheck, tests, build
 - `npm run db:test` nahi chalta — is Windows PC par Docker/Postgres/pgTAP nahi (Linux `scripts/db-test/run.sh` ya Docker wala PC chahiye)
+- **Playwright** is repo mein hai (`@playwright/test` + Chromium): `node scripts/ui-check/fake-supabase.mjs`, phir `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake-key npx next dev -p 3000`, phir `npm run shot` (screenshots `docs/ui-shots/`). App `localhost:3000` se kholo, `127.0.0.1` se nahi (HMR/hydration block hoti hai).
 
 ### 🌐 Live Site
 - Cloudflare Pages auto-deploy from `main` — https://artsome-creations.artandsaieen.workers.dev/

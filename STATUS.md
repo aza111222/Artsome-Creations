@@ -16,19 +16,19 @@
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
-- Task/branch: Service Steps (`main`)
+- Task/branch: Service Steps UI polish + Playwright setup (`main`)
 - Aakhri commit: `fix: service work steps function alias ambiguity + online migration applied`
-- Ho chuka: `service_work_steps` migration + pgTAP test, `service-form.ts` calculation/tests, `ServicePanel` UI + EN/UR translations, `npm run check` pass, online migration laga, online rolled-back smoke pass
-- Chal raha: Kuch nahi — Service Steps complete; agla plan item `6b-3`
+- Ho chuka: work steps field ke upar titles (Step | Hours | Applies to), `every N` wala input, steps hone par manual "per item hours" box hata diya + niche total line, mobile par step name apni line par; Playwright + Chromium repo mein install, `npm run shot` se screenshots
+- Chal raha: Kuch nahi — screenshots se desktop + phone check ho chuka (`docs/ui-shots/`)
 - Qadam (3–6 chhote steps; % isi se):
-  - [x] Service work steps DB migration + pgTAP test
-  - [x] Service work steps logic + unit tests
-  - [x] ServicePanel UI + EN/Roman Urdu translations
-  - [x] `npm run check` pass (lint 13 warnings, typecheck, tests, build)
-  - [x] Online migration applied + rolled-back smoke (save, validation, RLS, manual-hours fallback)
-  - [ ] `npm run db:test` Docker wale PC par (is PC par Docker/Postgres/pgTAP nahi)
+  - [x] Work steps ke upar column titles + grid alignment
+  - [x] Steps hone par manual hours field hata kar total dikhana (EN + Roman Urdu)
+  - [x] Mobile layout (name alag line, hours/per/delete niche)
+  - [x] Playwright install + `scripts/ui-check/shot.mjs` + screenshots se check
+  - [x] `npm run check` pass
+  - [ ] Owner asal accounts se online test (plan item 1: `6b-3`)
 - Agla qadam: `6b-3` ka asal accounts se online test (owner login kare; phir plan item 2: "Send to sales" + brief reference images)
-- Open sawal: none (online DB credentials `.env.local` ke `SUPABASE_DB_PASSWORD` mein access token hain, DB password nahi — migration Management API se lagi)
+- Open sawal: none
 
 ## Ho chuka (mukhtasar)
 - ...
