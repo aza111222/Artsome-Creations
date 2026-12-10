@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Steps Design Mock - Artsome Creations</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3eeea;
+      --card: #ffffff;
+      --line: #ddd4cc;
+      --text: #2c2c2c;
+      --muted: #6b6560;
+      --btn: #f05926;
+      --on: #ffffff;
+      --soft: #fbeadf;
+      --accent: #b23b0a;
+      --warn-soft: #fdf6e4;
+      --warn-line: #f1e2b8;
+      --warn-text: #7a5000;
+      --ok: #2f7a3d;
+      --ok-soft: #e7f3e9;
+      --danger: #b4322a;
+      --inset: #f7f4f1;
+      --side-bg: #faf8f6;
+      --side-card: #ffffff;
+      --side-line: #ece5de;
+      --side-text: #2c2c2c;
+      --side-muted: #6b6560;
+      --side-soft: #f0e9e2;
+      --side-accent: #b23b0a;
+      --side-raised: #faf8f6;
+    }
+    [data-theme="dark"] {
+      --bg: #181818;
+      --card: #232323;
+      --line: #363636;
+      --text: #f7f5f3;
+      --muted: #aba5a0;
+      --soft: #33231c;
+      --accent: #ff7a4d;
+      --warn-soft: #2a2826;
+      --warn-line: #57472a;
+      --warn-text: #e8bb55;
+      --ok: #7cc68a;
+      --ok-soft: rgb(124 198 138 / 0.14);
+      --danger: #f08a80;
+      --inset: #2e2e2e;
+      --side-bg: #181818;
+      --side-card: #232323;
+      --side-line: #363636;
+      --side-text: #f7f5f3;
+      --side-muted: #aba5a0;
+      --side-soft: #33231c;
+      --side-accent: #ff7a4d;
+      --side-raised: #232323;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Hanken Grotesk", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      margin: 0;
+    }
+    h1, h2, h3 { font-family: "Outfit", system-ui, sans-serif; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+    .btn, .btn-ghost, .btn-icon {
+      display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 10px; padding: 0 16px;
+      transition: transform 150ms, filter 150ms, background-color 200ms, color 200ms;
+    }
+    .btn { background: var(--btn); color: var(--on); font-size: 16px; font-weight: 700; border: none; cursor: pointer; }
+    .btn-ghost { min-width: 44px; border: 1px solid var(--line); font-weight: 600; background: transparent; cursor: pointer; }
+    .btn-compact { padding: 0 14px; font-size: 14px; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost.btn-compact { font-size: 14px; }
+    .btn-icon { width: 44px; flex: none; padding: 0; background: transparent; border: none; color: var(--muted); cursor: pointer; }
+    .btn-icon:hover { color: var(--accent); }
+    .btn:hover { filter: brightness(0.96); }
+    .btn-ghost:hover { background: var(--soft); }
+    .btn:active, .btn-ghost:active, .btn-icon:active { transform: scale(0.97); }
+    .btn:disabled, .btn-ghost:disabled, .btn-icon:disabled { opacity: 0.5; cursor: not-allowed; filter: none; transform: none; }
+    .btn-ghost:disabled:hover { background: transparent; }
+
+    .field {
+      width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--bg); padding: 0 14px; font-size: 16px; font-family: inherit; color: var(--text);
+    }
+    .field:focus-visible { outline: 0; border-color: var(--muted); }
+    .field[aria-invalid="true"] { border-color: var(--accent); }
+    .field.own-usd { background: var(--inset); }
+    .field.below-cost { background-color: var(--soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+    .field.blank-warn { background-color: var(--warn-soft); border-color: var(--warn-line); }
+
+    .lucide { stroke-width: 1.35; }
+    .lucide.size-8 { stroke-width: 0.85; }
+    .lucide.size-10 { stroke-width: 0.7; }
+
+    .sheet {
+      margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(460px, 100vw);
+      border: 0; border-left: 1px solid var(--line); background: var(--card); color: var(--text);
+      padding: 0; overflow-y: auto; overscroll-behavior: contain;
+    }
+    .sheet[open] { display: block; animation: sheet-in 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+    .sheet::backdrop { background: rgb(0 0 0 / 0.4); }
+    @keyframes sheet-in { from { transform: translateX(100%); } }
+
+    .confirm { margin: auto; width: min(420px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); }
+    .confirm[open] { display: flex; flex-direction: column; gap: 12px; animation: pop-in 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+    @keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
+
+    .switch { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+    .switch > span { display: flex; width: 36px; height: 20px; padding: 3px; border-radius: 99px; background: var(--muted); transition: background 180ms; }
+    .switch > span::after { content: ""; width: 14px; height: 14px; border-radius: 99px; background: #fff; transition: transform 180ms ease-out; }
+    .switch[aria-checked="true"] > span { background: var(--btn); }
+    .switch[aria-checked="true"] > span::after { transform: translateX(16px); }
+    .switch:disabled { opacity: 0.45; }
+
+    .slide-group { display: inline-flex; background: color-mix(in srgb, var(--line) 50%, transparent); border-radius: 10px; padding: 3px; }
+    .slide-btn { min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 13px; border: none; background: transparent; color: var(--muted); font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .slide-btn[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+
+    .has-tip[data-tip] { position: relative; }
+    .has-tip[data-tip]:hover::after, .has-tip[data-tip]:focus-within::after {
+      content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 30;
+      width: max-content; max-width: 15rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--card); color: var(--text); box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+      font-size: 12px; font-weight: 600; line-height: 1.4; pointer-events: none;
+    }
+
+    .fade-up { animation: enter 350ms ease-out both; }
+    @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+    .stagger-1 { animation-delay: 0.05s; }
+    .stagger-2 { animation-delay: 0.1s; }
+    .stagger-3 { animation-delay: 0.15s; }
+    .stagger-4 { animation-delay: 0.2s; }
+    .stagger-5 { animation-delay: 0.25s; }
+    .stagger-6 { animation-delay: 0.3s; }
+    .stagger-7 { animation-delay: 0.35s; }
+    .stagger-8 { animation-delay: 0.4s; }
+    .stagger-9 { animation-delay: 0.45s; }
+
+    .work-step-row { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; transition: background-color 200ms; }
+    .work-step-row:hover { background: var(--soft); }
+    .work-step-header { background: color-mix(in srgb, var(--line) 30%, transparent); border-radius: 8px 8px 0 0; padding: 8px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: -12px -12px 12px -12px; }
+    .step-summary { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .step-summary-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+    .step-summary-row:not(:last-child) { border-bottom: 1px solid var(--line); }
+
+    .example-order { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+    .cost-breakdown { background: var(--inset); border-radius: 10px; padding: 16px; font-size: 13px; overflow-x: auto; }
+    .cost-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; }
+    .cost-row.total { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; font-weight: 700; font-size: 14px; }
+    .cost-row td { padding: 6px 8px; }
+    .cost-breakdown table { width: 100%; border-collapse: collapse; }
+    .cost-breakdown th { text-align: left; color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 8px; border-bottom: 1px solid var(--line); }
+    .cost-breakdown td { padding: 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+    .cost-breakdown td:last-child, .cost-breakdown th:last-child { text-align: right; }
+    .cost-breakdown td:nth-child(2), .cost-breakdown th:nth-child(2),
+    .cost-breakdown td:nth-child(3), .cost-breakdown th:nth-child(3) { text-align: right; }
+
+    .freelancer-badge { background: var(--soft); border: 1px solid var(--line); color: var(--accent); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+    .studio-badge { background: var(--ok-soft); border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent); color: var(--ok); padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+    .profit-positive { color: var(--ok); }
+    .profit-negative { color: var(--danger); }
+    .profit-neutral { color: var(--warn-text); }
+
+    .input-group { display: flex; flex-direction: column; gap: 4px; }
+    .input-group label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .select-wrapper { position: relative; }
+    .select-wrapper select { appearance: none; padding-right: 36px; }
+    .select-wrapper::after { content: '▼'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 9px; color: var(--muted); pointer-events: none; }
+
+    .number-input { -moz-appearance: textfield; }
+    .number-input::-webkit-outer-spin-button, .number-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="max-w-5xl mx-auto space-y-8 p-6">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-4 pb-4 border-b border-[var(--line)] fade-up">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Service Steps</h1>
+        <p class="text-[var(--muted)] text-sm mt-0.5">Rigged Animation · Frame-by-Frame · Emotes</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="btn-ghost btn-compact" onclick="toggleTheme()">Dark Mode</button>
+      </div>
+    </header>
+
+    <!-- Service Panel Mock (Right Sheet) -->
+    <dialog class="sheet" open style="position: relative; max-width: 100%; height: auto; min-height: 100vh; border-left: 1px solid var(--line);">
+      <form class="flex min-h-full flex-col gap-6 p-5">
+        <!-- Panel Header -->
+        <div class="flex items-center justify-between border-b border-[var(--line)] pb-4 flex-shrink-0">
+          <h2 class="text-xl font-semibold">Edit Service: Rigged Animation</h2>
+          <button type="button" class="btn-icon" aria-label="Close">
+            <svg class="lucide size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-6 pr-2">
+
+          <!-- Basic Info -->
+          <div class="space-y-4 fade-up stagger-1">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="input-group">
+                <label>Service Name (English)</label>
+                <input type="text" class="field" value="Rigged Animation" placeholder="e.g. Rigged Animation">
+              </div>
+              <div class="input-group">
+                <label>Service Name (Urdu)</label>
+                <input type="text" class="field" value="رگڈ اینیمیشن" placeholder="Urdu name">
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Hint for Client</label>
+              <input type="text" class="field" value="Character rig + animation, delivered as MP4/Lottie" placeholder="Brief description shown to client">
+            </div>
+          </div>
+
+          <!-- Unit & Hours -->
+          <div class="space-y-4 pt-4 border-t border-[var(--line)] fade-up stagger-2">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <fieldset class="space-y-2">
+                <legend class="text-sm font-semibold">Sold As</legend>
+                <div class="slide-group" data-slide="pill">
+                  <button type="button" class="slide-btn" aria-pressed="false">Per Second</button>
+                  <button type="button" class="slide-btn" aria-pressed="true">Per Item</button>
+                  <button type="button" class="slide-btn" aria-pressed="false">Per Minute</button>
+                </div>
+              </fieldset>
+              <div class="input-group md:col-span-2">
+                <label>Hours per Item <span class="text-[var(--muted)] font-normal">(auto from Work Steps)</span></label>
+                <input type="text" class="field" value="42.5" readOnly aria-describedby="hours-hint">
+                <p id="hours-hint" class="text-xs text-[var(--muted)]">Calculated from Work Steps below. Total: 42.5 hrs ≈ 5.3 work days</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- WORK STEPS SECTION -->
+          <fieldset class="space-y-4 pt-4 border-t border-[var(--line)] fade-up stagger-3">
+            <div class="flex items-center justify-between">
+              <legend class="text-sm font-semibold">Work Steps</legend>
+              <button type="button" class="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-[var(--accent)]">
+                <svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Add Work Step
+              </button>
+            </div>
+            <p class="text-xs text-[var(--muted)]">Each step = name | hours | charged per (order / unit / character / background / item / drawing / every N sec). "Per drawing" shows drawings/sec (default 12 for twos).</p>
+
+            <!-- Work Steps Table Header -->
+            <div class="work-step-header grid grid-cols-[minmax(0,1.5fr)_4.5rem_6rem_auto_2.5rem] gap-2">
+              <span>Step Name</span>
+              <span style="text-align: right;">Hours</span>
+              <span style="text-align: right;">Charged Per</span>
+              <span>Every N</span>
+              <span></span>
+            </div>
+
+            <!-- Work Step Rows -->
+            <div class="space-y-2" id="workStepsContainer">
+              <!-- Step 1 -->
+              <div class="work-step-row grid grid-cols-[minmax(0,1.5fr)_4.5rem_6rem_auto_2.5rem] items-center gap-2">
+                <input type="text" class="field min-w-0" value="Character Rig Setup" placeholder="Step name">
+                <input type="text" class="field w-full text-right tabular-nums number-input" value="8" placeholder="0" inputmode="decimal" style="padding-right: 14px;">
+                <div class="select-wrapper" style="width: 100%;">
+                  <select class="field pr-8" style="width: 100%; padding-right: 36px;">
+                    <option value="order">Per Order</option>
+                    <option value="unit" selected>Per Item</option>
+                    <option value="character">Per Character</option>
+                    <option value="background">Per Background</option>
+                    <option value="item">Per Item</option>
+                    <option value="drawing">Per Drawing</option>
+                    <option value="every_n">Every N Seconds</option>
+                  </select>
+                </div>
+                <div style="display: none;"></div>
+                <button type="button" class="btn-icon" aria-label="Remove step">
+                  <svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="work-step-row grid grid-cols-[minmax(0,1.5fr)_4.5rem_6rem_auto_2.5rem] items-center gap-2">
+                <input type="text" class="field min-w-0" value="Keyframe Animation" placeholder="Step name">
+                <input type="text" class="field w-full text-right tabular-nums number-input" value="20" placeholder="0" inputmode="decimal" style="padding-right: 14px;">
+                <div class="select-wrapper" style="width: 100%;">
+                  <select class="field pr-8" style="width: 100%; padding-right: 36px;">
+                    <option value="order">Per Order</option>
+                    <option value="unit" selected>Per Item</option>
+                    <option value="character">Per Character</option>
+                    <option value="background">Per Background</option>
+                    <option value="item">Per Item</option>
+                    <option value="drawing">Per Drawing</option>
+                    <option value="every_n">Every N Seconds</option>
+                  </select>
+                </div>
+                <div style="display: none;"></div>
+                <button type="button" class="btn-icon" aria-label="Remove step">
+                  <svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- Step 3 -->
+              <div class="work-step-row grid grid-cols-[minmax(0,1.5fr)_4.5rem_6rem_auto_2.5rem] items-center gap-2">
+                <input type="text" class="field min-w-0" value="Lip Sync" placeholder="Step name">
+                <input type="text" class="field w-full text-right tabular-nums number-input" value="5" placeholder="0" inputmode="decimal" style="padding-right: 14px;">
+                <div class="select-wrapper" style="width: 100%;">
+                  <select class="field pr-8" style="width: 100%; padding-right: 36px;">
+                    <option value="order">Per Order</option>
+                    <option value="unit">Per Item</option>
+                    <option value="character" selected>Per Character</option>
+                    <option value="background">Per Background</option>
+                    <option value="item">Per Item</option>
+                    <option value="drawing">Per Drawing</option>
+                    <option value="every_n">Every N Seconds</option>
+                  </select>
+                </div>
+                <div style="display: none;"></div>
+                <button type="button" class="btn-icon" aria-label="Remove step">
+                  <svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- Step 4 -->
+              <div class="work-step-row grid grid-cols-[minmax(0,1.5fr)_4.5rem_6rem_auto_2.5rem] items-center gap-2">
+                <input type="text" class="field min-w-0" value="Compositing &amp; Effects" placeholder="Step name">
+                <input type="text" class="field w-full text-right tabular-nums number-input" value="1.5" placeholder="0" inputmode="decimal" style="padding-right: 14px;">
+                <div class="select-wrapper" style="width: 100%;">
+                  <select class="field pr-8" style="width: 100%; padding-right: 36px;">
+                    <option value="order">Per Order</option>
+                    <option value="unit">Per Item</option>
+                    <option value="character">Per Character</option>
+                    <option value="background">Per Background</option>
+                    <option value="item">Per Item</option>
+                    <option value="drawing">Per Drawing</option>
+                    <option value="every_n" selected>Every N Seconds</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="text" class="field w-14 text-center tabular-nums number-input" value="10" placeholder="5" inputmode="numeric" style="width: 56px;">
+                  <span class="text-xs text-[var(--muted)]">sec</span>
+                </div>
+                <button type="button" class="btn-icon" aria-label="Remove step">
+                  <svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- Step 5 -->
+              <div class="work-step-row grid grid-cols-[minmax(0,1.5fr)_4.5rem_6rem_auto_2.5rem] items-center gap-2">
+                <input type="text" class="field min-w-0" value="Sound Design" placeholder="Step name">
+                <input type="text" class="field w-full text-right tabular-nums number-input" value="3" placeholder="0" inputmode="decimal" style="padding-right: 14px;">
+                <div class="select-wrapper" style="width: 100%;">
+                  <select class="field pr-8" style="width: 100%; padding-right: 36px;">
+                    <option value="order" selected>Per Order</option>
+                    <option value="unit">Per Item</option>
+                    <option value="character">Per Character</option>
+                    <option value="background">Per Background</option>
+                    <option value="item">Per Item</option>
+                    <option value="drawing">Per Drawing</option>
+                    <option value="every_n">Every N Seconds</option>
+                  </select>
+                </div>
+                <div style="display: none;"></div>
+                <button type="button" class="btn-icon" aria-label="Remove step">
+                  <svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <!-- Step 6 -->
+              <div class="work-step-row grid grid-cols-[minmax(0,1.5fr)_4.5rem_6rem_auto_2.5rem] items-center gap-2">
+                <input type="text" class="field min-w-0" value="Revisions Buffer" placeholder="Step name">
+                <input type="text" class="field w-full text-right tabular-nums number-input" value="4" placeholder="0" inputmode="decimal" style="padding-right: 14px;">
+                <div class="select-wrapper" style="width: 100%;">
+                  <select class="field pr-8" style="width: 100%; padding-right: 36px;">
+                    <option value="order" selected>Per Order</option>
+                    <option value="unit">Per Item</option>
+                    <option value="character">Per Character</option>
+                    <option value="background">Per Background</option>
+                    <option value="item">Per Item</option>
+                    <option value="drawing">Per Drawing</option>
+                    <option value="every_n">Every N Seconds</option>
+                  </select>
+                </div>
+                <div style="display: none;"></div>
+                <button type="button" class="btn-icon" aria-label="Remove step">
+                  <svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- STEP SUMMARY -->
+          <div class="step-summary fade-up stagger-4">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-sm font-semibold text-[var(--accent)]">Step Summary</span>
+              <span class="text-xs text-[var(--muted)]">Auto-calculated from steps above</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div class="step-summary-row">
+                <span class="text-[var(--muted)]">Per-Unit Hours (unit + every N)</span>
+                <span class="font-bold tabular-nums text-[var(--accent)]">30.0 hrs</span>
+              </div>
+              <div class="step-summary-row">
+                <span class="text-[var(--muted)]">Fixed Order Hours (order + character + bg)</span>
+                <span class="font-bold tabular-nums text-[var(--accent)]">12.5 hrs</span>
+              </div>
+              <div class="step-summary-row">
+                <span class="text-[var(--muted)]">Total Hours per Item</span>
+                <span class="font-bold tabular-nums text-[16px] text-[var(--accent)]">42.5 hrs</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- EXAMPLE ORDER CALCULATOR -->
+          <fieldset class="example-order fade-up stagger-5 space-y-5">
+            <legend class="text-sm font-semibold text-[var(--accent)] flex items-center gap-2">
+              <svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              Example Order Calculator
+            </legend>
+            <p class="text-xs text-[var(--muted)]">Change values below to see how hours, cost, and profit change for a specific order.</p>
+
+            <!-- Order Parameters -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div class="input-group">
+                <label>Duration (seconds)</label>
+                <input type="number" class="field tabular-nums number-input" value="30" min="1" max="3600" id="orderDuration">
+              </div>
+              <div class="input-group">
+                <label>Characters</label>
+                <input type="number" class="field tabular-nums number-input" value="2" min="1" max="10" id="orderCharacters">
+              </div>
+              <div class="input-group">
+                <label>Backgrounds</label>
+                <input type="number" class="field tabular-nums number-input" value="3" min="1" max="20" id="orderBackgrounds">
+              </div>
+              <div class="input-group">
+                <label>Drawings/sec (twos=12)</label>
+                <input type="number" class="field tabular-nums number-input" value="12" min="1" max="24" id="orderDrawingsPerSec">
+              </div>
+            </div>
+
+            <!-- Cost Breakdown Table -->
+            <div class="cost-breakdown">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Work Step</th>
+                    <th>Qty</th>
+                    <th>Hours Each</th>
+                    <th>Total Hours</th>
+                    <th>Cost (PKR)</th>
+                  </tr>
+                </thead>
+                <tbody id="costBreakdownBody">
+                </tbody>
+                <tfoot>
+                  <tr class="cost-row total">
+                    <td colspan="3" style="text-align: right;">TOTALS</td>
+                    <td class="tabular-nums" id="totalHours">42.50</td>
+                    <td class="tabular-nums" id="totalCost">PKR 33,158</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- Profit Calculation -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[var(--line)]">
+              <div class="input-group">
+                <label>Your Price (PKR per item)</label>
+                <input type="text" class="field tabular-nums number-input" value="45,000" id="orderPricePkr">
+              </div>
+              <div class="input-group">
+                <label>Min Price (PKR per item)</label>
+                <input type="text" class="field tabular-nums number-input" value="38,000" id="orderMinPkr">
+              </div>
+              <div class="input-group">
+                <label>USD Rate / Markup</label>
+                <input type="text" class="field tabular-nums" value="1 USD = PKR 276 (+50%)" readOnly style="background: var(--inset);">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-center">
+              <div class="p-4 rounded-[10px]" style="background: var(--inset);">
+                <p class="text-xs text-[var(--muted)]">Cost per Item</p>
+                <p class="font-bold text-lg tabular-nums" id="costPerItem">PKR 33,158</p>
+              </div>
+              <div class="p-4 rounded-[10px]" style="background: var(--inset);">
+                <p class="text-xs text-[var(--muted)]">Profit (at Your Price)</p>
+                <p class="font-bold text-lg tabular-nums profit-positive" id="profitAtPrice">PKR 11,842</p>
+                <p class="text-xs profit-positive">35.1% margin</p>
+              </div>
+              <div class="p-4 rounded-[10px]" style="background: var(--inset);">
+                <p class="text-xs text-[var(--muted)]">Profit (at Min Price)</p>
+                <p class="font-bold text-lg tabular-nums profit-positive" id="profitAtMin">PKR 4,842</p>
+                <p class="text-xs profit-positive">12.7% margin</p>
+              </div>
+              <div class="p-4 rounded-[10px]" style="background: var(--inset);">
+                <p class="text-xs text-[var(--muted)]">Break-even Price</p>
+                <p class="font-bold text-lg tabular-nums profit-neutral" id="breakevenPrice">PKR 33,158</p>
+                <p class="text-xs profit-neutral">0% margin</p>
+              </div>
+            </div>
+
+            <!-- Freelancer Comparison -->
+            <div class="pt-4 border-t border-[var(--line)]">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-sm font-semibold">Freelancer Comparison</span>
+                <span class="freelancer-badge">External Artist</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="input-group">
+                  <label>Freelancer Fixed Price (PKR)</label>
+                  <input type="text" class="field tabular-nums number-input" value="25,000" id="freelancerPrice">
+                </div>
+                <div class="input-group">
+                  <label>Studio Overhead % (PM/Sales/Office)</label>
+                  <input type="number" class="field tabular-nums number-input" value="20" min="0" max="100" id="studioOverheadPct">
+                </div>
+                <div class="input-group">
+                  <label>Studio Hourly Overhead (auto)</label>
+                  <input type="text" class="field tabular-nums number-input" value="PKR 503/hr" readOnly id="studioOverheadHourly" style="background: var(--inset);">
+                </div>
+              </div>
+              <div class="cost-breakdown mt-3">
+                <div class="cost-row">
+                  <span>Freelancer Fixed Price</span>
+                  <span class="tabular-nums" id="flPrice">PKR 25,000</span>
+                </div>
+                <div class="cost-row">
+                  <span>Studio Overhead (20% of freelancer)</span>
+                  <span class="tabular-nums" id="flOverhead">PKR 5,000</span>
+                </div>
+                <div class="cost-row">
+                  <span>Artist Hours Cost (30 hrs × PKR 276)</span>
+                  <span class="tabular-nums" id="flArtistCost">PKR 8,280</span>
+                </div>
+                <div class="cost-row total">
+                  <span>Total Cost if Freelancer</span>
+                  <span class="tabular-nums" id="flTotalCost">PKR 38,280</span>
+                </div>
+                <div class="cost-row" style="margin-top: 8px;">
+                  <span>Your Studio Cost (in-house)</span>
+                  <span class="tabular-nums profit-positive" id="inHouseCost">PKR 33,158</span>
+                </div>
+                <div class="cost-row total" style="margin-top: 4px;">
+                  <span>Savings (In-house vs Freelancer)</span>
+                  <span class="tabular-nums profit-positive" id="savings">PKR 5,122 (13.4%)</span>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- PRICES & PACKAGES -->
+          <fieldset class="space-y-4 pt-4 border-t border-[var(--line)] fade-up stagger-6">
+            <legend class="text-sm font-semibold">Prices</legend>
+            <div class="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] gap-2.5">
+              <span></span>
+              <span class="text-xs text-[var(--muted)]">PKR</span>
+              <span class="text-xs text-[var(--muted)]">USD</span>
+              <span class="text-sm font-bold">Price</span>
+              <div class="relative"><span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--muted)]">PKR</span><input type="text" class="field w-full pl-9 tabular-nums number-input" value="45,000" inputmode="decimal" style="padding-left: 36px;"></div>
+              <div class="relative"><span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--muted)]">$</span><input type="text" class="field w-full pl-9 tabular-nums number-input" value="163" inputmode="decimal" style="padding-left: 36px;"></div>
+              <span class="text-sm font-bold">Min</span>
+              <div class="relative"><span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--muted)]">PKR</span><input type="text" class="field w-full pl-9 tabular-nums number-input" value="38,000" inputmode="decimal" style="padding-left: 36px;"></div>
+              <div class="relative"><span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--muted)]">$</span><input type="text" class="field w-full pl-9 tabular-nums number-input" value="138" inputmode="decimal" style="padding-left: 36px;"></div>
+            </div>
+            <p class="text-xs text-[var(--muted)]">USD auto-fills from PKR + 50% abroad markup @ PKR 276/$. <a href="#" class="text-[var(--accent)] underline">Refill USD from PKR</a></p>
+            <div class="rounded-[10px] p-3.5 text-[13.5px] space-y-1" style="background: var(--inset);">
+              <p><span class="text-[var(--muted)]">Studio cost/hr:</span> <b class="tabular-nums">PKR 779</b> (from Kharcha)</p>
+              <p><span class="text-[var(--muted)]">Per-unit hours:</span> <b class="tabular-nums">42.5</b></p>
+              <p><span class="text-[var(--muted)]">Cost per item:</span> <b class="tabular-nums">PKR 33,158</b></p>
+              <p class="font-semibold profit-positive">Profit at PKR 45,000: PKR 11,842 (35.1%)</p>
+              <p class="font-semibold profit-positive">Profit at USD 163: $163 (PKR 44,988) — PKR 11,830 (35.0%)</p>
+            </div>
+          </fieldset>
+
+          <fieldset class="space-y-4 pt-4 border-t border-[var(--line)] fade-up stagger-7">
+            <legend class="text-sm font-semibold">Package Discounts</legend>
+            <p class="text-xs text-[var(--muted)]">Quantity breaks. Minimum below cost shows warning.</p>
+            <div class="grid grid-cols-[4.5rem_4.5rem_minmax(0,1fr)_2.75rem] gap-2.5">
+              <span class="text-xs text-[var(--muted)]">From Qty</span>
+              <span class="text-xs text-[var(--muted)]">Discount %</span>
+              <span class="text-xs text-[var(--muted)]">Price Each</span>
+              <span></span>
+              <input type="text" class="field w-full tabular-nums number-input" value="5" placeholder="5" inputmode="numeric">
+              <input type="text" class="field w-full tabular-nums number-input" value="10" placeholder="10" inputmode="decimal">
+              <span class="text-[13px] leading-snug tabular-nums"><span class="block"><s class="text-[var(--muted)]">PKR 45,000 </s> <b>PKR 40,500</b></span><span class="block"><s class="text-[var(--muted)]">$163 </s> <b>$147</b></span></span>
+              <button type="button" class="btn-icon" aria-label="Remove package"><svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+              <input type="text" class="field w-full tabular-nums number-input" value="10" placeholder="10" inputmode="numeric">
+              <input type="text" class="field w-full tabular-nums number-input" value="15" placeholder="15" inputmode="decimal">
+              <span class="text-[13px] leading-snug tabular-nums"><span class="block"><s class="text-[var(--muted)]">PKR 45,000 </s> <b>PKR 38,250</b></span><span class="block"><s class="text-[var(--muted)]">$163 </s> <b>$139</b></span></span>
+              <button type="button" class="btn-icon" aria-label="Remove package"><svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+            </div>
+            <button type="button" class="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-[var(--accent)]"><svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> Add Package</button>
+          </fieldset>
+
+          <!-- DELIVERABLES -->
+          <fieldset class="space-y-4 pt-4 border-t border-[var(--line)] fade-up stagger-8">
+            <legend class="text-sm font-semibold">Deliverable File Types</legend>
+            <p class="text-xs text-[var(--muted)]">What the client can choose when ordering.</p>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="inline-flex items-center gap-1 rounded-full py-0.5 px-3 text-sm" style="background: var(--soft);">MP4 <button type="button" class="inline-flex size-7 items-center justify-center rounded-full text-[var(--muted)] hover:text-[var(--accent)]"><svg class="lucide size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></span>
+              <span class="inline-flex items-center gap-1 rounded-full py-0.5 px-3 text-sm" style="background: var(--soft);">Lottie JSON <button type="button" class="inline-flex size-7 items-center justify-center rounded-full text-[var(--muted)] hover:text-[var(--accent)]"><svg class="lucide size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></span>
+              <span class="inline-flex items-center gap-1 rounded-full py-0.5 px-3 text-sm" style="background: var(--soft);">PNG Sequence <button type="button" class="inline-flex size-7 items-center justify-center rounded-full text-[var(--muted)] hover:text-[var(--accent)]"><svg class="lucide size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></span>
+              <span class="inline-flex items-center gap-1 rounded-full py-0.5 px-3 text-sm" style="background: var(--soft);">GIF <button type="button" class="inline-flex size-7 items-center justify-center rounded-full text-[var(--muted)] hover:text-[var(--accent)]"><svg class="lucide size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></span>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" class="field min-w-0 flex-1" value="" placeholder="Add file type (e.g. MOV, WebM)">
+              <button type="button" class="btn-ghost btn-compact"><svg class="lucide size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> Add</button>
+            </div>
+          </fieldset>
+
+          <!-- VISIBILITY -->
+          <div class="flex items-center justify-between gap-3 pt-4 border-t border-[var(--line)] fade-up stagger-9">
+            <div>
+              <p class="font-semibold">Show in New Order</p>
+              <p class="text-xs text-[var(--muted)]">Visible to Sales when creating quotes</p>
+            </div>
+            <button type="button" role="switch" class="switch" aria-checked="true" aria-label="Show in New Order"><span></span></button>
+          </div>
+
+        </div>
+
+        <!-- FOOTER ACTIONS -->
+        <div class="mt-auto flex flex-wrap items-center gap-2.5 border-t border-[var(--line)] pt-4 flex-shrink-0 fade-up stagger-10">
+          <button type="button" class="mr-auto min-h-11 text-sm font-semibold text-[var(--danger)] underline underline-offset-2">Delete Service</button>
+          <button type="button" class="btn-ghost btn-compact">Cancel</button>
+          <button type="submit" class="btn btn-compact">Save Service</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Design Notes -->
+    <div class="rounded-[14px] border border-[var(--line)] p-6 fade-up stagger-11" style="background: var(--card);">
+      <h3 class="text-lg font-semibold mb-4">Design Decisions (matching actual site theme)</h3>
+      <div class="space-y-3 text-sm text-[var(--muted)]">
+        <p><b>Colors:</b> Cream bg (#f3eeea), white cards, orange accent (#f05926), inset (#f7f4f1), soft (#fbeadf). Dark: #181818 / #232323 / #ff7a4d.</p>
+        <p><b>Typography:</b> Hanken Grotesk for UI, Outfit for headings. 15px base, 16px inputs (stops iOS zoom).</p>
+        <p><b>Radius & Touch:</b> 10px radius (buttons/fields), 14px dialogs. 44px min-height touch targets.</p>
+        <p><b>Work Steps Table:</b> Card rows with subtle border, header row in soft grey. Conditional "Every N" column. Delete icon button.</p>
+        <p><b>Charged Per:</b> Order · Unit/Item · Character · Background · Item · Drawing (shows drawings/sec, default 12) · Every N Seconds.</p>
+        <p><b>Step Summary:</b> Per-Unit Hours (unit + every_n) + Fixed Order Hours (order + character + background) = Total.</p>
+        <p><b>Example Order Calculator:</b> Live inputs (Duration, Characters, Backgrounds, Drawings/sec). Cost breakdown table, profit at Price/Min, break-even.</p>
+        <p><b>Freelancer Comparison:</b> Fixed price + Studio Overhead % (default 20%) + Artist Hours Cost. In-house badge (teal), Freelancer badge (orange).</p>
+        <p><b>Prices:</b> PKR/USD side by side. USD auto-fills. Package discounts with strikethrough. Cost/profit box in inset background.</p>
+        <p><b>One Number Per Step:</b> Each step has single hours value. Later auto-updated from artist timer (Task 7).</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.querySelector('button[onclick="toggleTheme()"]').textContent = isDark ? 'Dark Mode' : 'Light Mode';
+    }
+
+    const steps = [
+      { name: 'Character Rig Setup', hours: 8, per: 'unit' },
+      { name: 'Keyframe Animation', hours: 20, per: 'unit' },
+      { name: 'Lip Sync', hours: 5, per: 'character' },
+      { name: 'Compositing & Effects', hours: 1.5, per: 'every_n', everyN: 10 },
+      { name: 'Sound Design', hours: 3, per: 'order' },
+      { name: 'Revisions Buffer', hours: 4, per: 'order' }
+    ];
+
+    const COST_PER_HOUR = 779;
+    const USD_RATE = 276;
+    const MARKUP = 50;
+
+    function parseMoney(str) { if (!str) return null; const n = parseFloat(str.replace(/,/g, '')); return isNaN(n) ? null : n; }
+    function fmt(n) { return n.toLocaleString('en-US'); }
+
+    function calc() {
+      const duration = parseFloat(document.getElementById('orderDuration').value) || 0;
+      const characters = parseFloat(document.getElementById('orderCharacters').value) || 1;
+      const backgrounds = parseFloat(document.getElementById('orderBackgrounds').value) || 1;
+      const drawingsPerSec = parseFloat(document.getElementById('orderDrawingsPerSec').value) || 12;
+      const pricePkr = parseMoney(document.getElementById('orderPricePkr').value) || 0;
+      const minPkr = parseMoney(document.getElementById('orderMinPkr').value) || 0;
+      const freelancerPrice = parseMoney(document.getElementById('freelancerPrice').value) || 0;
+      const overheadPct = parseFloat(document.getElementById('studioOverheadPct').value) || 20;
+
+      let totalHours = 0;
+      let html = '';
+
+      steps.forEach(step => {
+        let qty = 0;
+        switch (step.per) {
+          case 'order': qty = 1; break;
+          case 'unit': qty = 1; break;
+          case 'character': qty = characters; break;
+          case 'background': qty = backgrounds; break;
+          case 'drawing': qty = duration * drawingsPerSec; break;
+          case 'every_n': qty = duration / (step.everyN || 1); break;
+        }
+        const totalStepHours = qty * step.hours;
+        totalHours += totalStepHours;
+        const cost = Math.round(totalStepHours * COST_PER_HOUR * 100) / 100;
+
+        html += `
+          <tr>
+            <td>${step.name}</td>
+            <td class="tabular-nums">${qty.toFixed(step.per === 'drawing' || step.per === 'every_n' ? 1 : 0)}</td>
+            <td class="tabular-nums">${step.hours}</td>
+            <td class="tabular-nums">${totalStepHours.toFixed(2)}</td>
+            <td class="tabular-nums">PKR ${fmt(cost)}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('costBreakdownBody').innerHTML = html;
+      document.getElementById('totalHours').textContent = totalHours.toFixed(2);
+
+      const totalCost = Math.round(totalHours * COST_PER_HOUR * 100) / 100;
+      document.getElementById('totalCost').textContent = `PKR ${fmt(totalCost)}`;
+
+      const profitAtPrice = pricePkr - totalCost;
+      const profitAtMin = minPkr - totalCost;
+      const pctAtPrice = pricePkr > 0 ? Math.round((profitAtPrice * 100) / pricePkr) : 0;
+      const pctAtMin = minPkr > 0 ? Math.round((profitAtMin * 100) / minPkr) : 0;
+
+      document.getElementById('costPerItem').textContent = `PKR ${fmt(totalCost)}`;
+      document.getElementById('profitAtPrice').textContent = `PKR ${fmt(profitAtPrice)}`;
+      document.getElementById('profitAtPrice').nextElementSibling.textContent = `${pctAtPrice}% margin`;
+      document.getElementById('profitAtMin').textContent = `PKR ${fmt(profitAtMin)}`;
+      document.getElementById('profitAtMin').nextElementSibling.textContent = `${pctAtMin}% margin`;
+      document.getElementById('breakevenPrice').textContent = `PKR ${fmt(totalCost)}`;
+
+      const flOverhead = Math.round(freelancerPrice * overheadPct / 100);
+      const artistHourly = 276;
+      const flArtistCost = Math.round(30 * artistHourly);
+      const flTotal = freelancerPrice + flOverhead + flArtistCost;
+      const savings = flTotal - totalCost;
+      const savingsPct = flTotal > 0 ? Math.round((savings * 100) / flTotal) : 0;
+
+      document.getElementById('flPrice').textContent = `PKR ${fmt(freelancerPrice)}`;
+      document.getElementById('flOverhead').textContent = `PKR ${fmt(flOverhead)}`;
+      document.getElementById('flArtistCost').textContent = `PKR ${fmt(flArtistCost)}`;
+      document.getElementById('flTotalCost').textContent = `PKR ${fmt(flTotal)}`;
+      document.getElementById('inHouseCost').textContent = `PKR ${fmt(totalCost)}`;
+      document.getElementById('savings').textContent = `PKR ${fmt(savings)} (${savingsPct}%)`;
+
+      const studioOverheadHourly = Math.round(COST_PER_HOUR * overheadPct / 100);
+      document.getElementById('studioOverheadHourly').value = `PKR ${studioOverheadHourly}/hr`;
+    }
+
+    ['orderDuration', 'orderCharacters', 'orderBackgrounds', 'orderDrawingsPerSec', 'orderPricePkr', 'orderMinPkr', 'freelancerPrice', 'studioOverheadPct'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calc);
+    });
+
+    calc();
+  </script>
+</body>
+</html>
