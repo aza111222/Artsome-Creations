@@ -3,6 +3,15 @@ import type { Currency } from "@/lib/order";
 /** One price list for a service. `high` is kept in the database but is always sent equal to `low` now. */
 export type Prices = { low: number; high: number; min: number };
 
+export type WorkStepPer = "order" | "unit" | "character" | "background" | "drawing" | "every_n";
+export type WorkStep = {
+  name: string;
+  nameUr?: string | null;
+  hours: number;
+  per: WorkStepPer;
+  everyN?: number | null;
+};
+
 /**
  * Service rates as the Owner edits them on the Rates page: the USD list (low, high, min) and the
  * PKR list (null until the Owner sets it; such a service is not offered to PKR clients).
@@ -21,6 +30,7 @@ export type RateRow = {
   active?: boolean;
   hours?: number;
   steps?: { qty: number; pct: number }[];
+  workSteps?: WorkStep[];
   outputs?: string[];
 };
 

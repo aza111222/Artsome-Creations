@@ -16,16 +16,17 @@
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
-- Task/branch: 
-- Aakhri commit: 
-- Ho chuka: 
-- Chal raha: 
+- Task/branch: Service Steps (`main`)
+- Aakhri commit: `wip: add service work steps DB, logic, and UI`
+- Ho chuka: `service_work_steps` migration + pgTAP test, `service-form.ts` calculation/tests, `ServicePanel` UI + EN/UR translations
+- Chal raha: Verification (`npm run check`, `npm run db:test`, online migration)
 - Qadam (3–6 chhote steps; % isi se):
-  - [ ] step 1
-  - [ ] step 2
-  - [ ] step 3
-- Agla qadam: 
-- Open sawal: 
+  - [x] Service work steps DB migration + pgTAP test
+  - [x] Service work steps logic + unit tests
+  - [x] ServicePanel UI + EN/Roman Urdu translations
+  - [ ] `npm run check` + `npm run db:test` + online migration
+- Agla qadam: Node/Supabase wale PC par `npm run check` aur `npm run db:test` chalana, phir online migration + `6b-3` online test
+- Open sawal: none
 
 ## Ho chuka (mukhtasar)
 - ...

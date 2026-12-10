@@ -1,9 +1,9 @@
-﻿import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { SettingsLoading } from "@/components/settings/settings-skeleton";
 import type { MethodRow } from "@/components/settings/payments-tab";
 import { SettingsPage } from "@/components/settings/settings-page";
-import type { RateRow } from "@/lib/rates";
+import type { RateRow, WorkStepPer } from "@/lib/rates";
 import type { Expense, HourCost, Member } from "@/lib/costs";
 import { toSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +30,7 @@ async function Settings() {
   // Only the Owner opens Studio settings. The database refuses anyone else too.
   if (session?.role_key !== "owner") redirect("/dashboard");
 
-  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, costs, expenses, team, hourCost, users] = await Promise.all([
+  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, workSteps, costs, expenses, team, hourCost, users] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort, label, name_ur, hint_en, is_active, outputs").is("deleted_at", null).order("sort"),
     supabase.from("service_rates").select("service_key, price_low, price_high, price_low_pkr, price_high_pkr"),
     supabase.from("service_rate_floors").select("service_key, price_min, price_min_pkr"),
@@ -42,6 +42,7 @@ async function Settings() {
     supabase.from("studio_shifts").select("id, name, start_hour, hours, break_hours, days, sort").order("sort"),
     supabase.from("service_production_hours").select("service_key, hours_per_unit"),
     supabase.from("service_package_steps").select("service_key, min_qty, pct").order("min_qty"),
+    supabase.from("service_work_steps").select("service_key, name, name_ur, hours, per, every_n").order("sort"),
     supabase.from("studio_costs").select("key, value"),
     supabase.from("studio_expenses").select("id, name, kind, amount, currency, every").order("created_at"),
     supabase
@@ -51,7 +52,7 @@ async function Settings() {
     supabase.rpc("studio_hour_cost"),
     supabase.rpc("admin_list_users"),
   ]);
-  if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || costs.error || expenses.error || team.error || hourCost.error)
+  if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || costs.error || expenses.error || team.error || hourCost.error)
     return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} />;
 
   const rate = new Map(rates.data.map((r) => [r.service_key, r]));
@@ -73,6 +74,15 @@ async function Settings() {
     outputs: t.outputs ?? [],
     hours: Number(hoursRows.data.find((h) => h.service_key === t.key)?.hours_per_unit ?? 0),
     steps: steps.data.filter((s) => s.service_key === t.key).map((s) => ({ qty: Number(s.min_qty), pct: Number(s.pct) })),
+    workSteps: workSteps.data
+      .filter((w) => w.service_key === t.key)
+      .map((w) => ({
+        name: w.name,
+        nameUr: w.name_ur,
+        hours: Number(w.hours),
+        per: w.per as WorkStepPer,
+        everyN: w.every_n == null ? null : Number(w.every_n),
+      })),
   }));
   const cost = (key: string) => {
     const v = costs.data.find((c) => c.key === key)?.value;

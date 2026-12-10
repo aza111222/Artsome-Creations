@@ -1,10 +1,11 @@
-﻿"use client";
+"use client";
 
 import { openDialog, closeDialog, onDialogCancel, shake, SlideGroup } from "@/lib/motion";
 import { Plus, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { parseMoney } from "@/lib/rates";
+import type { WorkStepPer } from "@/lib/rates";
 import {
   checkForm,
   profit,
@@ -186,15 +187,96 @@ export function ServicePanel({
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">{p.hours[form.unit]}</span>
           <input
-            className="field w-32 !bg-card tabular-nums"
+            className={`field w-32 tabular-nums ${form.workSteps.length > 0 ? "!bg-inset text-muted" : "!bg-card"}`}
             inputMode="decimal"
-            value={form.hours}
+            readOnly={form.workSteps.length > 0}
+            value={form.workSteps.length > 0 ? String(gain.perUnitHours) : form.hours}
             aria-invalid={Boolean(shown.hours)}
             onChange={(e) => set({ hours: e.target.value })}
           />
-          <span className="text-xs text-muted">{p.hoursHint}</span>
+          <span className="text-xs text-muted">{form.workSteps.length > 0 ? p.hoursFromWork : p.hoursHint}</span>
         </label>
         {fieldError("hours")}
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-semibold">{p.workSteps}</legend>
+          <span className="-mt-1 text-xs text-muted">{p.workStepsHint}</span>
+          {form.workSteps.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              {form.workSteps.map((ws, i) => {
+                const editWs = (patch: Partial<typeof ws>) =>
+                  set({ workSteps: form.workSteps.map((row, j) => (j === i ? { ...row, ...patch } : row)) });
+                const perOptions: WorkStepPer[] = ["order", "unit", "character", "background", "drawing", "every_n"];
+                return (
+                  <div key={i} className="grid grid-cols-[minmax(0,1fr)_4.5rem_auto_2.5rem] items-center gap-2">
+                    <input
+                      className="field min-w-0 !bg-card"
+                      maxLength={60}
+                      placeholder={p.workStepPh}
+                      aria-label={`${p.workStepName} ${i + 1}`}
+                      value={ws.name}
+                      aria-invalid={Boolean(shown.workStep) && !ws.name.trim()}
+                      onChange={(e) => editWs({ name: e.target.value })}
+                    />
+                    <input
+                      className="field w-full !bg-card tabular-nums"
+                      inputMode="decimal"
+                      placeholder="0"
+                      aria-label={`${p.workStepHours} ${i + 1}`}
+                      value={ws.hours}
+                      aria-invalid={Boolean(shown.workStep)}
+                      onChange={(e) => editWs({ hours: e.target.value })}
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        className="field !bg-card pr-7 text-sm"
+                        aria-label={`${p.workStepPer} ${i + 1}`}
+                        value={ws.per}
+                        onChange={(e) => editWs({ per: e.target.value as WorkStepPer, ...(e.target.value !== "every_n" ? { everyN: "" } : {}) })}
+                      >
+                        {perOptions.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt === "unit" ? p.workPer.unit.replace("{unit}", unitWord) : p.workPer[opt]}
+                          </option>
+                        ))}
+                      </select>
+                      {ws.per === "every_n" ? (
+                        <input
+                          className="field w-14 !bg-card text-center tabular-nums"
+                          inputMode="numeric"
+                          placeholder="5"
+                          aria-label={`${p.workStepEveryN} ${i + 1}`}
+                          value={ws.everyN}
+                          aria-invalid={Boolean(shown.workStep)}
+                          onChange={(e) => editWs({ everyN: e.target.value })}
+                        />
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-icon min-h-11 text-muted"
+                      aria-label={`${p.removeWorkStep} ${i + 1}`}
+                      onClick={() => set({ workSteps: form.workSteps.filter((_, j) => j !== i) })}
+                    >
+                      <X aria-hidden className="size-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+          {form.workSteps.length < 30 ? (
+            <button
+              type="button"
+              className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent"
+              onClick={() => set({ workSteps: [...form.workSteps, { name: "", hours: "", per: "unit", everyN: "" }] })}
+            >
+              <Plus aria-hidden className="size-4" />
+              {p.addWorkStep}
+            </button>
+          ) : null}
+          {fieldError("workStep")}
+        </fieldset>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold">{p.prices}</legend>
@@ -229,6 +311,10 @@ export function ServicePanel({
           <div className="mt-1 flex flex-col gap-1 rounded-[10px] bg-inset px-3 py-2.5 text-[13.5px]">
             {costs.perHour == null ? (
               <span className="text-muted">{p.noCost}</span>
+            ) : gain.cost === null && gain.fixedOrderCost != null ? (
+              <span>
+                {p.fixedOrderCost.replace("{hours}", String(gain.fixedOrderHours)).replace("{cost}", rs(gain.fixedOrderCost))}
+              </span>
             ) : gain.cost === null ? (
               <span className="text-muted">{p.noHours}</span>
             ) : (
@@ -237,9 +323,14 @@ export function ServicePanel({
                   {p.costLine
                     .replace("{unit}", unitWord)
                     .replace("{cost}", rs(gain.cost))
-                    .replace("{hours}", form.hours.trim())
+                    .replace("{hours}", String(gain.perUnitHours))
                     .replace("{rate}", rs(costs.perHour ?? 0))}
                 </span>
+                {gain.fixedOrderHours > 0 && gain.fixedOrderCost != null ? (
+                  <span className="text-muted">
+                    {p.fixedOrderCost.replace("{hours}", String(gain.fixedOrderHours)).replace("{cost}", rs(gain.fixedOrderCost))}
+                  </span>
+                ) : null}
                 {gain.pkr && gain.pkr.gain >= 0 ? (
                   <span className="font-semibold text-ok">{p.profitPkr.replace("{min}", rs(gain.pkr.min)).replace("{gain}", rs(gain.pkr.gain)).replace("{pct}", String(gain.pkr.pct))}</span>
                 ) : null}

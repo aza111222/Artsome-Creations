@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkForm, emptyForm, formFrom, profit, stepPrice, stepsBelowMin, toPayload, type ServiceForm } from "./service-form";
+import { checkForm, emptyForm, formFrom, profit, stepPrice, stepsBelowMin, toPayload, workStepSummary, type ServiceForm } from "./service-form";
 
 const emotes: ServiceForm = {
   ...emptyForm(),
@@ -59,8 +59,44 @@ describe("service form", () => {
         { qty: 5, pct: 10 },
         { qty: 10, pct: 15 },
       ],
+      work_steps: [],
       outputs: [],
     });
+  });
+
+  it("summarizes work steps into per-unit and fixed order hours", () => {
+    const withWork: ServiceForm = {
+      ...emotes,
+      unit: "second",
+      hours: "99",
+      workSteps: [
+        { name: "Rigging", hours: "4", per: "order", everyN: "" },
+        { name: "Character", hours: "2", per: "character", everyN: "" },
+        { name: "Animation", hours: "1", per: "every_n", everyN: "5" },
+        { name: "Polish", hours: "0.5", per: "unit", everyN: "" },
+      ],
+    };
+    expect(checkForm(withWork)).toEqual({});
+    expect(workStepSummary(withWork.workSteps)).toEqual({ perUnitHours: 0.7, fixedOrderHours: 4, hasExtra: true });
+    expect(toPayload(withWork)).toMatchObject({
+      hours: 0.7,
+      work_steps: [
+        { name: "Rigging", hours: 4, per: "order", every_n: null },
+        { name: "Character", hours: 2, per: "character", every_n: null },
+        { name: "Animation", hours: 1, per: "every_n", every_n: 5 },
+        { name: "Polish", hours: 0.5, per: "unit", every_n: null },
+      ],
+    });
+    const p = profit(withWork, { perHour: 500, usdRate: 280, markup: null });
+    expect(p.cost).toBe(350);
+    expect(p.fixedOrderHours).toBe(4);
+    expect(p.fixedOrderCost).toBe(2000);
+  });
+
+  it("rejects invalid work steps", () => {
+    expect(checkForm({ ...emotes, workSteps: [{ name: " ", hours: "1", per: "order", everyN: "" }] }).workStep).toBe(true);
+    expect(checkForm({ ...emotes, workSteps: [{ name: "Anim", hours: "0", per: "unit", everyN: "" }] }).workStep).toBe(true);
+    expect(checkForm({ ...emotes, workSteps: [{ name: "Anim", hours: "1", per: "every_n", everyN: "" }] }).workStep).toBe(true);
   });
 
   it("works out cost and profit at the minimum", () => {
