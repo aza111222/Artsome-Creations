@@ -17,3 +17,4 @@
 | L-004 | rls | Nayi table: grant + RLS + pgTAP test lazmi | active |
 | L-005 | ui-check | UI badle to Playwright screenshot se check | active |
 | L-006 | impeccable | Owner ki ijazat ke baghair `scripts/impeccable` na chalao | active |
+| L-007 | file-encoding | UTF-16 (BOM `FF FE`) files ESLint/build tor deti hain — UTF-8 likho | active |
