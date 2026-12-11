@@ -9,6 +9,7 @@ import { contractEnded, monthDays, monthlyRs, rs, type Expense, type ExpenseKind
 import { memberDay, memberDays, memberMonthHours, type Shift } from "@/lib/office";
 import { parseMoney } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/client";
+import { Flash } from "@/components/flash";
 
 export type Staff = { id: string; name: string };
 /** The four non-productive numbers of the productivity card. */
@@ -65,20 +66,28 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
               {cost.per_hour == null ? c.officeHourLabel : c.hourLabel}
               <InfoTip text={`${c.splitHint} ${c.estimate}`} label={c.howItWorks} />
             </span>
-            <b className="font-display text-4xl tabular-nums">{rs(cost.per_hour ?? cost.per_office_hour ?? 0)}</b>
+            <b className="font-display text-4xl tabular-nums">
+              <Flash value={cost.per_hour ?? cost.per_office_hour ?? 0}>{rs(cost.per_hour ?? cost.per_office_hour ?? 0)}</Flash>
+            </b>
           </div>
           {cost.per_hour != null ? (
             <span className="text-sm text-muted tabular-nums sm:w-64 sm:text-right">
-              {fill(c.formula, { total: rs(cost.total), hours: String(cost.hours) })}
+              <Flash value={`${cost.total}-${cost.hours}`}>
+                {fill(c.formula, { total: rs(cost.total), hours: String(cost.hours) })}
+              </Flash>
             </span>
           ) : null}
         </div>
         <div className="grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
-          <Stat label={c.statCosts} value={rs(cost.costs)} />
-          <Stat label={c.statPay} value={rs(cost.salaries ?? cost.artist_pay + cost.other_pay)} />
+          <Stat label={c.statCosts} value={<Flash value={cost.costs}>{rs(cost.costs)}</Flash>} />
+          <Stat label={c.statPay} value={<Flash value={cost.salaries ?? cost.artist_pay + cost.other_pay}>{rs(cost.salaries ?? cost.artist_pay + cost.other_pay)}</Flash>} />
           <Stat
             label={c.statProductive}
-            value={`${cost.hours} / ${cost.hours_scheduled ?? cost.hours} h`}
+            value={
+              <Flash value={`${cost.hours}/${cost.hours_scheduled ?? cost.hours}`}>
+                {`${cost.hours} / ${cost.hours_scheduled ?? cost.hours} h`}
+              </Flash>
+            }
           />
         </div>
         {cost.missing_rate ? (
@@ -97,7 +106,9 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
           >
             <span className="text-sm text-muted">{c.utilization}</span>
             <span className="flex items-center gap-2 text-sm font-semibold tabular-nums">
-              {cost.utilization_pct == null ? "—" : `${cost.utilization_pct} %`}
+              <Flash value={cost.utilization_pct ?? "—"}>
+                {cost.utilization_pct == null ? "—" : `${cost.utilization_pct} %`}
+              </Flash>
               <ChevronDown aria-hidden className={`size-4 transition-transform ${nonprodOpen ? "rotate-180" : ""}`} />
             </span>
           </button>
@@ -131,7 +142,9 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
         {/* The whole month in one number: costs + every salary (owner, 8 Dec). */}
         <p className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-4">
           <span className="text-sm text-muted">{c.allIn}</span>
-          <b className="font-display text-xl tabular-nums">{rs(cost.total)}</b>
+          <b className="font-display text-xl tabular-nums">
+            <Flash value={cost.total}>{rs(cost.total)}</Flash>
+          </b>
         </p>
       </section>
 
@@ -157,7 +170,9 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
                       {odd ? ` · ${e.currency === "USD" ? `$${e.amount.toLocaleString("en-US")}` : rs(e.amount)} ${often}` : ""}
                     </span>
                   </span>
-                  <span className="font-semibold tabular-nums">{month == null ? "—" : rs(month)}</span>
+                  <span className="font-semibold tabular-nums">
+                    <Flash value={month == null ? "—" : month}>{month == null ? "—" : rs(month)}</Flash>
+                  </span>
                 </button>
               </li>
             );
@@ -169,7 +184,8 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             {c.addCost}
           </button>
           <span className="tabular-nums">
-            <span className="text-muted">{c.total}</span> <b>{rs(cost.costs)}</b>
+            <span className="text-muted">{c.total}</span>{" "}
+            <b><Flash value={cost.costs}>{rs(cost.costs)}</Flash></b>
           </span>
         </div>
       </section>
@@ -207,7 +223,11 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
                     </b>
                     <span className="block text-sm text-muted tabular-nums">{line}</span>
                   </span>
-                  <span className="font-semibold tabular-nums">{m.pay_type === "freelancer" ? c.perOrder : rs(m.salary_pkr ?? 0)}</span>
+                  <span className="font-semibold tabular-nums">
+                    <Flash value={m.pay_type === "freelancer" ? -1 : (m.salary_pkr ?? 0)}>
+                      {m.pay_type === "freelancer" ? c.perOrder : rs(m.salary_pkr ?? 0)}
+                    </Flash>
+                  </span>
                 </button>
               </li>
             );
@@ -219,7 +239,8 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             {c.addPerson}
           </button>
           <span className="tabular-nums">
-            <span className="text-muted">{c.total}</span> <b>{rs(pay)}</b>
+            <span className="text-muted">{c.total}</span>{" "}
+            <b><Flash value={pay}>{rs(pay)}</Flash></b>
           </span>
         </div>
       </section>
@@ -244,7 +265,7 @@ function InfoTip({ text, label }: { text: string; label: string }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
       <span className="text-muted">{label}</span>

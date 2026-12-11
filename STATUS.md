@@ -34,6 +34,7 @@
   - [x] Services page: Test order button + per-order subline
   - [x] Test order panel (naya)
   - [x] `npm run check` pass + screenshots (EN/UR/phone)
+  - [x] Save ke baad badalne wale numbers brand colour mein flash (Costs page: rate, stats, totals, har row)
   - [ ] Owner naye screens check kare; phir quote round
 - Agla qadam: Owner naye screens check kare; phir **quote round** — per-order price + add-ons quote ki default price mein judein, salesperson ko cost/minimum na dikhe, purane quotes/invoices na badlein.
 - Open sawal: none
