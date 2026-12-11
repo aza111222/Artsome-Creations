@@ -6,6 +6,7 @@ Status: `active`
 - **Kyun:** UI aisi cheez accept kar raha tha jise compute karne ka koi rasta nahi tha. Jo cheez silently ignore ho, woh sirf bharosa torti hai.
 - **Sahi tareeqa:**
   - Sirf woh options jinhein hum **ginti** kar sakte hain: `Har {unit}` (qty se guna) aur `Pura order` (ek dafa). Per-character/drawing hata do.
-  - Har number ke saath us ka **paimana** dikhao: "Misal: 10 second × 2 character = 20 units → 100 + 10 ghante → kharcha". Isse "yeh kis hisab se hai" ka sawal khatam ho jata hai.
+  - Har number ke saath us ka **paimana label mein** likho ("Prices (per second)", "Ek second ka kharcha") — alag "example/misal" box confusion barhata hai (owner ne 11 Dec ko woh box hatawaya: 49 ghante vs 13 ghante do summary ban gayi thin).
+  - Ek cheez ka **ek hi summary** rakho. Do jagah hours dikhein to log unhein jodne lagte hain.
   - Jo value kharche/date mein jati hai, wohi DB mein bhi jati ho (`fixed_order_hours`), warna panel aur quote alag baat karte hain.
 - **Verify kaise:** `npm run shot` se panel dekho — har step ki qism ka asar example ki line mein nazar aaye; online `price_quote` ka `work_hours` = `qty × per-unit + per-order`.

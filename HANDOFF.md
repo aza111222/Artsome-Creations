@@ -24,9 +24,12 @@
 ### Service Work Steps v2 — kya badla
 - **Sirf 2 qism ke steps:** `Har {unit}` (har second / piece ka kaam, qty se guna) aur `Pura order` (ek dafa). `per character / background / drawing / every N` hata diye — un ki ginti kahin nahi thi, is liye woh chup-chaap ignore ho rahe the (owner ki shikayat).
 - **Manual "ghante" box khatam:** har service mein kam az kam ek step. Purani 9 services ke liye migration ne `Kaam` naam ka step banaya (purane ghante).
-- **Misal box (naya):** `10 second × 2 character = 20 units → 100 + 10 ghante → kharcha Rs … → client Rs … → munafa/nuqsan`. Sirf dikhane ke liye, save nahi hota. Isi ne "yeh kitne seconds ke hisab se hai" wala confusion khatam kiya.
-- **Per-order ghante ab sach mein ginte hain:** DB mein `service_production_hours.fixed_order_hours`, `price_quote` mein `work_hours = qty × per-unit + per-order` → delivery date aur kharche dono mein.
-- **Package discount:** "Kitne {unit} se", placeholder `100` / `10`, "Ek ki price" khali ho to `—`.
+- **Ek hi summary line (steps ke neeche):** "Ek second: 2.8 ghante ka kaam · Pura order (ek dafa): 4 ghante". `+ Work step add karein` button last step ke neeche, summary se pehle.
+- **Prices (per second):** legend aur hint batate hain ke har qeemat ek second ki hai; neeche cost line "Ek second ka kharcha: Rs 2,618 (2.8 ghante × Rs 935)" + per-order cost line.
+- **Ek hi loss warning** (pehle PKR aur USD do box aate the — ab PKR wala, warna USD wala).
+- **Misal box hata diya:** owner ne kaha 49 ghante vs 13 ghante ka confusion barh raha tha; ab per-unit aur per-order hi dikhte hain (project totals quote page par).
+- **Package discount, File types, Visibility** ab ek toggle ke andar (panel aadha). Package step mein error ho to khud khul jata hai.
+- **Per-order ghante sach mein ginte hain:** DB mein `service_production_hours.fixed_order_hours`, `price_quote` mein `work_hours = qty × per-unit + per-order` → delivery date aur kharche dono mein.
 - `per minute` sirf us service ke liye dikhta hai jo pehle se minute par bikti ho (nayi service: sirf per second / per item).
 - **`every_n` column DB mein bachi hui hai** (purana live build use padhta hai) — naya build deploy hone ke baad cleanup migration se hata sakte hain.
 

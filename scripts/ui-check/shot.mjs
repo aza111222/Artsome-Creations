@@ -85,6 +85,27 @@ if (await firstService.count()) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: shot("/panel-steps") });
   await dialog.screenshot({ path: shot("/panel-steps-only") });
+
+  // Bottom half: prices, per-unit cost and profit at the minimum.
+  await dialog.evaluate((d) => {
+    const form = d.querySelector("form");
+    if (form) form.scrollTop = form.scrollHeight;
+    d.scrollTop = d.scrollHeight;
+  });
+  await page.waitForTimeout(300);
+  await dialog.screenshot({ path: shot("/panel-prices") });
+
+  // Package discount, file types and visibility sit behind one button.
+  const more = dialog.getByRole("button", { name: /(Package discount, file types, visibility|Hide extra options|Extra options chhupayein)/i });
+  if (await more.count()) {
+    await more.first().click();
+    await page.waitForTimeout(300);
+    await dialog.evaluate((d) => {
+      d.scrollTop = d.scrollHeight;
+    });
+    await page.waitForTimeout(200);
+    await dialog.screenshot({ path: shot("/panel-more") });
+  }
 }
 console.log("console errors:", errors.length ? errors.slice(0, 4).join("\n") : "none");
 await browser.close();

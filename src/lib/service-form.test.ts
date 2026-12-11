@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   checkForm,
   emptyForm,
-  exampleCalc,
-  exampleJob,
-  exampleUnits,
   formFrom,
   profit,
   stepPrice,
@@ -123,35 +120,6 @@ describe("service form", () => {
     expect(checkForm({ ...emotes, workSteps: [{ name: " ", hours: "1", per: "unit" }] }).workStep).toBe(true);
     expect(checkForm({ ...emotes, workSteps: [{ name: "Anim", hours: "0", per: "unit" }] }).workStep).toBe(true);
     expect(checkForm({ ...emotes, workSteps: [{ name: "Anim", hours: "1001", per: "unit" }] }).workStep).toBe(true);
-  });
-
-  it("puts an example job on the same units the brief uses", () => {
-    expect(exampleUnits("second", { seconds: "10", characters: "2", pieces: "5" })).toBe(20);
-    expect(exampleUnits("each", { seconds: "10", characters: "2", pieces: "5" })).toBe(5);
-    expect(exampleUnits("minute", { seconds: "90", characters: "2", pieces: "5" })).toBe(2);
-    expect(exampleUnits("second", { seconds: "", characters: "", pieces: "" })).toBe(1);
-  });
-
-  it("works out the hours and money of the example job, per-order hours included", () => {
-    const ex = exampleCalc(animation, { perHour: 2000, usdRate: 276, markup: null }, { seconds: "10", characters: "2", pieces: "5" });
-    expect(ex).toMatchObject({
-      qty: 20,
-      perUnitHours: 5,
-      unitHours: 100,
-      fixedOrderHours: 5,
-      totalHours: 105,
-      cost: 210000,
-      pkrTotal: 100000,
-      pkrGain: -110000,
-      usdTotal: 560,
-      usdInRs: 154560,
-      usdGain: -55440,
-    });
-    // No studio cost yet: hours still show, money stays empty.
-    const noCost = exampleCalc(animation, { perHour: null, usdRate: null, markup: null }, exampleJob());
-    expect(noCost.cost).toBeNull();
-    expect(noCost.pkrGain).toBeNull();
-    expect(noCost.totalHours).toBe(55);
   });
 
   it("works out cost and profit at the minimum", () => {

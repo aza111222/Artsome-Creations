@@ -174,60 +174,6 @@ export function toPayload(form: ServiceForm) {
   };
 }
 
-/** An example job the Owner has in mind, so the hours have a visible scale. All three as typed. */
-export type ExampleJob = { seconds: string; characters: string; pieces: string };
-export const exampleJob = (): ExampleJob => ({ seconds: "10", characters: "1", pieces: "5" });
-
-const count = (s: string, fallback = 1) => {
-  const n = Number(s.trim());
-  return Number.isFinite(n) && n > 0 ? Math.min(n, 100000) : fallback;
-};
-
-/** Example-job counts as numbers, for singular/plural labels; 0 in a box means 1. */
-export function exampleCounts(job: ExampleJob) {
-  return { seconds: count(job.seconds), characters: count(job.characters), pieces: count(job.pieces) };
-}
-
-/** Units on a quote line for an example job — the same rule the brief uses. */
-export function exampleUnits(unit: Unit, job: ExampleJob): number {
-  const n = exampleCounts(job);
-  if (unit === "minute") return Math.max(Math.ceil(n.seconds / 60), 1);
-  if (unit === "second") return n.seconds * n.characters;
-  return n.pieces;
-}
-
-/**
- * Hours and money for the example job: units × per-unit hours + per-order hours.
- * Null money parts mean a price or the studio cost is not set yet.
- */
-export function exampleCalc(form: ServiceForm, costs: Costs, job: ExampleJob) {
-  const round2 = (n: number) => Math.round(n * 100) / 100;
-  const qty = exampleUnits(form.unit, job);
-  const { perUnitHours, fixedOrderHours } = workStepSummary(form.workSteps);
-  const unitHours = round2(qty * perUnitHours);
-  const totalHours = round2(unitHours + fixedOrderHours);
-  const cost = costs.perHour != null && totalHours > 0 ? round2(totalHours * costs.perHour) : null;
-  const pkrPrice = form.pkr.price.trim() ? parseMoney(form.pkr.price) : null;
-  const usdPrice = parseMoney(form.usd.price);
-  const pkrTotal = pkrPrice !== null ? round2(qty * pkrPrice) : null;
-  const usdTotal = usdPrice !== null ? round2(qty * usdPrice) : null;
-  const usdInRs = usdTotal !== null && costs.usdRate != null ? round2(usdTotal * costs.usdRate) : null;
-  return {
-    qty,
-    counts: exampleCounts(job),
-    perUnitHours,
-    fixedOrderHours,
-    unitHours,
-    totalHours,
-    cost,
-    pkrTotal,
-    usdTotal,
-    pkrGain: cost !== null && pkrTotal !== null ? round2(pkrTotal - cost) : null,
-    usdInRs,
-    usdGain: cost !== null && usdInRs !== null ? round2(usdInRs - cost) : null,
-  };
-}
-
 /**
  * Cost of one unit (hours × studio cost per hour, in rupees) and the profit at each minimum.
  * Null parts mean the Owner has not set the studio cost (or the dollar rate) yet.

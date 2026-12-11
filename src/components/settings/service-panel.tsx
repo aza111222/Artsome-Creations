@@ -1,15 +1,13 @@
 "use client";
 
 import { openDialog, closeDialog, onDialogCancel, shake, SlideGroup } from "@/lib/motion";
-import { Plus, TriangleAlert, X } from "lucide-react";
+import { Plus, TriangleAlert, X, ChevronDown } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { parseMoney } from "@/lib/rates";
 import type { WorkStepPer } from "@/lib/rates";
 import {
   checkForm,
-  exampleCalc,
-  exampleJob,
   profit,
   serviceError,
   stepPrice,
@@ -17,7 +15,6 @@ import {
   toPayload,
   toUsd,
   type Costs,
-  type ExampleJob,
   type ServiceForm,
   type Unit,
 } from "@/lib/service-form";
@@ -52,8 +49,8 @@ export function ServicePanel({
   const [failed, setFailed] = useState<keyof typeof p.errors | null>(null);
   // USD the Owner typed himself in this sheet stays; otherwise USD always follows PKR (+ abroad %).
   const [ownUsd, setOwnUsd] = useState({ price: false, min: false });
-  // Example job (only to show the scale of the hours; never saved).
-  const [job, setJob] = useState<ExampleJob>(exampleJob);
+  // Package discount, file types and visibility stay folded away until needed (or a package step is wrong).
+  const [more, setMore] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -72,14 +69,10 @@ export function ServicePanel({
       : null;
   const shown = tried ? errors : {};
   const below = new Set(stepsBelowMin(form));
+  const showMore = more || below.size > 0 || Boolean(errors.step);
   const gain = profit(form, costs);
-  const ex = exampleCalc(form, costs, job);
   const unitWord = p.units[form.unit].replace("per ", "");
   const pluralWord = p.unitPlural[form.unit];
-  const oneOr = (n: number, one: string, many: string) => (n === 1 ? one : many);
-  const secLabel = oneOr(ex.counts.seconds, p.exampleSecondOne, p.exampleSeconds);
-  const charLabel = oneOr(ex.counts.characters, p.exampleCharacterOne, p.exampleCharacters);
-  const pieceLabel = oneOr(ex.counts.pieces, p.examplePieceOne, p.examplePieces);
   // Per minute is kept only for a service that already sells that way; new services pick second or piece.
   const unitOptions: Unit[] = form.unit === "minute" ? ["second", "each", "minute"] : ["second", "each"];
   const [newFile, setNewFile] = useState("");
@@ -203,7 +196,7 @@ export function ServicePanel({
           {form.workSteps.length > 0 ? (
             <>
               {/* Header and rows share one grid, so every title sits exactly over its input. */}
-              <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_2.25rem] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_3.5rem_10.5rem_2.25rem]">
+              <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_2.25rem] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_3.75rem_9rem_2.25rem]">
                 <span className="col-span-3 text-xs text-muted md:col-span-1">{p.workStepName}</span>
                 <span className="text-xs text-muted">{p.workStepHours}</span>
                 <span className="col-span-2 text-xs text-muted md:col-span-1">{p.workStepPer}</span>
@@ -258,78 +251,9 @@ export function ServicePanel({
                   );
                 })}
               </div>
-              {/* The example puts real numbers on the hours: how many seconds, how many hours, what it costs. */}
-              <div className="flex flex-col gap-1.5 rounded-[10px] bg-inset px-3 py-2.5 text-[13.5px]">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                  <span className="text-xs font-semibold text-muted">{p.exampleTitle}</span>
-                  {form.unit === "second" ? (
-                    <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
-                      <input
-                        className="field w-16 !bg-card text-center text-sm tabular-nums"
-                        inputMode="numeric"
-                        aria-label={p.exampleSeconds}
-                        value={job.seconds}
-                        onChange={(e) => setJob({ ...job, seconds: e.target.value })}
-                      />
-                      <span className="text-xs text-muted">{secLabel}</span>
-                      <span aria-hidden className="text-muted">×</span>
-                      <input
-                        className="field w-14 !bg-card text-center text-sm tabular-nums"
-                        inputMode="numeric"
-                        aria-label={p.exampleCharacters}
-                        value={job.characters}
-                        onChange={(e) => setJob({ ...job, characters: e.target.value })}
-                      />
-                      <span className="text-xs text-muted">{charLabel}</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5">
-                      <input
-                        className="field w-16 !bg-card text-center text-sm tabular-nums"
-                        inputMode="numeric"
-                        aria-label={p.examplePieces}
-                        value={job.pieces}
-                        onChange={(e) => setJob({ ...job, pieces: e.target.value })}
-                      />
-                      <span className="text-xs text-muted">{pieceLabel}</span>
-                    </span>
-                  )}
-                </div>
-                <span className="tabular-nums">
-                  {[
-                    ex.perUnitHours > 0
-                      ? p.exampleUnitHours
-                          .replace("{qty}", String(ex.qty))
-                          .replace("{unit}", pluralWord)
-                          .replace("{hours}", String(ex.perUnitHours))
-                          .replace("{total}", String(ex.unitHours))
-                      : p.exampleUnits.replace("{qty}", String(ex.qty)).replace("{unit}", pluralWord),
-                    ex.fixedOrderHours > 0 ? p.exampleOrderHours.replace("{hours}", String(ex.fixedOrderHours)) : null,
-                    p.exampleTotalHours.replace("{hours}", String(ex.totalHours)),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-                {ex.cost == null ? (
-                  <span className="text-muted">{p.noCost}</span>
-                ) : (
-                  <span className="tabular-nums">{p.exampleCost.replace("{cost}", rs(ex.cost))}</span>
-                )}
-                {ex.pkrTotal != null && ex.pkrGain != null ? (
-                  <span className={`font-semibold tabular-nums ${ex.pkrGain < 0 ? "text-accent" : "text-ok"}`}>
-                    {p.exampleClient.replace("{total}", rs(ex.pkrTotal))} ·{" "}
-                    {ex.pkrGain < 0 ? p.exampleLoss.replace("{loss}", rs(-ex.pkrGain)) : p.exampleGain.replace("{gain}", rs(ex.pkrGain))}
-                  </span>
-                ) : null}
-                {ex.usdGain != null ? (
-                  <span className={`text-xs tabular-nums ${ex.usdGain < 0 ? "text-accent" : "text-muted"}`}>
-                    {p.exampleClient.replace("{total}", usd(ex.usdTotal ?? 0))} ≈ {rs(ex.usdInRs ?? 0)} ·{" "}
-                    {ex.usdGain < 0 ? p.exampleLoss.replace("{loss}", rs(-ex.usdGain)) : p.exampleGain.replace("{gain}", rs(ex.usdGain))}
-                  </span>
-                ) : null}
-              </div>
             </>
           ) : null}
+          {/* Add sits right under the last step, above the total line. */}
           {form.workSteps.length < 30 ? (
             <button
               type="button"
@@ -340,11 +264,25 @@ export function ServicePanel({
               {p.addWorkStep}
             </button>
           ) : null}
+          {/* One total line: the hours of one unit, and the hours once per order. */}
+          {form.workSteps.length > 0 && (gain.perUnitHours > 0 || gain.fixedOrderHours > 0) ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] bg-inset px-3 py-2 text-sm tabular-nums">
+              {gain.perUnitHours > 0 ? (
+                <span>{p.sumUnit.replace("{unit}", unitWord).replace("{hours}", String(gain.perUnitHours))}</span>
+              ) : (
+                <span>{p.sumOrderOnly.replace("{hours}", String(gain.fixedOrderHours))}</span>
+              )}
+              {gain.perUnitHours > 0 && gain.fixedOrderHours > 0 ? (
+                <span className="text-muted">{p.sumOrder.replace("{hours}", String(gain.fixedOrderHours))}</span>
+              ) : null}
+            </div>
+          ) : null}
           {fieldError("workStep")}
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-semibold">{p.prices}</legend>
+          <legend className="mb-1 text-sm font-semibold">{p.pricesPerUnit.replace("{unit}", unitWord)}</legend>
+          <span className="-mt-1 text-xs text-muted">{p.pricesPerUnitHint.replace("{unit}", unitWord)}</span>
           <div className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2.5">
             <span />
             <span className="text-xs text-muted">{p.price}</span>
@@ -418,7 +356,7 @@ export function ServicePanel({
                 .replace("{loss}", rs(-gain.pkr.gain))}
             </p>
           ) : null}
-          {gain.usd && gain.usd.gain < 0 ? (
+          {gain.usd && gain.usd.gain < 0 && !(gain.pkr && gain.pkr.gain < 0) ? (
             <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
               {p.lossUsd
@@ -433,6 +371,19 @@ export function ServicePanel({
           ) : null}
         </fieldset>
 
+        {/* Everything below is for the rare services: packages, file types, visibility. */}
+        <button
+          type="button"
+          className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent"
+          aria-expanded={showMore}
+          onClick={() => setMore(!showMore)}
+        >
+          <ChevronDown aria-hidden className={`size-4 transition-transform ${showMore ? "rotate-180" : ""}`} />
+          {showMore ? p.less : p.more}
+        </button>
+
+        {showMore ? (
+          <>
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-semibold">{p.packages}</legend>
           <span className="-mt-1 text-xs text-muted">{p.packagesHint}</span>
@@ -563,6 +514,8 @@ export function ServicePanel({
             <span />
           </button>
         </div>
+          </>
+        ) : null}
 
         <div role="status" className="empty:hidden">
           {failed ? <p className="rounded-[10px] bg-soft p-3 text-sm font-semibold">{p.errors[failed]}</p> : null}
