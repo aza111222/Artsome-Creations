@@ -17,7 +17,7 @@
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
 - Task/branch: Service Steps UI polish + Playwright setup (`main`)
-- Aakhri commit: `fix: service work steps function alias ambiguity + online migration applied`
+- Aakhri commit: `2b06a0a feat: work steps table headers, no manual hours when steps exist, Playwright screenshot flow`
 - Ho chuka: work steps field ke upar titles (Step | Hours | Applies to), `every N` wala input, steps hone par manual "per item hours" box hata diya + niche total line, mobile par step name apni line par; Playwright + Chromium repo mein install, `npm run shot` se screenshots
 - Chal raha: Kuch nahi — screenshots se desktop + phone check ho chuka (`docs/ui-shots/`)
 - Qadam (3–6 chhote steps; % isi se):
@@ -31,7 +31,9 @@
 - Open sawal: none
 
 ## Ho chuka (mukhtasar)
-- ...
+- Chat + brief + quote + approval + client quote + order/advance/invoice; Studio settings (Services, Shifts, Costs, Payments, Access); Kharcha + team Rs/hr; Service Work Steps (DB online + logic + UI, screenshots se check).
+- Tooling: `npm run check` pass, `npm run shot` (Playwright + nakli Supabase), online DB SQL chlane ka tareeqa `HANDOFF.md` mein.
 
 ## Baqi kaam
-- ...
+- Plan 1–6 upar (6b-3 online test se shuru).
+- `npm run db:test` sirf Docker/Postgres wale PC par (is PC par nahi).
