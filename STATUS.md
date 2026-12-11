@@ -16,24 +16,25 @@
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
-- Task/branch: Service Steps UI polish + Playwright setup (`main`)
-- Aakhri commit: `2b06a0a feat: work steps table headers, no manual hours when steps exist, Playwright screenshot flow`
-- Ho chuka: work steps field ke upar titles (Step | Hours | Applies to), `every N` wala input, steps hone par manual "per item hours" box hata diya + niche total line, mobile par step name apni line par; Playwright + Chromium repo mein install, `npm run shot` se screenshots
-- Chal raha: Kuch nahi — screenshots se desktop + phone check ho chuka (`docs/ui-shots/`)
+- Task/branch: Work steps v2 — owner feedback par (`main`)
+- Aakhri commit: `140454a wip: work steps v2 - two step kinds, example box, per-order hours in cost/date`
+- Ho chuka: steps sirf 2 qism (`Har {unit}` / `Pura order`), manual "ghante" box hata, **"Misal" box** (10 second × 2 character → kul ghante, kharcha, client, munafa/nuqsan), per-order ghante ab quote ke `work_hours` + delivery date + kharche mein, package discount ke labels/placeholders ("Kitne {unit} se", `100`, `10`, khali price par `—`), `per minute` sirf purani service ke liye, DB migration online lagi (9 services ka default step `Kaam` = purane ghante)
+- Chal raha: Kuch nahi
 - Qadam (3–6 chhote steps; % isi se):
-  - [x] Work steps ke upar column titles + grid alignment
-  - [x] Steps hone par manual hours field hata kar total dikhana (EN + Roman Urdu)
-  - [x] Mobile layout (name alag line, hours/per/delete niche)
-  - [x] Playwright install + `scripts/ui-check/shot.mjs` + screenshots se check
+  - [x] DB migration: `fixed_order_hours`, per sirf unit/order, save_service + price_quote (rolled-back test pass, phir online apply)
+  - [x] `service-form.ts` logic + misal calculator + tests (93 pass)
+  - [x] Panel UI + i18n (EN + Roman Urdu)
+  - [x] Playwright screenshots: desktop/phone, light/dark, EN/UR (`docs/ui-shots/`)
   - [x] `npm run check` pass
-  - [ ] Owner asal accounts se online test (plan item 1: `6b-3`)
-- Agla qadam: `6b-3` ka asal accounts se online test (owner login kare; phir plan item 2: "Send to sales" + brief reference images)
+  - [ ] Owner 6b-3 online test (naye steps UI ke saath)
+- Agla qadam: 6b-3 ka asal accounts se online test — pehle Settings → Services mein koi service kholein (steps + Misal box), phir lead → chat → brief → quote → approve → client accept → order → advance → "Mil gaya" → project start
 - Open sawal: none
 
 ## Ho chuka (mukhtasar)
-- Chat + brief + quote + approval + client quote + order/advance/invoice; Studio settings (Services, Shifts, Costs, Payments, Access); Kharcha + team Rs/hr; Service Work Steps (DB online + logic + UI, screenshots se check).
-- Tooling: `npm run check` pass, `npm run shot` (Playwright + nakli Supabase), online DB SQL chlane ka tareeqa `HANDOFF.md` mein.
+- Chat + brief + quote + approval + client quote + order/advance/invoice; Studio settings (Services, Shifts, Costs, Payments, Access); Kharcha + team Rs/hr; Service Work Steps v2 (DB online).
+- Tooling: `npm run check` pass, `npm run shot` (Playwright + nakli Supabase; `SHOT_LANG=ur`, `SHOT_DARK=1`, `SHOT_TAG`), online DB SQL ka tareeqa `HANDOFF.md` mein.
 
 ## Baqi kaam
 - Plan 1–6 upar (6b-3 online test se shuru).
+- `every_n` column DB mein bachi hui hai (purana live build ke liye) — naya build deploy hone ke baad ek chhoti cleanup migration se hata sakte hain.
 - `npm run db:test` sirf Docker/Postgres wale PC par (is PC par nahi).

@@ -19,3 +19,4 @@
 | L-006 | impeccable | Owner ki ijazat ke baghair `scripts/impeccable` na chalao | active |
 | L-007 | file-encoding | UTF-16 (BOM `FF FE`) files ESLint/build tor deti hain — UTF-8 likho | active |
 | L-008 | plpgsql-alias | Function variable aur query alias ka naam alag rakho; save_service `ws` ambiguity | active |
+| L-009 | countable-ui | Jo option system ginti nahi kar sakta (per character) wo na rakho; har number ke saath paimana (misal) dikhao | active |
