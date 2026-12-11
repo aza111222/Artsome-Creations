@@ -17,9 +17,9 @@
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
 - Task/branch: Work steps v2 — owner feedback par (`main`)
-- Aakhri commit: `140454a wip: work steps v2 - two step kinds, example box, per-order hours in cost/date`
-- Ho chuka: steps sirf 2 qism (`Har {unit}` / `Pura order`), manual "ghante" box hata, per-order ghante quote ke `work_hours` + delivery date + kharche mein, package discount labels/placeholders, `per minute` sirf purani service ke liye, DB migration online lagi (9 services ka default step `Kaam`)
-- **Owner feedback round 2 (11 Dec):** "Misal" box hata diya (49 vs 13 ghante ka confusion), `+ Work step add karein` ab last step ke neeche/aupar summary se pehle, Prices ab **"Prices (per second)" + hint** ke saath (pata rahe qeemat per-second hai), per-order ki alag line ("Pura order (ek dafa): 13 ghante (Rs 26,000)"), **ek hi loss warning** (PKR + USD do box nahi), Package discount + File types + Visibility ek **"Package discount, file types, visibility"** toggle ke andar (panel aadha lamba)
+- Aakhri commit: `7e5e18b feat: simpler service panel - one hours summary, prices per unit, folded extras, single loss warning`
+- Ho chuka: steps sirf 2 qism (`Har {unit}` / `Pura order`), manual "ghante" box hata, per-order ghante quote ke `work_hours` + delivery date + kharche mein, `per minute` sirf purani service ke liye, DB migration online lagi (9 services ka default step `Kaam`)
+- **Owner feedback round 2 (11 Dec, `7e5e18b`):** "Misal" box hata diya (49 vs 13 ghante ka confusion), `+ Work step add karein` last step ke neeche, Prices ab **"Prices (per second)" + hint** ke saath, per-order ki alag cost line, **ek hi loss warning**, Package discount + File types + Visibility ek toggle ke andar (panel aadha lamba). Misal-box wala code (`exampleCalc`) bhi hata diya.
 - Chal raha: Kuch nahi
 - Qadam (3–6 chhote steps; % isi se):
   - [x] DB migration: `fixed_order_hours`, per sirf unit/order, save_service + price_quote (rolled-back test pass, phir online apply)
