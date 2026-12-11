@@ -42,7 +42,7 @@ async function Settings() {
     supabase.from("studio_shifts").select("id, name, start_hour, hours, break_hours, days, sort").order("sort"),
     supabase.from("service_production_hours").select("service_key, hours_per_unit"),
     supabase.from("service_package_steps").select("service_key, min_qty, pct").order("min_qty"),
-    supabase.from("service_work_steps").select("service_key, name, name_ur, hours, per, every_n").order("sort"),
+    supabase.from("service_work_steps").select("service_key, name, name_ur, hours, per").order("sort"),
     supabase.from("studio_costs").select("key, value"),
     supabase.from("studio_expenses").select("id, name, kind, amount, currency, every").order("created_at"),
     supabase
@@ -81,7 +81,6 @@ async function Settings() {
         nameUr: w.name_ur,
         hours: Number(w.hours),
         per: w.per as WorkStepPer,
-        everyN: w.every_n == null ? null : Number(w.every_n),
       })),
   }));
   const cost = (key: string) => {

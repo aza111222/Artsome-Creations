@@ -8,6 +8,8 @@ import { parseMoney } from "@/lib/rates";
 import type { WorkStepPer } from "@/lib/rates";
 import {
   checkForm,
+  exampleCalc,
+  exampleJob,
   profit,
   serviceError,
   stepPrice,
@@ -15,6 +17,7 @@ import {
   toPayload,
   toUsd,
   type Costs,
+  type ExampleJob,
   type ServiceForm,
   type Unit,
 } from "@/lib/service-form";
@@ -49,6 +52,8 @@ export function ServicePanel({
   const [failed, setFailed] = useState<keyof typeof p.errors | null>(null);
   // USD the Owner typed himself in this sheet stays; otherwise USD always follows PKR (+ abroad %).
   const [ownUsd, setOwnUsd] = useState({ price: false, min: false });
+  // Example job (only to show the scale of the hours; never saved).
+  const [job, setJob] = useState<ExampleJob>(exampleJob);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -68,7 +73,15 @@ export function ServicePanel({
   const shown = tried ? errors : {};
   const below = new Set(stepsBelowMin(form));
   const gain = profit(form, costs);
+  const ex = exampleCalc(form, costs, job);
   const unitWord = p.units[form.unit].replace("per ", "");
+  const pluralWord = p.unitPlural[form.unit];
+  const oneOr = (n: number, one: string, many: string) => (n === 1 ? one : many);
+  const secLabel = oneOr(ex.counts.seconds, p.exampleSecondOne, p.exampleSeconds);
+  const charLabel = oneOr(ex.counts.characters, p.exampleCharacterOne, p.exampleCharacters);
+  const pieceLabel = oneOr(ex.counts.pieces, p.examplePieceOne, p.examplePieces);
+  // Per minute is kept only for a service that already sells that way; new services pick second or piece.
+  const unitOptions: Unit[] = form.unit === "minute" ? ["second", "each", "minute"] : ["second", "each"];
   const [newFile, setNewFile] = useState("");
   function addFile() {
     const text = newFile.trim();
@@ -170,7 +183,7 @@ export function ServicePanel({
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 text-sm font-semibold">{p.sold}</legend>
           <SlideGroup kind="pill" active={form.unit} className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
-            {(["second", "each", "minute"] as Unit[]).map((u) => (
+            {unitOptions.map((u) => (
               <button
                 key={u}
                 type="button"
@@ -183,24 +196,6 @@ export function ServicePanel({
             ))}
           </SlideGroup>
         </fieldset>
-
-        {/* With work steps the hours come from them, so the manual box is only for services without steps. */}
-        {form.workSteps.length === 0 ? (
-          <>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">{p.hours[form.unit]}</span>
-              <input
-                className="field w-32 tabular-nums !bg-card"
-                inputMode="decimal"
-                value={form.hours}
-                aria-invalid={Boolean(shown.hours)}
-                onChange={(e) => set({ hours: e.target.value })}
-              />
-              <span className="text-xs text-muted">{p.hoursHint}</span>
-            </label>
-            {fieldError("hours")}
-          </>
-        ) : null}
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-semibold">{p.workSteps}</legend>
@@ -216,7 +211,7 @@ export function ServicePanel({
                 {form.workSteps.map((ws, i) => {
                   const editWs = (patch: Partial<typeof ws>) =>
                     set({ workSteps: form.workSteps.map((row, j) => (j === i ? { ...row, ...patch } : row)) });
-                  const perOptions: WorkStepPer[] = ["order", "unit", "character", "background", "drawing", "every_n"];
+                  const perOptions: WorkStepPer[] = ["unit", "order"];
                   return (
                     <Fragment key={i}>
                       <input
@@ -237,30 +232,19 @@ export function ServicePanel({
                         aria-invalid={Boolean(shown.workStep)}
                         onChange={(e) => editWs({ hours: e.target.value })}
                       />
-                      <div className="flex min-w-0 items-center gap-1.5">
+                      <div className="flex min-w-0 items-center">
                         <select
                           className="field min-w-0 flex-1 !bg-card pr-6 text-sm"
                           aria-label={`${p.workStepPer} ${i + 1}`}
                           value={ws.per}
-                          onChange={(e) => editWs({ per: e.target.value as WorkStepPer, ...(e.target.value !== "every_n" ? { everyN: "" } : {}) })}
+                          onChange={(e) => editWs({ per: e.target.value as WorkStepPer })}
                         >
                           {perOptions.map((opt) => (
                             <option key={opt} value={opt}>
-                              {opt === "unit" ? p.workPer.unit.replace("{unit}", unitWord) : p.workPer[opt]}
+                              {opt === "unit" ? p.workPer.unit.replace("{unit}", unitWord) : p.workPer.order}
                             </option>
                           ))}
                         </select>
-                        {ws.per === "every_n" ? (
-                          <input
-                            className="field w-12 shrink-0 !bg-card text-center tabular-nums"
-                            inputMode="numeric"
-                            placeholder="5"
-                            aria-label={`${p.workStepEveryN} ${i + 1}`}
-                            value={ws.everyN}
-                            aria-invalid={Boolean(shown.workStep)}
-                            onChange={(e) => editWs({ everyN: e.target.value })}
-                          />
-                        ) : null}
                       </div>
                       <button
                         type="button"
@@ -274,10 +258,74 @@ export function ServicePanel({
                   );
                 })}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] bg-inset px-3 py-2 text-sm tabular-nums">
-                <span>{p.workStepSum.replace("{unit}", unitWord).replace("{hours}", String(gain.perUnitHours))}</span>
-                {gain.fixedOrderHours > 0 ? (
-                  <span className="text-muted">{p.workStepSumFixed.replace("{hours}", String(gain.fixedOrderHours))}</span>
+              {/* The example puts real numbers on the hours: how many seconds, how many hours, what it costs. */}
+              <div className="flex flex-col gap-1.5 rounded-[10px] bg-inset px-3 py-2.5 text-[13.5px]">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                  <span className="text-xs font-semibold text-muted">{p.exampleTitle}</span>
+                  {form.unit === "second" ? (
+                    <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
+                      <input
+                        className="field w-16 !bg-card text-center text-sm tabular-nums"
+                        inputMode="numeric"
+                        aria-label={p.exampleSeconds}
+                        value={job.seconds}
+                        onChange={(e) => setJob({ ...job, seconds: e.target.value })}
+                      />
+                      <span className="text-xs text-muted">{secLabel}</span>
+                      <span aria-hidden className="text-muted">×</span>
+                      <input
+                        className="field w-14 !bg-card text-center text-sm tabular-nums"
+                        inputMode="numeric"
+                        aria-label={p.exampleCharacters}
+                        value={job.characters}
+                        onChange={(e) => setJob({ ...job, characters: e.target.value })}
+                      />
+                      <span className="text-xs text-muted">{charLabel}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5">
+                      <input
+                        className="field w-16 !bg-card text-center text-sm tabular-nums"
+                        inputMode="numeric"
+                        aria-label={p.examplePieces}
+                        value={job.pieces}
+                        onChange={(e) => setJob({ ...job, pieces: e.target.value })}
+                      />
+                      <span className="text-xs text-muted">{pieceLabel}</span>
+                    </span>
+                  )}
+                </div>
+                <span className="tabular-nums">
+                  {[
+                    ex.perUnitHours > 0
+                      ? p.exampleUnitHours
+                          .replace("{qty}", String(ex.qty))
+                          .replace("{unit}", pluralWord)
+                          .replace("{hours}", String(ex.perUnitHours))
+                          .replace("{total}", String(ex.unitHours))
+                      : p.exampleUnits.replace("{qty}", String(ex.qty)).replace("{unit}", pluralWord),
+                    ex.fixedOrderHours > 0 ? p.exampleOrderHours.replace("{hours}", String(ex.fixedOrderHours)) : null,
+                    p.exampleTotalHours.replace("{hours}", String(ex.totalHours)),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+                {ex.cost == null ? (
+                  <span className="text-muted">{p.noCost}</span>
+                ) : (
+                  <span className="tabular-nums">{p.exampleCost.replace("{cost}", rs(ex.cost))}</span>
+                )}
+                {ex.pkrTotal != null && ex.pkrGain != null ? (
+                  <span className={`font-semibold tabular-nums ${ex.pkrGain < 0 ? "text-accent" : "text-ok"}`}>
+                    {p.exampleClient.replace("{total}", rs(ex.pkrTotal))} ·{" "}
+                    {ex.pkrGain < 0 ? p.exampleLoss.replace("{loss}", rs(-ex.pkrGain)) : p.exampleGain.replace("{gain}", rs(ex.pkrGain))}
+                  </span>
+                ) : null}
+                {ex.usdGain != null ? (
+                  <span className={`text-xs tabular-nums ${ex.usdGain < 0 ? "text-accent" : "text-muted"}`}>
+                    {p.exampleClient.replace("{total}", usd(ex.usdTotal ?? 0))} ≈ {rs(ex.usdInRs ?? 0)} ·{" "}
+                    {ex.usdGain < 0 ? p.exampleLoss.replace("{loss}", rs(-ex.usdGain)) : p.exampleGain.replace("{gain}", rs(ex.usdGain))}
+                  </span>
                 ) : null}
               </div>
             </>
@@ -286,7 +334,7 @@ export function ServicePanel({
             <button
               type="button"
               className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent"
-              onClick={() => set({ workSteps: [...form.workSteps, { name: "", hours: "", per: "unit", everyN: "" }] })}
+              onClick={() => set({ workSteps: [...form.workSteps, { name: "", hours: "", per: "unit" }] })}
             >
               <Plus aria-hidden className="size-4" />
               {p.addWorkStep}
@@ -390,7 +438,7 @@ export function ServicePanel({
           <span className="-mt-1 text-xs text-muted">{p.packagesHint}</span>
           {form.steps.length > 0 ? (
             <div className="grid grid-cols-[4.5rem_4.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2.5 gap-y-2">
-              <span className="text-xs text-muted">{p.fromQty}</span>
+              <span className="text-xs text-muted">{p.packageFrom.replace("{unit}", pluralWord)}</span>
               <span className="text-xs text-muted">{p.discount}</span>
               <span className="text-xs text-muted">{p.priceEach}</span>
               <span />
@@ -406,7 +454,8 @@ export function ServicePanel({
                     <input
                       className="field w-full !bg-card tabular-nums"
                       inputMode="numeric"
-                      aria-label={`${p.fromQty} ${i + 1}`}
+                      placeholder={p.packageFromPh}
+                      aria-label={`${p.packageFrom.replace("{unit}", pluralWord)} ${i + 1}`}
                       value={step.qty}
                       aria-invalid={Boolean(shown.step)}
                       onChange={(e) => edit({ qty: e.target.value })}
@@ -415,6 +464,7 @@ export function ServicePanel({
                       <input
                         className="field w-full !bg-card pr-7 tabular-nums"
                         inputMode="decimal"
+                        placeholder={p.discountPh}
                         aria-label={`${p.discount} ${i + 1}`}
                         value={step.pct}
                         aria-invalid={bad || Boolean(shown.step)}
@@ -433,6 +483,7 @@ export function ServicePanel({
                           <s className="text-muted">{usd(dollar)}</s> <b>{usd(stepPrice(dollar, pct))}</b>
                         </span>
                       ) : null}
+                      {!ok ? <span className="text-muted">—</span> : null}
                     </span>
                     <button
                       type="button"

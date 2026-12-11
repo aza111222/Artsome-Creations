@@ -3,7 +3,7 @@ import { MAX_RATE, parseMoney, type RateRow, type WorkStepPer } from "@/lib/rate
 
 export type Unit = "second" | "each" | "minute";
 export type StepDraft = { qty: string; pct: string };
-export type WorkStepDraft = { name: string; hours: string; per: WorkStepPer; everyN: string };
+export type WorkStepDraft = { name: string; hours: string; per: WorkStepPer };
 
 /** The Add / Edit service panel, as typed. */
 export type ServiceForm = {
@@ -22,7 +22,7 @@ export type ServiceForm = {
   outputs: string[];
 };
 
-export type ServiceError = "name" | "hours" | "usd" | "pkr" | "step" | "stepBelowMin" | "workStep";
+export type ServiceError = "name" | "usd" | "pkr" | "step" | "stepBelowMin" | "workStep";
 export type Costs = {
   perHour: number | null;
   usdRate: number | null;
@@ -53,67 +53,54 @@ export const emptyForm = (): ServiceForm => ({
   usd: { price: "", min: "" },
   pkr: { price: "", min: "" },
   steps: [],
-  workSteps: [],
+  workSteps: [{ name: "", hours: "", per: "unit" }],
   outputs: [],
 });
 
-export const formFrom = (row: RateRow): ServiceForm => ({
-  key: row.key,
-  name: row.label ?? row.key,
-  nameUr: row.nameUr ?? "",
-  hint: row.hint ?? "",
-  unit: row.unit,
-  hours: text(row.hours),
-  active: row.active ?? true,
-  usd: { price: text(row.low), min: text(row.min) },
-  pkr: row.pkr ? { price: text(row.pkr.low), min: text(row.pkr.min) } : { price: "", min: "" },
-  steps: (row.steps ?? []).map((s) => ({ qty: String(s.qty), pct: String(s.pct) })),
-  workSteps: (row.workSteps ?? []).map((w) => ({
-    name: w.name,
-    hours: String(w.hours),
-    per: w.per,
-    everyN: w.everyN != null ? String(w.everyN) : "",
-  })),
-  outputs: row.outputs ?? [],
-});
+export const formFrom = (row: RateRow): ServiceForm => {
+  const workSteps: WorkStepDraft[] = (row.workSteps ?? []).map((w) => ({ name: w.name, hours: String(w.hours), per: w.per }));
+  return {
+    key: row.key,
+    name: row.label ?? row.key,
+    nameUr: row.nameUr ?? "",
+    hint: row.hint ?? "",
+    unit: row.unit,
+    hours: text(row.hours),
+    active: row.active ?? true,
+    usd: { price: text(row.low), min: text(row.min) },
+    pkr: row.pkr ? { price: text(row.pkr.low), min: text(row.pkr.min) } : { price: "", min: "" },
+    steps: (row.steps ?? []).map((s) => ({ qty: String(s.qty), pct: String(s.pct) })),
+    // Every service has steps; a saved service without any starts with one empty row.
+    workSteps: workSteps.length > 0 ? workSteps : [{ name: "", hours: "", per: "unit" }],
+    outputs: row.outputs ?? [],
+  };
+};
 
 /** Price after a package step, rounded like the database (2 decimals). */
 export const stepPrice = (price: number, pct: number) => Math.round(price * (100 - pct)) / 100;
 
 const wholeQty = (s: string) => (/^\d{1,6}$/.test(s.trim()) ? Number(s.trim()) : null);
-const WORK_STEP_PERS = new Set<WorkStepPer>(["order", "unit", "character", "background", "drawing", "every_n"]);
+const WORK_STEP_PERS = new Set<WorkStepPer>(["order", "unit"]);
 
-/** Summarize work steps into per-unit hours (unit + every_n) and fixed per-order hours. */
+/** Summarize work steps into per-unit hours (unit) and fixed per-order hours (order). */
 export function workStepSummary(workSteps: WorkStepDraft[]) {
   let perUnitHours = 0;
   let fixedOrderHours = 0;
-  let hasExtra = false;
   for (const w of workSteps) {
     const h = parseMoney(w.hours);
     if (h === null || h <= 0) continue;
-    if (w.per === "unit") {
-      perUnitHours += h;
-    } else if (w.per === "every_n") {
-      const n = wholeQty(w.everyN);
-      if (n !== null && n >= 1) perUnitHours += Math.round((h / n) * 100) / 100;
-    } else if (w.per === "order") {
-      fixedOrderHours += h;
-      hasExtra = true;
-    } else {
-      hasExtra = true;
-    }
+    if (w.per === "order") fixedOrderHours += h;
+    else perUnitHours += h;
   }
   return {
     perUnitHours: Math.min(Math.round(perUnitHours * 100) / 100, 1000),
-    fixedOrderHours: Math.round(fixedOrderHours * 100) / 100,
-    hasExtra,
+    fixedOrderHours: Math.min(Math.round(fixedOrderHours * 100) / 100, 1000),
   };
 }
 
-/** Per-unit hours used for cost/profit: computed from work steps when present, otherwise manual hours. */
-export function effectiveHours(form: ServiceForm): number | null {
-  if (form.workSteps.length > 0) return workStepSummary(form.workSteps).perUnitHours;
-  return form.hours.trim() === "" ? 0 : parseMoney(form.hours);
+/** Per-unit hours used for cost/profit: the sum of the unit steps. */
+export function effectiveHours(form: ServiceForm): number {
+  return workStepSummary(form.workSteps).perUnitHours;
 }
 
 /** Which package steps go below a minimum (by index). */
@@ -131,25 +118,12 @@ export function stepsBelowMin(form: ServiceForm): number[] {
 export function checkForm(form: ServiceForm): Partial<Record<ServiceError, true>> {
   const errors: Partial<Record<ServiceError, true>> = {};
   if (!form.name.trim() || form.name.trim().length > 60 || form.nameUr.trim().length > 60) errors.name = true;
-  if (form.workSteps.length === 0) {
-    const hours = form.hours.trim() === "" ? 0 : parseMoney(form.hours);
-    if (hours === null || hours > 1000) errors.hours = true;
-  } else {
-    if (form.workSteps.length > 30) errors.workStep = true;
-    for (const w of form.workSteps) {
-      const h = parseMoney(w.hours);
-      const n = w.per === "every_n" ? wholeQty(w.everyN) : null;
-      if (
-        !w.name.trim() ||
-        w.name.trim().length > 60 ||
-        h === null ||
-        h <= 0 ||
-        h > 1000 ||
-        !WORK_STEP_PERS.has(w.per) ||
-        (w.per === "every_n" && (n === null || n < 1 || n > 10000))
-      ) {
-        errors.workStep = true;
-      }
+  // Steps are required: a service without any has no hours, so no cost and no delivery date.
+  if (form.workSteps.length === 0 || form.workSteps.length > 30) errors.workStep = true;
+  for (const w of form.workSteps) {
+    const h = parseMoney(w.hours);
+    if (!w.name.trim() || w.name.trim().length > 60 || h === null || h <= 0 || h > 1000 || !WORK_STEP_PERS.has(w.per)) {
+      errors.workStep = true;
     }
   }
   const list = (c: Currency, optional: boolean) => {
@@ -176,14 +150,15 @@ export function checkForm(form: ServiceForm): Partial<Record<ServiceError, true>
 /** What save_service takes. Only call after checkForm is empty. */
 export function toPayload(form: ServiceForm) {
   const pkrEmpty = !form.pkr.price.trim() && !form.pkr.min.trim();
-  const hours = form.workSteps.length > 0 ? workStepSummary(form.workSteps).perUnitHours : (form.hours.trim() === "" ? 0 : parseMoney(form.hours));
+  const summary = workStepSummary(form.workSteps);
   return {
     key: form.key,
     name: form.name.trim(),
     name_ur: form.nameUr.trim() || null,
     hint: form.hint.trim() || null,
     unit: form.unit,
-    hours,
+    hours: summary.perUnitHours,
+    fixed_order_hours: summary.fixedOrderHours,
     active: form.active,
     usd: { price: parseMoney(form.usd.price), min: parseMoney(form.usd.min) },
     pkr: pkrEmpty ? null : { price: parseMoney(form.pkr.price), min: parseMoney(form.pkr.min) },
@@ -194,9 +169,62 @@ export function toPayload(form: ServiceForm) {
       name: w.name.trim(),
       hours: parseMoney(w.hours),
       per: w.per,
-      every_n: w.per === "every_n" ? Number(w.everyN.trim()) : null,
     })),
     outputs: form.outputs,
+  };
+}
+
+/** An example job the Owner has in mind, so the hours have a visible scale. All three as typed. */
+export type ExampleJob = { seconds: string; characters: string; pieces: string };
+export const exampleJob = (): ExampleJob => ({ seconds: "10", characters: "1", pieces: "5" });
+
+const count = (s: string, fallback = 1) => {
+  const n = Number(s.trim());
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 100000) : fallback;
+};
+
+/** Example-job counts as numbers, for singular/plural labels; 0 in a box means 1. */
+export function exampleCounts(job: ExampleJob) {
+  return { seconds: count(job.seconds), characters: count(job.characters), pieces: count(job.pieces) };
+}
+
+/** Units on a quote line for an example job — the same rule the brief uses. */
+export function exampleUnits(unit: Unit, job: ExampleJob): number {
+  const n = exampleCounts(job);
+  if (unit === "minute") return Math.max(Math.ceil(n.seconds / 60), 1);
+  if (unit === "second") return n.seconds * n.characters;
+  return n.pieces;
+}
+
+/**
+ * Hours and money for the example job: units × per-unit hours + per-order hours.
+ * Null money parts mean a price or the studio cost is not set yet.
+ */
+export function exampleCalc(form: ServiceForm, costs: Costs, job: ExampleJob) {
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const qty = exampleUnits(form.unit, job);
+  const { perUnitHours, fixedOrderHours } = workStepSummary(form.workSteps);
+  const unitHours = round2(qty * perUnitHours);
+  const totalHours = round2(unitHours + fixedOrderHours);
+  const cost = costs.perHour != null && totalHours > 0 ? round2(totalHours * costs.perHour) : null;
+  const pkrPrice = form.pkr.price.trim() ? parseMoney(form.pkr.price) : null;
+  const usdPrice = parseMoney(form.usd.price);
+  const pkrTotal = pkrPrice !== null ? round2(qty * pkrPrice) : null;
+  const usdTotal = usdPrice !== null ? round2(qty * usdPrice) : null;
+  const usdInRs = usdTotal !== null && costs.usdRate != null ? round2(usdTotal * costs.usdRate) : null;
+  return {
+    qty,
+    counts: exampleCounts(job),
+    perUnitHours,
+    fixedOrderHours,
+    unitHours,
+    totalHours,
+    cost,
+    pkrTotal,
+    usdTotal,
+    pkrGain: cost !== null && pkrTotal !== null ? round2(pkrTotal - cost) : null,
+    usdInRs,
+    usdGain: cost !== null && usdInRs !== null ? round2(usdInRs - cost) : null,
   };
 }
 
@@ -206,7 +234,7 @@ export function toPayload(form: ServiceForm) {
  */
 export function profit(form: ServiceForm, costs: Costs) {
   const summary = workStepSummary(form.workSteps);
-  const hours = effectiveHours(form) ?? 0;
+  const hours = effectiveHours(form);
   const cost = costs.perHour != null && hours > 0 ? Math.round(hours * costs.perHour * 100) / 100 : null;
   const fixedOrderCost =
     costs.perHour != null && summary.fixedOrderHours > 0 ? Math.round(summary.fixedOrderHours * costs.perHour * 100) / 100 : null;

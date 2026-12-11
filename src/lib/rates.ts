@@ -3,13 +3,12 @@ import type { Currency } from "@/lib/order";
 /** One price list for a service. `high` is kept in the database but is always sent equal to `low` now. */
 export type Prices = { low: number; high: number; min: number };
 
-export type WorkStepPer = "order" | "unit" | "character" | "background" | "drawing" | "every_n";
+export type WorkStepPer = "unit" | "order";
 export type WorkStep = {
   name: string;
   nameUr?: string | null;
   hours: number;
   per: WorkStepPer;
-  everyN?: number | null;
 };
 
 /**

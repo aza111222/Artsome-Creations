@@ -13,6 +13,8 @@ const ROUTE = process.argv[2] ?? "/settings/services";
 const WIDTH = Number(process.env.SHOT_W ?? 1440);
 const HEIGHT = Number(process.env.SHOT_H ?? 1000);
 const TAG = process.env.SHOT_TAG ?? "";
+const LANG = process.env.SHOT_LANG ?? "en";
+const DARK = process.env.SHOT_DARK === "1";
 const USER = "11111111-1111-4111-8111-111111111111";
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const jwt = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER, role: "authenticated", exp: 4102444800, aud: "authenticated" })}.sig`;
@@ -28,7 +30,18 @@ const shot = (name) => `${OUT}/${name}${TAG}.png`;
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1, colorScheme: DARK ? "dark" : "light" });
+await ctx.addInitScript(
+  ([lang, dark]) => {
+    try {
+      if (lang === "ur") window.localStorage.setItem("artsome.language", "ur-Latn");
+      if (dark) window.localStorage.setItem("artsome.theme", "dark");
+    } catch {
+      // Storage blocked: the page just uses its defaults.
+    }
+  },
+  [LANG, DARK],
+);
 await ctx.addCookies([{ name: "sb-127-auth-token", value: `base64-${b64(session)}`, domain: "localhost", path: "/" }]);
 
 const page = await ctx.newPage();
@@ -51,23 +64,23 @@ if (await firstService.count()) {
   const dialog = page.locator("dialog[open]").first();
   await dialog.waitFor({ timeout: 10000 });
   await page.waitForTimeout(300);
-  await dialog.screenshot({ path: shot("/panel-manual") });
+  await dialog.screenshot({ path: shot("/panel-service") });
 
-  // Add two steps: one per order, one every 5 seconds, so the header row and the summary line show.
+  // Two more steps (one starts empty): one per order, two per second, so the example box shows a full sum.
   const add = dialog.getByRole("button", { name: /^(Add work step|Work step add karein)$/i });
   for (let n = 0; n < 2; n++) {
     await add.click();
     await page.waitForTimeout(150);
   }
   const steps = [
-    { i: 1, name: "Rigging", hours: "4", per: "order", every: null },
-    { i: 2, name: "Animation", hours: "1", per: "every_n", every: "5" },
+    { i: 1, name: "Rigging", hours: "4", per: "order" },
+    { i: 2, name: "Rough animate", hours: "1.6", per: "unit" },
+    { i: 3, name: "Inking", hours: "1.2", per: "unit" },
   ];
   for (const s of steps) {
     await dialog.getByLabel(new RegExp(`^Step ${s.i}$`, "i")).fill(s.name);
-    await dialog.getByLabel(new RegExp(`^Hours ${s.i}$`, "i")).fill(s.hours);
-    await dialog.getByLabel(new RegExp(`^Applies to ${s.i}$`, "i")).selectOption(s.per);
-    if (s.every) await dialog.getByLabel(new RegExp(`^Every N ${s.i}$`, "i")).fill(s.every);
+    await dialog.getByLabel(new RegExp(`^(Hours|Ghante) ${s.i}$`, "i")).fill(s.hours);
+    await dialog.getByLabel(new RegExp(`^(Applies to|Kis par) ${s.i}$`, "i")).selectOption(s.per);
   }
   await page.waitForTimeout(400);
   await page.screenshot({ path: shot("/panel-steps") });
