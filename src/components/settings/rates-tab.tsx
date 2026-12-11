@@ -36,6 +36,7 @@ import {
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
+import { TestOrderPanel } from "./test-order-panel";
 import { openDialog,
   closeDialog,
   Collapse,
@@ -69,6 +70,7 @@ export function RatesTab({
   setCur,
   intro = false,
   onIntroDone,
+  teamHoursPerDay,
 }: {
   rows: RateRow[];
   costs: Costs;
@@ -77,6 +79,7 @@ export function RatesTab({
   /** Count the numbers up from 0 (the page just opened). */
   intro?: boolean;
   onIntroDone?: () => void;
+  teamHoursPerDay: number | null;
 }) {
   // The toggle moves at once; the list follows a moment later so the slide never stutters.
   const view = useDeferredValue(cur);
@@ -118,6 +121,7 @@ export function RatesTab({
       isBlank(drafts.PKR[row.key]),
   );
   const [panel, setPanel] = useState<ServiceForm | null>(null);
+  const [testing, setTesting] = useState(false);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
   const confirm = useRef<HTMLDialogElement>(null);
   const nameOf = (row: RateRow) =>
@@ -130,6 +134,13 @@ export function RatesTab({
       : row.unit === "minute"
         ? r.perMinute
         : r.perItem;
+  /** "per second + Rs 14,000 per order" — the whole-order part, when the service has one. */
+  const unitLine = (row: RateRow) => {
+    const base = unitOf(row);
+    const order = view === "PKR" ? row.pkrOrder : row.order;
+    if (order == null) return base;
+    return `${base} + ${view === "PKR" ? `Rs ${order.price.toLocaleString("en-US")}` : `$${order.price.toLocaleString("en-US")}`} ${r.perOrder}`;
+  };
 
   // Saved elsewhere (panel, hide, delete): reload the page data and every service list.
   function reloadAll(text: string) {
@@ -233,7 +244,8 @@ export function RatesTab({
 
   // Minimum below one unit's cost (hours × hour cost), in the list being shown.
   function lossOf(row: RateRow): { cost: number; minRs: number; min: string } | null {
-    const cost = row.hours && costs.perHour ? row.hours * costs.perHour : null;
+    const buffered = (row.hours ?? 0) * (1 + (row.bufferPct ?? 10) / 100);
+    const cost = buffered > 0 && costs.perHour ? buffered * costs.perHour : null;
     const typed = parseMoney(drafts[view][row.key]?.min ?? "");
     const minRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
     if (cost == null || minRs == null || minRs >= cost) return null;
@@ -303,7 +315,7 @@ export function RatesTab({
     const spinning = spin;
     // USD typed by hand (not PKR + abroad %): a light tint so it stands out from the rest.
     // Minimum below what one unit costs the studio (hours × hour cost): an orange field, like other warnings.
-    const unitCost = row.hours && costs.perHour ? row.hours * costs.perHour : null;
+    const unitCost = row.hours && costs.perHour ? row.hours * (1 + (row.bufferPct ?? 10) / 100) * costs.perHour : null;
     const typed = parseMoney(drafts[view][row.key][field]);
     const asRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
     const belowCost = field === "min" && unitCost != null && asRs != null && asRs < unitCost;
@@ -410,6 +422,13 @@ export function RatesTab({
         </button>
         <button
           type="button"
+          className="btn-ghost btn-compact"
+          onClick={() => setTesting(true)}
+        >
+          {r.testOrder}
+        </button>
+        <button
+          type="button"
           className="btn btn-compact"
           onClick={() => setPanel(emptyForm())}
         >
@@ -480,7 +499,7 @@ export function RatesTab({
                     </span>
                   ) : null}
                   <p className="text-sm text-muted">
-                    {unitOf(row)}
+                    {unitLine(row)}
                     {off ? ` · ${r.hiddenLine}` : ""}
                   </p>
                 </div>
@@ -601,6 +620,10 @@ export function RatesTab({
             {r.save}
           </button>
         </div>
+      ) : null}
+
+      {testing ? (
+        <TestOrderPanel rows={rows} costs={costs} teamHoursPerDay={teamHoursPerDay} onClose={() => setTesting(false)} />
       ) : null}
 
       {panel ? (

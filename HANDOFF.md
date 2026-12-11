@@ -1,6 +1,6 @@
 # Handoff — Artsome Creations
 
-> Last session: 11 Dec 2026 · branch `main` · last commit `7e5e18b` (simpler service panel) · working tree clean, sab push ho chuka.
+> Last session: 11 Dec 2026 · branch `main` · last commit: order prices + add-ons + productive rate (dekhein `git log -1`) · working tree clean, sab push ho chuka.
 
 ---
 
@@ -8,7 +8,7 @@
 
 ### Live
 - **Cloudflare Pages** — `main` se auto-deploy: https://artsome-creations.artandsaieen.workers.dev/
-- **Supabase (online)** — project `fwedoiyctkvntfgdagaf`, 21 migrations, history synced
+- **Supabase (online)** — project `fwedoiyctkvntfgdagaf`, 22 migrations, history synced
 
 ### Bana hua (is repo mein)
 | Cheez | Kahan | Halat |
@@ -19,34 +19,31 @@
 | Order / advance / payment proof + invoice | `chat/client-order.tsx`, `payments/*`, `invoice-print.tsx` | live |
 | Studio settings: Services, Shifts, Costs, Payments, Access | `src/components/settings/*` | live |
 | Kharcha (expenses + team + Rs/hr) | `settings/costs-tab.tsx`, `src/lib/costs.ts` | live |
-| **Service Work Steps v2 (11 Dec)** | `supabase/migrations/20261211100000_work_steps_simple.sql`, `src/lib/service-form.ts`, `settings/service-panel.tsx` | **DB online lagi + check pass + screenshots** |
+| Service Work Steps + order prices + add-ons | `supabase/migrations/20261211120000_order_prices_addons.sql`, `src/lib/service-form.ts`, `settings/service-panel.tsx` | **DB online + check pass + screenshots** |
+| Test order panel (naya) | `settings/test-order-panel.tsx` | live |
 
-### Service Work Steps v2 — kya badla
-- **Sirf 2 qism ke steps:** `Har {unit}` (har second / piece ka kaam, qty se guna) aur `Pura order` (ek dafa). `per character / background / drawing / every N` hata diye — un ki ginti kahin nahi thi, is liye woh chup-chaap ignore ho rahe the (owner ki shikayat).
-- **Manual "ghante" box khatam:** har service mein kam az kam ek step. Purani 9 services ke liye migration ne `Kaam` naam ka step banaya (purane ghante).
-- **Ek hi summary line (steps ke neeche):** "Ek second: 2.8 ghante ka kaam · Pura order (ek dafa): 4 ghante". `+ Work step add karein` button last step ke neeche, summary se pehle.
-- **Prices (per second):** legend aur hint batate hain ke har qeemat ek second ki hai; neeche cost line "Ek second ka kharcha: Rs 2,618 (2.8 ghante × Rs 935)" + per-order cost line.
-- **Ek hi loss warning** (pehle PKR aur USD do box aate the — ab PKR wala, warna USD wala).
-- **Misal box hata diya:** owner ne kaha 49 ghante vs 13 ghante ka confusion barh raha tha; ab per-unit aur per-order hi dikhte hain (project totals quote page par).
-- **Package discount, File types, Visibility** ab ek toggle ke andar (panel aadha). Package step mein error ho to khud khul jata hai.
-- **Per-order ghante sach mein ginte hain:** DB mein `service_production_hours.fixed_order_hours`, `price_quote` mein `work_hours = qty × per-unit + per-order` → delivery date aur kharche dono mein.
-- `per minute` sirf us service ke liye dikhta hai jo pehle se minute par bikti ho (nayi service: sirf per second / per item).
-- **`every_n` column DB mein bachi hui hai** (purana live build use padhta hai) — naya build deploy hone ke baad cleanup migration se hata sakte hain.
+### Is round mein kya bana (11 Dec, dusra hissa)
+- **Rate ab productive ghanton se:** `rate = (costs + saari salaries) / artists ke productive ghante`; productive = scheduled − non-productive. Sirf artists ke ghante gine jate hain, baqi salary cost mein. 4 non-productive numbers (Chhutti/Eid, Equipment/power/net, Idle, Meetings) Owner khud bharta hai (`studio_numbers` + `save_productivity`). Card mein utilization bar (4px) + arrow se details.
+- **Per-order prices:** service ke per-unit price/minimum ke sath **pura order** ka price/minimum (PKR + USD). Quote line mein ek dafa judega (next round).
+- **Revision buffer %** per service (default 10): ghanton par lagta hai, per-unit aur per-order dono par.
+- **Add-ons:** har service ke apne — naam, ghante, **Animation +%**, price, minimum (PKR/USD). `M = 1 + Σ(qty × animation%)` sirf per-unit hours/price/minimum par.
+- **Test order panel:** kuch save nahi hota; hours breakdown + client price + minimum + studio cost + profit/loss + doosri currency.
+- **Quotes/orders/invoices is round mein nahi chhue.** DB aisa bana hai ke agla round bina migration dobara kiye ho jaye.
 
 ### Code quality
-- `npm run check` **pass** (lint 13 warnings, typecheck, 93 tests, build).
+- `npm run check` **pass** (lint 13 warnings, typecheck, 95 tests, build).
 - `npm run db:test` is Windows PC par **nahi chalta** (Docker/Postgres/pgTAP nahi).
-- **Playwright**: `npm run shot` → `docs/ui-shots/`. Options: `SHOT_TAG=-phone` (mobile), `SHOT_LANG=ur` (Roman Urdu), `SHOT_DARK=1` (dark), `SHOT_W/SHOT_H`. App **`localhost:3000`** se kholo, `127.0.0.1` se nahi. Tareeqa `docs/lessons/L-005-ui-check.md` mein.
+- **Playwright**: `npm run shot` → `docs/ui-shots/`. Options: `SHOT_TAG=-phone`, `SHOT_LANG=ur`, `SHOT_DARK=1`, `SHOT_W/SHOT_H`. App **`localhost:3000`** se kholo. Tareeqa `docs/lessons/L-005-ui-check.md` mein.
 
 ---
 
 ## 2. Agla kaam (tarteeb se — `STATUS.md` ka Plan)
 
-1. **6b-3 ka asal accounts se online test** ← AGLA QADAM. Owner asal accounts se login kare (Owner / Salesperson / Sale Lead / PM / Client) aur chala kar dekhe: Settings → Services (steps + Misal box) → lead → chat → brief → quote → approve → client accept → order → advance screenshot → "Mil gaya" → project start. Jo toote, `STATUS.md` ke "Abhi ka kaam" mein likho aur fix karo.
-2. **6b-3 baqi** — "Send to sales" button + brief reference images.
-3. **6b-4** — "New lead" form.
-4. **6b-5** — Sale Lead team page.
-5. **6b-6** — Reports.
+1. **Owner naye screens check kare** (Costs, Services, Edit panel, Test order) — jo galat ho bata de.
+2. **Quote round (foran agla):** per-order price + add-ons quote ki default price mein judein, salesperson ko cost/minimum na dikhe, **purane quotes/invoices na badlein**. Data abhi se tayyar hai.
+3. **6b-3 ka asal accounts se online test** — lead → chat → brief → quote → approve → client accept → order → advance → "Mil gaya" → project start.
+4. **6b-3 baqi** — "Send to sales" + brief reference images.
+5. **6b-4** — "New lead" form. **6b-5** — Sale Lead team page. **6b-6** — Reports.
 6. **Task 7** — PM → Artist → tasks → timer → reviews.
 
 ---

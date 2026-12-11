@@ -111,6 +111,8 @@ function officeMinutesWeek() {
 }
 const shiftOf = (m) => shifts.find((s) => s.id === m.shift_id) ?? null;
 const shiftDays = (s) => [0, 1, 2, 3, 4, 5, 6].filter((d) => (s.days >> d) & 1).length;
+// Non-productive hours a month (Owner types them; the timer fills them later).
+let nonprod = { leave: 70, equipment: 20, idle: 26.8, meeting: 0 };
 function hourCost() {
   const rate = studioCosts.usd_rate ?? null;
   const days = officeDaysWeek();
@@ -121,16 +123,21 @@ function hourCost() {
   const live = team.filter((m) => m.pay_type !== "freelancer" && (!m.contract_until || m.contract_until >= today));
   const artistPay = live.filter((m) => m.is_artist).reduce((s, m) => s + m.salary_pkr, 0);
   const otherPay = live.filter((m) => !m.is_artist).reduce((s, m) => s + m.salary_pkr, 0);
-  const hrs = Math.round(live.filter((m) => m.is_artist).reduce((s, m) => {
+  const scheduled = Math.round(live.filter((m) => m.is_artist).reduce((s, m) => {
     const sh = shiftOf(m);
     const h = m.work_hours ?? sh?.hours ?? 8;
     const b = m.work_break ?? sh?.break_hours ?? 0;
     const d = sh ? shiftDays(sh) : (m.days_per_week ?? 5);
     return s + Math.max(h - b, 0) * d * 52 / 12;
   }, 0) * 10) / 10;
+  const non = Math.round((nonprod.leave + nonprod.equipment + nonprod.idle + nonprod.meeting) * 10) / 10;
+  const hrs = Math.max(Math.round((scheduled - non) * 10) / 10, 0);
   const total = costs + artistPay + otherPay;
+  const salaries = artistPay + otherPay;
   return {
-    costs: Math.round(costs), artist_pay: artistPay, other_pay: otherPay, total: Math.round(total), hours: hrs,
+    costs: Math.round(costs), artist_pay: artistPay, other_pay: otherPay, salaries, total: Math.round(total),
+    hours: hrs, hours_scheduled: scheduled, nonproductive_hours: non, nonproductive: { ...nonprod },
+    utilization_pct: scheduled > 0 ? Math.round(hrs * 1000 / scheduled) / 10 : null,
     artists: live.filter((m) => m.is_artist).length, days, shifts: shifts.length, usd_rate: rate,
     windows: shifts.map((s) => ({ name: s.name, start: s.start_hour, end: s.start_hour + s.hours, hours: s.hours, days: s.days })),
     office_hours: officeHours,
@@ -339,20 +346,44 @@ const tables = () => ({
     ...Object.keys(UNITS).map((key, i) => ({ key, label: { rigged_character: "Rigged character animation", animated_emotes: "Animated emotes", stream_overlay: "Stream overlay", gif: "GIF" }[key], name_ur: null, hint_en: null, hint_ur: null, outputs: serviceOutputs[key] ?? [], unit: UNITS[key], sort: i, is_active: true, deleted_at: null })),
     ...extraServices.map((sv, i) => ({ ...sv, sort: 10 + i })),
   ],
-  service_production_hours: [...Object.entries(HOURS).map(([k, v]) => ({ service_key: k, hours_per_unit: v }))],
+  service_production_hours: Object.entries(HOURS).map(([k, v]) => ({
+    service_key: k,
+    hours_per_unit: v,
+    fixed_order_hours: k === "rigged_character" ? 8 : 0,
+    revision_buffer_pct: 10,
+  })),
+  service_addons: [
+    { service_key: "rigged_character", sort: 1, name: "Extra character", hours: 3, anim_pct: 70, price: 6000, min_price: 4500, price_pkr: 6000, min_price_pkr: 4500 },
+    { service_key: "rigged_character", sort: 2, name: "Extra scene", hours: 1.5, anim_pct: 0, price: 3000, min_price: 2200, price_pkr: 3000, min_price_pkr: 2200 },
+    { service_key: "rigged_character", sort: 3, name: "Background", hours: 4, anim_pct: 0, price: 8000, min_price: 6000, price_pkr: 8000, min_price_pkr: 6000 },
+  ],
   service_package_steps: packageSteps,
   studio_costs: Object.entries(studioCosts).map(([key, value]) => ({ key, value })),
   studio_numbers: Object.entries(NUMBERS).map(([key, value]) => ({ key, value })),
   studio_shifts: [...shifts],
   service_rates: [
-    ...Object.keys(UNITS).map((k) => ({ service_key: k, price_low: RATES[k][0], price_high: RATES[k][0], price_low_pkr: PKR_RATES[k]?.[0] ?? null, price_high_pkr: PKR_RATES[k]?.[0] ?? null })),
-    { service_key: "reel_editing", price_low: 25, price_high: 25, price_low_pkr: 2500, price_high_pkr: 2500 },
-    { service_key: "printed_stickers", price_low: 4, price_high: 4, price_low_pkr: 400, price_high_pkr: 400 },
+    ...Object.keys(UNITS).map((k) => ({
+      service_key: k,
+      price_low: RATES[k][0],
+      price_high: RATES[k][0],
+      price_low_pkr: PKR_RATES[k]?.[0] ?? null,
+      price_high_pkr: PKR_RATES[k]?.[0] ?? null,
+      price_order: k === "rigged_character" ? 77 : null,
+      price_order_pkr: k === "rigged_character" ? 14000 : null,
+    })),
+    { service_key: "reel_editing", price_low: 25, price_high: 25, price_low_pkr: 2500, price_high_pkr: 2500, price_order: null, price_order_pkr: null },
+    { service_key: "printed_stickers", price_low: 4, price_high: 4, price_low_pkr: 400, price_high_pkr: 400, price_order: null, price_order_pkr: null },
   ],
   service_rate_floors: [
-    ...Object.keys(UNITS).map((k) => ({ service_key: k, price_min: RATES[k][1], price_min_pkr: PKR_RATES[k]?.[1] ?? null })),
-    { service_key: "reel_editing", price_min: 20, price_min_pkr: 2000 },
-    { service_key: "printed_stickers", price_min: 3, price_min_pkr: 300 },
+    ...Object.keys(UNITS).map((k) => ({
+      service_key: k,
+      price_min: RATES[k][1],
+      price_min_pkr: PKR_RATES[k]?.[1] ?? null,
+      price_min_order: k === "rigged_character" ? 55 : null,
+      price_min_order_pkr: k === "rigged_character" ? 10000 : null,
+    })),
+    { service_key: "reel_editing", price_min: 20, price_min_pkr: 2000, price_min_order: null, price_min_order_pkr: null },
+    { service_key: "printed_stickers", price_min: 3, price_min_pkr: 300, price_min_order: null, price_min_order_pkr: null },
   ],
   studio_expenses: expenses,
   team_costs: team,
@@ -469,6 +500,10 @@ function rpc(name, a) {
     return null;
   }
   if (name === "studio_hour_cost") return hourCost();
+  if (name === "save_productivity") {
+    nonprod = { leave: Number(a.p.leave), equipment: Number(a.p.equipment), idle: Number(a.p.idle), meeting: Number(a.p.meeting) };
+    return null;
+  }
   if (name === "save_expense") {
     const row = { ...a.p, amount: Number(a.p.amount), id: a.p.id ?? `e${nextId++}`, created_at: String(nextId) };
     expenses = a.p.id ? expenses.map((e) => (e.id === a.p.id ? { ...e, ...row, created_at: e.created_at } : e)) : [...expenses, row];

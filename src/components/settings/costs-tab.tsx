@@ -1,6 +1,6 @@
 "use client";
 
-import { AppWindow, Home, Info, Minus, Monitor, Plus, Receipt, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
+import { AppWindow, ChevronDown, Home, Info, Minus, Monitor, Plus, Receipt, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
@@ -11,6 +11,9 @@ import { parseMoney } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/client";
 
 export type Staff = { id: string; name: string };
+/** The four non-productive numbers of the productivity card. */
+const NONPROD = ["leave", "equipment", "idle", "meeting"] as const;
+type NonProd = (typeof NONPROD)[number];
 const KIND_ICON: Record<ExpenseKind, LucideIcon> = { rent: Home, bills: Zap, software: AppWindow, equipment: Monitor, other: Receipt };
 const fill = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), text);
@@ -30,6 +33,24 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
     toast(text);
     router.refresh();
   };
+  // Productivity: the four non-productive hours (typed for now), opened from the card.
+  const [nonprodOpen, setNonprodOpen] = useState(false);
+  const [savingNonprod, setSavingNonprod] = useState(false);
+  const [nonprod, setNonprod] = useState<Record<NonProd, string>>({
+    leave: String(cost.nonproductive?.leave ?? 0),
+    equipment: String(cost.nonproductive?.equipment ?? 0),
+    idle: String(cost.nonproductive?.idle ?? 0),
+    meeting: String(cost.nonproductive?.meeting ?? 0),
+  });
+  async function saveNonprod() {
+    if (savingNonprod) return;
+    setSavingNonprod(true);
+    const values = Object.fromEntries(NONPROD.map((k) => [k, parseMoney(nonprod[k]) ?? -1]));
+    const { error } = await createClient().rpc("save_productivity", { p: values });
+    setSavingNonprod(false);
+    toast(error ? c.nonprodBad : c.nonprodSaved);
+    if (!error) router.refresh();
+  }
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -47,16 +68,18 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             <b className="font-display text-4xl tabular-nums">{rs(cost.per_hour ?? cost.per_office_hour ?? 0)}</b>
           </div>
           {cost.per_hour != null ? (
-            <span className="flex flex-col gap-0.5 text-sm text-muted tabular-nums sm:items-end sm:text-right">
-              <span>{fill(c.formula, { total: rs(cost.total), hours: cost.hours })}</span>
-              <span>{fill(c.split, { artist: rs(cost.artist_part ?? 0), studio: rs(cost.studio_part ?? 0) })}</span>
+            <span className="text-sm text-muted tabular-nums sm:w-64 sm:text-right">
+              {fill(c.formula, { total: rs(cost.total), hours: String(cost.hours) })}
             </span>
           ) : null}
         </div>
         <div className="grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
           <Stat label={c.statCosts} value={rs(cost.costs)} />
-          <Stat label={c.statPay} value={rs(cost.artist_pay + cost.other_pay)} />
-          <Stat label={fill(c.statHours, { n: cost.artists })} value={`${cost.hours} h`} />
+          <Stat label={c.statPay} value={rs(cost.salaries ?? cost.artist_pay + cost.other_pay)} />
+          <Stat
+            label={c.statProductive}
+            value={`${cost.hours} / ${cost.hours_scheduled ?? cost.hours} h`}
+          />
         </div>
         {cost.missing_rate ? (
           <p className="flex items-start gap-1.5 text-sm font-semibold text-accent">
@@ -64,9 +87,47 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             {c.missingRate}
           </p>
         ) : null}
-        {cost.per_hour != null && cost.per_office_hour != null ? (
-          <p className="text-sm text-muted tabular-nums">{fill(c.officeLine, { rs: rs(cost.per_office_hour), total: rs(cost.total), hours: cost.office_hours })}</p>
-        ) : null}
+        {/* Productivity: productive hours out of the scheduled ones, with the four numbers behind it. */}
+        <div className="flex flex-col gap-2 border-t border-line pt-4">
+          <button
+            type="button"
+            className="flex items-center justify-between gap-3 text-left"
+            aria-expanded={nonprodOpen}
+            onClick={() => setNonprodOpen(!nonprodOpen)}
+          >
+            <span className="text-sm text-muted">{c.utilization}</span>
+            <span className="flex items-center gap-2 text-sm font-semibold tabular-nums">
+              {cost.utilization_pct == null ? "—" : `${cost.utilization_pct} %`}
+              <ChevronDown aria-hidden className={`size-4 transition-transform ${nonprodOpen ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+          {/* A thin 4px bar under the label, filled by the productive share. */}
+          <span aria-hidden className="h-1 w-full overflow-hidden rounded-full bg-line">
+            <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(Math.max(cost.utilization_pct ?? 0, 0), 100)}%` }} />
+          </span>
+          <Collapse show={nonprodOpen} gap={12}>
+            <div className="flex flex-col gap-2.5 rounded-[10px] bg-inset p-3">
+              <span className="text-xs text-muted">{c.nonprodHint}</span>
+              <div className="grid grid-cols-2 gap-2.5">
+                {NONPROD.map((k) => (
+                  <label key={k} className="flex flex-col gap-1">
+                    <span className="text-xs text-muted">{c.nonprod[k]}</span>
+                    <input
+                      className="field !bg-card tabular-nums"
+                      inputMode="decimal"
+                      aria-label={c.nonprod[k]}
+                      value={nonprod[k]}
+                      onChange={(e) => setNonprod({ ...nonprod, [k]: e.target.value })}
+                    />
+                  </label>
+                ))}
+              </div>
+              <button type="button" className="btn btn-compact self-start" disabled={savingNonprod} onClick={() => void saveNonprod()}>
+                {c.save}
+              </button>
+            </div>
+          </Collapse>
+        </div>
         {/* The whole month in one number: costs + every salary (owner, 8 Dec). */}
         <p className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-4">
           <span className="text-sm text-muted">{c.allIn}</span>

@@ -11,6 +11,19 @@ export type WorkStep = {
   per: WorkStepPer;
 };
 
+/** A price and its minimum, for the whole-order part or for an add-on. */
+export type Money = { price: number; min: number };
+
+/** An extra the client can add (character, scene, background): hours, animation % and its own price. */
+export type Addon = {
+  name: string;
+  hours: number;
+  /** How much it lengthens the animation: 70 = +70% of the per-unit hours, price and minimum. */
+  animPct: number;
+  usd: Money;
+  pkr?: Money | null;
+};
+
 /**
  * Service rates as the Owner edits them on the Rates page: the USD list (low, high, min) and the
  * PKR list (null until the Owner sets it; such a service is not offered to PKR clients).
@@ -22,12 +35,20 @@ export type RateRow = {
   high: number;
   min: number;
   pkr?: Prices | null;
+  /** Whole-order price, added once to a quote line. */
+  order?: Money | null;
+  pkrOrder?: Money | null;
   /** Service details the Owner edits in the side panel. */
   label?: string;
   nameUr?: string | null;
   hint?: string | null;
   active?: boolean;
   hours?: number;
+  /** Hours added once per order (rigging, storyboard). */
+  orderHours?: number;
+  /** Revision buffer on the hours, in percent (default 10). */
+  bufferPct?: number | null;
+  addons?: Addon[];
   steps?: { qty: number; pct: number }[];
   workSteps?: WorkStep[];
   outputs?: string[];

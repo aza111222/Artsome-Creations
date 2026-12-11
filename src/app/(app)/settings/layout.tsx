@@ -30,19 +30,20 @@ async function Settings() {
   // Only the Owner opens Studio settings. The database refuses anyone else too.
   if (session?.role_key !== "owner") redirect("/dashboard");
 
-  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, workSteps, costs, expenses, team, hourCost, users] = await Promise.all([
+  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, workSteps, addons, costs, expenses, team, hourCost, users, numbers] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort, label, name_ur, hint_en, is_active, outputs").is("deleted_at", null).order("sort"),
-    supabase.from("service_rates").select("service_key, price_low, price_high, price_low_pkr, price_high_pkr"),
-    supabase.from("service_rate_floors").select("service_key, price_min, price_min_pkr"),
+    supabase.from("service_rates").select("service_key, price_low, price_high, price_low_pkr, price_high_pkr, price_order, price_order_pkr"),
+    supabase.from("service_rate_floors").select("service_key, price_min, price_min_pkr, price_min_order, price_min_order_pkr"),
     supabase.from("studio_settings").select("key, enabled"),
     supabase
       .from("payment_methods")
       .select("id, kind, provider, account_title, account_number, currency, auto_confirm, qr_path, enabled")
       .order("sort"),
     supabase.from("studio_shifts").select("id, name, start_hour, hours, break_hours, days, sort").order("sort"),
-    supabase.from("service_production_hours").select("service_key, hours_per_unit"),
+    supabase.from("service_production_hours").select("service_key, hours_per_unit, fixed_order_hours, revision_buffer_pct"),
     supabase.from("service_package_steps").select("service_key, min_qty, pct").order("min_qty"),
     supabase.from("service_work_steps").select("service_key, name, name_ur, hours, per").order("sort"),
+    supabase.from("service_addons").select("service_key, sort, name, hours, anim_pct, price, min_price, price_pkr, min_price_pkr").order("sort"),
     supabase.from("studio_costs").select("key, value"),
     supabase.from("studio_expenses").select("id, name, kind, amount, currency, every").order("created_at"),
     supabase
@@ -51,38 +52,57 @@ async function Settings() {
       .order("created_at"),
     supabase.rpc("studio_hour_cost"),
     supabase.rpc("admin_list_users"),
+    supabase.from("studio_numbers").select("key, value").eq("key", "team_hours_per_day").maybeSingle(),
   ]);
-  if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || costs.error || expenses.error || team.error || hourCost.error)
-    return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} />;
+  if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || addons.error || costs.error || expenses.error || team.error || hourCost.error)
+    return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} teamHoursPerDay={null} />;
 
-  const rate = new Map(rates.data.map((r) => [r.service_key, r]));
-  const floor = new Map(floors.data.map((f) => [f.service_key, f]));
-  const rows: RateRow[] = types.data.map((t) => ({
-    key: t.key,
-    unit: t.unit as RateRow["unit"],
-    low: Number(rate.get(t.key)?.price_low ?? 0),
-    high: Number(rate.get(t.key)?.price_high ?? 0),
-    min: Number(floor.get(t.key)?.price_min ?? 0),
-    pkr:
-      rate.get(t.key)?.price_low_pkr != null
-        ? { low: Number(rate.get(t.key)!.price_low_pkr), high: Number(rate.get(t.key)!.price_high_pkr), min: Number(floor.get(t.key)?.price_min_pkr ?? 0) }
-        : null,
-    label: t.label,
-    nameUr: t.name_ur,
-    hint: t.hint_en,
-    active: t.is_active,
-    outputs: t.outputs ?? [],
-    hours: Number(hoursRows.data.find((h) => h.service_key === t.key)?.hours_per_unit ?? 0),
-    steps: steps.data.filter((s) => s.service_key === t.key).map((s) => ({ qty: Number(s.min_qty), pct: Number(s.pct) })),
-    workSteps: workSteps.data
-      .filter((w) => w.service_key === t.key)
-      .map((w) => ({
-        name: w.name,
-        nameUr: w.name_ur,
-        hours: Number(w.hours),
-        per: w.per as WorkStepPer,
-      })),
-  }));
+  const teamHoursPerDay = numbers.data?.value == null ? null : Number(numbers.data.value);
+  const rows: RateRow[] = types.data.map((t) => {
+    const hoursRow = hoursRows.data.find((h) => h.service_key === t.key);
+    const rate = rates.data.find((r) => r.service_key === t.key);
+    const floor = floors.data.find((f) => f.service_key === t.key);
+    const num = (v: unknown) => (v == null ? null : Number(v));
+    return {
+      key: t.key,
+      unit: t.unit as RateRow["unit"],
+      low: Number(rate?.price_low ?? 0),
+      high: Number(rate?.price_high ?? 0),
+      min: Number(floor?.price_min ?? 0),
+      pkr:
+        rate?.price_low_pkr != null
+          ? { low: Number(rate.price_low_pkr), high: Number(rate.price_high_pkr), min: Number(floor?.price_min_pkr ?? 0) }
+          : null,
+      order: rate?.price_order != null ? { price: Number(rate.price_order), min: Number(floor?.price_min_order ?? 0) } : null,
+      pkrOrder: rate?.price_order_pkr != null ? { price: Number(rate.price_order_pkr), min: Number(floor?.price_min_order_pkr ?? 0) } : null,
+      label: t.label,
+      nameUr: t.name_ur,
+      hint: t.hint_en,
+      active: t.is_active,
+      outputs: t.outputs ?? [],
+      hours: Number(hoursRow?.hours_per_unit ?? 0),
+      orderHours: Number(hoursRow?.fixed_order_hours ?? 0),
+      bufferPct: num(hoursRow?.revision_buffer_pct),
+      steps: steps.data.filter((s) => s.service_key === t.key).map((s) => ({ qty: Number(s.min_qty), pct: Number(s.pct) })),
+      workSteps: workSteps.data
+        .filter((w) => w.service_key === t.key)
+        .map((w) => ({
+          name: w.name,
+          nameUr: w.name_ur,
+          hours: Number(w.hours),
+          per: w.per as WorkStepPer,
+        })),
+      addons: addons.data
+        .filter((a) => a.service_key === t.key)
+        .map((a) => ({
+          name: a.name,
+          hours: Number(a.hours),
+          animPct: Number(a.anim_pct),
+          usd: { price: Number(a.price), min: Number(a.min_price) },
+          pkr: a.price_pkr == null ? null : { price: Number(a.price_pkr), min: Number(a.min_price_pkr) },
+        })),
+    };
+  });
   const cost = (key: string) => {
     const v = costs.data.find((c) => c.key === key)?.value;
     return v == null ? null : Number(v);
@@ -114,6 +134,7 @@ async function Settings() {
         markup: cost("abroad_markup_pct"),
       }}
       kharcha={kharcha}
+      teamHoursPerDay={teamHoursPerDay}
     />
   );
 }

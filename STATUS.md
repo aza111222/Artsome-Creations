@@ -1,7 +1,7 @@
 # STATUS — roz ka haal (70 lines se kam)
 
 <!-- progress:auto -->
-**Progress:** Task 6/7 (86%) · Plan 0/6 (0%)
+**Progress:** Task 7/8 (88%) · Plan 0/6 (0%)
 <!-- /progress:auto -->
 
 > Percent checkboxes se compute hota hai. Manually change mat karo.
@@ -16,27 +16,33 @@
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
-- Task/branch: Work steps v2 — owner feedback par (`main`)
-- Aakhri commit: `7e5e18b feat: simpler service panel - one hours summary, prices per unit, folded extras, single loss warning`
-- Ho chuka: steps sirf 2 qism (`Har {unit}` / `Pura order`), manual "ghante" box hata, per-order ghante quote ke `work_hours` + delivery date + kharche mein, `per minute` sirf purani service ke liye, DB migration online lagi (9 services ka default step `Kaam`)
-- **Owner feedback round 2 (11 Dec, `7e5e18b`):** "Misal" box hata diya (49 vs 13 ghante ka confusion), `+ Work step add karein` last step ke neeche, Prices ab **"Prices (per second)" + hint** ke saath, per-order ki alag cost line, **ek hi loss warning**, Package discount + File types + Visibility ek toggle ke andar (panel aadha lamba). Misal-box wala code (`exampleCalc`) bhi hata diya.
-- Chal raha: Kuch nahi
-- Qadam (3–6 chhote steps; % isi se):
-  - [x] DB migration: `fixed_order_hours`, per sirf unit/order, save_service + price_quote (rolled-back test pass, phir online apply)
-  - [x] `service-form.ts` logic + tests (91 pass)
-  - [x] Panel UI + i18n (EN + Roman Urdu)
-  - [x] Owner feedback round 2: panel simple (summary, prices, toggle, ek warning)
-  - [x] Playwright screenshots: desktop/phone, light/dark, EN/UR (`docs/ui-shots/`)
-  - [x] `npm run check` pass
-  - [ ] Owner 6b-3 online test (naye steps UI ke saath)
-- Agla qadam: 6b-3 ka asal accounts se online test — pehle Settings → Services mein koi service kholein (steps + prices), phir lead → chat → brief → quote → approve → client accept → order → advance → "Mil gaya" → project start
+- Task/branch: Costs + Services + Edit panel + Test order (owner ki nayi spec, `main`)
+- Aakhri commit: (is commit) — `feat: order prices, add-ons, revision buffer, productive hour rate, test order`
+- Ho chuka:
+  - **DB online:** `service_rates/rate_floors` mein per-order price + minimum (PKR/USD), `service_production_hours.revision_buffer_pct` (default 10), nayi table `service_addons` (naam, ghante, animation %, price, minimum), 4 non-productive hours `studio_numbers` mein, `studio_hour_cost()` ab **productive ghante** par (scheduled − non-productive) + utilization. Rolled-back test pass, phir apply.
+  - **Costs page:** "One productive hour costs" card, Costs/Salaries/Productive-scheduled, **Artist productivity utilization** bar (4px) + arrow se 4 inputs (Chhutti/Eid, Equipment, Idle, Meetings) + Save. "Every open office hour" line hat gayi.
+  - **Services page:** `Test order` button; naam ke neeche `per second + Rs 14,000 per order`; `Studio cost per hour` Costs se (Rs 785). Edit/rate strip waisi hi.
+  - **Edit panel:** work steps (Per unit / Per order), **Revision buffer %** (10), summary `Ek second: 3.08 h = Rs 4,343 · Every order 4.4 h`, **Prices: Per second + Per order** (PKR/USD, min), **Add-ons** (naam, ghante, Animation +%, price, min) collapsible.
+  - **Test order panel (naya):** service, qty, add-ons (qty), hours breakdown (Animation, Pura order, Add-ons, buffer, total + din), client price, minimum, studio cost, profit/loss, doosri currency. Kuch save nahi hota. `M = 1 + Σ(qty × animation%)` sirf per-unit hours/price/minimum par lagta hai.
+  - **Quotes/orders/invoices is round mein nahi chhue** (owner: agla round).
+- Chal raha: Owner ke OK ka intezaar (naye screens dekh kar).
+- Qadam:
+  - [x] Migration (rolled-back test + online apply)
+  - [x] Types + `orderMath` + tests (95 pass)
+  - [x] Edit panel: buffer, per-order prices, add-ons
+  - [x] Costs page: productive rate + utilization + details
+  - [x] Services page: Test order button + per-order subline
+  - [x] Test order panel (naya)
+  - [x] `npm run check` pass + screenshots (EN/UR/phone)
+  - [ ] Owner naye screens check kare; phir quote round
+- Agla qadam: Owner naye screens check kare; phir **quote round** — per-order price + add-ons quote ki default price mein judein, salesperson ko cost/minimum na dikhe, purane quotes/invoices na badlein.
 - Open sawal: none
 
 ## Ho chuka (mukhtasar)
-- Chat + brief + quote + approval + client quote + order/advance/invoice; Studio settings (Services, Shifts, Costs, Payments, Access); Kharcha + team Rs/hr; Service Work Steps v2 (DB online).
-- Tooling: `npm run check` pass, `npm run shot` (Playwright + nakli Supabase; `SHOT_LANG=ur`, `SHOT_DARK=1`, `SHOT_TAG`), online DB SQL ka tareeqa `HANDOFF.md` mein.
+- Chat + brief + quote + approval + client quote + order/advance/invoice; Studio settings (Services, Shifts, Costs, Payments, Access); Kharcha; Service Work Steps v2; ab per-order prices, add-ons, revision buffer aur productive-hour rate.
+- Tooling: `npm run check`, `npm run shot` (`SHOT_LANG=ur`, `SHOT_DARK=1`, `SHOT_TAG`), online DB SQL ka tareeqa `HANDOFF.md` mein.
 
 ## Baqi kaam
-- Plan 1–6 upar (6b-3 online test se shuru).
-- `every_n` column DB mein bachi hui hai (purana live build ke liye) — naya build deploy hone ke baad ek chhoti cleanup migration se hata sakte hain.
+- Plan 1–6 upar (6b-3 online test se shuru) + quote round (upar "Agla qadam").
+- `every_n` column DB mein bachi hui hai (purana build) — cleanup baad mein.
 - `npm run db:test` sirf Docker/Postgres wale PC par (is PC par nahi).

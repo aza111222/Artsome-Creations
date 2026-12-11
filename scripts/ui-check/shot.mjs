@@ -56,6 +56,8 @@ await page.goto(BASE + ROUTE, { waitUntil: "domcontentloaded" });
 // Settings streams behind a suspense boundary: wait for real rows, not skeletons.
 const firstService = page.getByRole("button", { name: "Rigged character animation", exact: true });
 await firstService.waitFor({ timeout: 25000 }).catch(() => {});
+// The prices count up when the page opens; wait for the numbers to land.
+await page.waitForTimeout(1800);
 console.log("url now:", page.url());
 await page.screenshot({ path: shot("/page") });
 
@@ -86,7 +88,7 @@ if (await firstService.count()) {
   await page.screenshot({ path: shot("/panel-steps") });
   await dialog.screenshot({ path: shot("/panel-steps-only") });
 
-  // Bottom half: prices, per-unit cost and profit at the minimum.
+  // Prices: per unit and once per order, with the cost of both.
   await dialog.evaluate((d) => {
     const form = d.querySelector("form");
     if (form) form.scrollTop = form.scrollHeight;
@@ -95,17 +97,47 @@ if (await firstService.count()) {
   await page.waitForTimeout(300);
   await dialog.screenshot({ path: shot("/panel-prices") });
 
-  // Package discount, file types and visibility sit behind one button.
-  const more = dialog.getByRole("button", { name: /(Package discount, file types, visibility|Hide extra options|Extra options chhupayein)/i });
-  if (await more.count()) {
-    await more.first().click();
+  // Add-ons of this service.
+  const addonsBtn = dialog.getByRole("button", { name: /(Add-ons for this service|Add-ons \(is service ke\)|Hide add-ons|Add-ons chhupayein)/i });
+  if (await addonsBtn.count()) {
+    await addonsBtn.first().click();
     await page.waitForTimeout(300);
     await dialog.evaluate((d) => {
       d.scrollTop = d.scrollHeight;
     });
     await page.waitForTimeout(200);
-    await dialog.screenshot({ path: shot("/panel-more") });
+    await dialog.screenshot({ path: shot("/panel-addons") });
+  }
+
+  await dialog.getByRole("button", { name: /^(Close|Band karein)$/i }).first().click().catch(() => {});
+  await page.waitForTimeout(400);
+
+  // Test order: hours, cost and profit of one order.
+  const testBtn = page.getByRole("button", { name: /^Test order$/i });
+  if (await testBtn.count()) {
+    await testBtn.first().click();
+    const test = page.locator("dialog[open]").first();
+    await test.waitFor({ timeout: 10000 });
+    await page.waitForTimeout(300);
+    await test.screenshot({ path: shot("/test-order") });
+    const addOn = test.getByRole("button", { name: /^(Extra character|Extra scene|Background)$/i }).first();
+    if (await addOn.count()) {
+      await addOn.click();
+      await page.waitForTimeout(250);
+    }
+    await test.evaluate((d) => {
+      d.scrollTop = d.scrollHeight;
+    });
+    await page.waitForTimeout(200);
+    await test.screenshot({ path: shot("/test-order-bottom") });
+    await test.getByRole("button", { name: /^(Close|Band karein)$/i }).first().click().catch(() => {});
   }
 }
+
+// Costs: the rate from the artists' productive hours.
+await page.goto(BASE + "/settings/costs", { waitUntil: "domcontentloaded" });
+await page.getByText(/One productive hour costs|Ek productive ghante ka kharcha/i).first().waitFor({ timeout: 20000 }).catch(() => {});
+await page.waitForTimeout(600);
+await page.screenshot({ path: shot("/costs") });
 console.log("console errors:", errors.length ? errors.slice(0, 4).join("\n") : "none");
 await browser.close();

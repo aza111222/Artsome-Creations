@@ -24,6 +24,7 @@ export function SettingsPage({
   shifts,
   costs,
   kharcha,
+  teamHoursPerDay,
 }: {
   rows: RateRow[] | null;
   settings: Record<SettingKey, boolean> | null;
@@ -31,6 +32,7 @@ export function SettingsPage({
   shifts: Shift[] | null;
   costs: Costs | null;
   kharcha: { expenses: Expense[]; team: Member[]; cost: HourCost; staff: Staff[] } | null;
+  teamHoursPerDay: number | null;
 }) {
   const { t } = useLanguage();
   const section = sectionOf(usePathname());
@@ -57,6 +59,7 @@ export function SettingsPage({
         setCur={setCur}
         intro={!opened}
         onIntroDone={() => setOpened(true)}
+        teamHoursPerDay={teamHoursPerDay}
       />
     ),
     shifts: <ShiftsTab shifts={shifts} cost={kharcha.cost} />,

@@ -27,8 +27,19 @@ export type HourCost = {
   costs: number;
   artist_pay: number;
   other_pay: number;
+  /** Costs + every salary. */
   total: number;
+  /** Every salary, artists and the rest. */
+  salaries?: number;
+  /** Productive hours: scheduled minus non-productive. */
   hours: number;
+  /** Artists' scheduled hours a month. */
+  hours_scheduled?: number;
+  /** Leave, equipment, idle and meetings, added up. */
+  nonproductive_hours?: number;
+  nonproductive?: { leave: number; equipment: number; idle: number; meeting: number };
+  /** Productive ÷ scheduled, in percent. */
+  utilization_pct?: number | null;
   artists: number;
   shifts: number;
   /** Days a week any shift runs. */
