@@ -17,7 +17,7 @@
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
 - Task/branch: Costs + Services + Edit panel + Test order (owner ki nayi spec, `main`)
-- Aakhri commit: (is commit) — `feat: order prices, add-ons, revision buffer, productive hour rate, test order`
+- Aakhri commit: `1b61de0` (order prices + add-ons + productive rate + test order) + utilization bar brand colour
 - Ho chuka:
   - **DB online:** `service_rates/rate_floors` mein per-order price + minimum (PKR/USD), `service_production_hours.revision_buffer_pct` (default 10), nayi table `service_addons` (naam, ghante, animation %, price, minimum), 4 non-productive hours `studio_numbers` mein, `studio_hour_cost()` ab **productive ghante** par (scheduled − non-productive) + utilization. Rolled-back test pass, phir apply.
   - **Costs page:** "One productive hour costs" card, Costs/Salaries/Productive-scheduled, **Artist productivity utilization** bar (4px) + arrow se 4 inputs (Chhutti/Eid, Equipment, Idle, Meetings) + Save. "Every open office hour" line hat gayi.

@@ -103,7 +103,7 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
           </button>
           {/* A thin 4px bar under the label, filled by the productive share. */}
           <span aria-hidden className="h-1 w-full overflow-hidden rounded-full bg-line">
-            <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(Math.max(cost.utilization_pct ?? 0, 0), 100)}%` }} />
+            <span className="block h-full rounded-full bg-btn" style={{ width: `${Math.min(Math.max(cost.utilization_pct ?? 0, 0), 100)}%` }} />
           </span>
           <Collapse show={nonprodOpen} gap={12}>
             <div className="flex flex-col gap-2.5 rounded-[10px] bg-inset p-3">
