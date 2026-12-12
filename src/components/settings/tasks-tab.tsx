@@ -1,0 +1,312 @@
+"use client";
+
+import { Plus, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useLanguage } from "@/lib/i18n";
+import { closeDialog, onDialogCancel, openDialog, shake, SlideGroup, toast } from "@/lib/motion";
+import type { RateRow } from "@/lib/rates";
+import {
+  checkTask,
+  emptyTask,
+  hoursText,
+  SECONDS_TYPED,
+  storedHours,
+  taskError,
+  taskForm,
+  taskPayload,
+  TASK_BASES,
+  TASK_PARTS,
+  type Task,
+  type TaskForm,
+} from "@/lib/tasks";
+import { createClient } from "@/lib/supabase/client";
+import { RowMenu } from "./rates-tab";
+
+const COLS = "md:grid-cols-[minmax(0,1.6fr)_9rem_6rem_7rem_2.75rem]";
+
+/** The Tasks library: every piece of work once, with its hours. Services pick their steps from here. */
+export function TasksTab({ tasks, rows }: { tasks: Task[]; rows: RateRow[] }) {
+  const { t } = useLanguage();
+  const k = t.tasks;
+  const router = useRouter();
+  const [, startRefresh] = useTransition();
+  const [sheet, setSheet] = useState<TaskForm | null>(null);
+  const [deleting, setDeleting] = useState<Task | null>(null);
+  const confirm = useRef<HTMLDialogElement>(null);
+
+  const usedIn = (id: string) => rows.filter((row) => row.workSteps?.some((w) => w.taskId === id)).length;
+  const reload = (text: string) => {
+    toast(text);
+    startRefresh(() => router.refresh());
+  };
+
+  const askDelete = (task: Task) => {
+    setSheet(null);
+    setDeleting(task);
+    openDialog(confirm.current);
+  };
+  async function doDelete(task: Task) {
+    const { error } = await createClient().rpc("delete_task", { p_id: task.id });
+    confirm.current?.close();
+    if (error) return toast(k.errors[taskError(error)]);
+    reload(k.removed);
+  }
+  const usesDeleting = deleting ? usedIn(deleting.id) : 0;
+
+  return (
+    <div className="flex flex-col gap-4 pb-24">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="max-w-prose flex-1 text-muted">{k.intro.replace("{n}", String(SECONDS_TYPED))}</p>
+        <button type="button" className="btn btn-compact" onClick={() => setSheet(emptyTask())}>
+          <Plus aria-hidden className="size-4" />
+          {k.add}
+        </button>
+      </div>
+
+      {tasks.length === 0 ? (
+        <p className="rounded-[14px] border border-line bg-card p-4 text-muted">{k.empty}</p>
+      ) : (
+        <div className="rounded-[14px] border border-line bg-card">
+          <div className={`hidden gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid ${COLS}`}>
+            <span>{k.colTask}</span>
+            <span>{k.colCounts}</span>
+            <span>{k.colHours}</span>
+            <span>{k.colUsed}</span>
+            <span />
+          </div>
+          <ul>
+            {tasks.map((task) => {
+              const used = usedIn(task.id);
+              const usedText = used === 0 ? "—" : used === 1 ? k.usedOne : k.usedIn.replace("{n}", String(used));
+              const hours = hoursText(task, k.hoursUnit);
+              return (
+                <li key={task.id} className={`grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-0.5 border-b border-line px-4 py-3 last:border-b-0 ${COLS}`}>
+                  <div className="min-w-0">
+                    <button type="button" className="text-left font-bold hover:text-accent hover:underline" onClick={() => setSheet(taskForm(task))}>
+                      {task.name}
+                    </button>
+                    <span className="ml-2 inline-flex rounded-full bg-soft px-2 py-0.5 align-middle text-xs text-muted">{k.parts[task.part]}</span>
+                  </div>
+                  <div className="col-start-2 row-span-2 row-start-1 md:col-start-5 md:row-span-1">
+                    <RowMenu
+                      label={`${k.editTitle}: ${task.name}`}
+                      items={[
+                        { text: k.editTitle, onClick: () => setSheet(taskForm(task)) },
+                        { text: k.remove, onClick: () => askDelete(task), danger: true },
+                      ]}
+                    />
+                  </div>
+                  <p className="text-sm text-muted tabular-nums md:hidden">
+                    {k.bases[task.basis]} · {hours} · {usedText}
+                  </p>
+                  <span className="hidden text-sm md:block md:col-start-2 md:row-start-1">{k.bases[task.basis]}</span>
+                  <span className="hidden font-semibold tabular-nums md:block md:col-start-3 md:row-start-1">{hours}</span>
+                  <span className="hidden text-sm text-muted md:block md:col-start-4 md:row-start-1">{usedText}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {sheet ? (
+        <TaskSheet
+          key={sheet.id ?? "new"}
+          start={sheet}
+          locked={sheet.id ? usedIn(sheet.id) > 0 : false}
+          onClose={() => setSheet(null)}
+          onSaved={() => {
+            setSheet(null);
+            reload(k.saved);
+          }}
+          onDelete={sheet.id ? () => askDelete(tasks.find((x) => x.id === sheet.id)!) : undefined}
+        />
+      ) : null}
+
+      <dialog tabIndex={-1} ref={confirm} className="confirm" aria-labelledby="task-delete-title" onCancel={onDialogCancel} onClose={() => setDeleting(null)}>
+        {deleting ? (
+          <>
+            <h3 id="task-delete-title" className="text-xl">
+              {k.delTitle.replace("{name}", deleting.name)}
+            </h3>
+            <p className={usesDeleting > 0 ? "rounded-[10px] border border-warn-line bg-warn-soft p-3 text-sm text-warn-text" : "text-muted"}>
+              {usesDeleting > 0 ? k.delBlocked.replace("{name}", deleting.name).replace("{n}", String(usesDeleting)) : k.delBody}
+            </p>
+            <div className="flex flex-wrap justify-end gap-2.5">
+              <button type="button" className="btn-ghost btn-compact" autoFocus onClick={() => closeDialog(confirm.current)}>
+                {k.keep}
+              </button>
+              {usesDeleting === 0 ? (
+                <button type="button" className="btn btn-compact btn-danger" onClick={() => void doDelete(deleting)}>
+                  {k.confirm}
+                </button>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+      </dialog>
+    </div>
+  );
+}
+
+/** Add / edit one task, in a right side sheet. */
+function TaskSheet({
+  start,
+  locked,
+  onClose,
+  onSaved,
+  onDelete,
+}: {
+  start: TaskForm;
+  /** A service uses this task: what it counts with cannot change. */
+  locked: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+  onDelete?: () => void;
+}) {
+  const { t } = useLanguage();
+  const k = t.tasks;
+  const ref = useRef<HTMLDialogElement>(null);
+  const [form, setForm] = useState(start);
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<keyof typeof k.errors | null>(null);
+  useEffect(() => {
+    openDialog(ref.current);
+  }, []);
+
+  const set = (patch: Partial<TaskForm>) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setFailed(null);
+  };
+  const errors = checkTask(form);
+  const shown = tried ? errors : {};
+  const perSecond = form.basis === "second" ? storedHours("second", form.hours) : null;
+  const hoursLabel = form.basis === "second" ? k.hoursSecond.replace("{n}", String(SECONDS_TYPED)) : form.basis === "item" ? k.hoursItem : k.hoursOrder;
+
+  async function save() {
+    setTried(true);
+    if (Object.keys(errors).length > 0) {
+      requestAnimationFrame(() => {
+        const first = ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        shake(first ?? null);
+        first?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { error } = await createClient().rpc("save_task", { p: taskPayload(form) });
+      if (error) setFailed(taskError(error));
+      else onSaved();
+    } catch {
+      setFailed("unknown");
+    }
+    setBusy(false);
+  }
+
+  const choice = <V extends string>(value: V, current: V, label: string, pick: (v: V) => void, disabled = false) => (
+    <button
+      key={value}
+      type="button"
+      aria-pressed={current === value}
+      disabled={disabled}
+      onClick={() => pick(value)}
+      className={`inline-flex min-h-9 items-center rounded-lg px-3 text-sm whitespace-nowrap disabled:opacity-50 ${current === value ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <dialog
+      tabIndex={-1}
+      ref={ref}
+      className="sheet"
+      aria-labelledby="task-sheet-title"
+      onCancel={onDialogCancel}
+      onClose={onClose}
+      onClick={(event) => event.target === ref.current && closeDialog(ref.current)}
+    >
+      <form
+        className="flex min-h-full flex-col gap-5 p-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="task-sheet-title" className="text-xl">
+            {form.id ? k.editTitle : k.addTitle}
+          </h2>
+          <button type="button" className="btn-icon min-h-11 text-muted" aria-label={k.close} onClick={() => closeDialog(ref.current)}>
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{k.name}</span>
+          <input className="field !bg-card" value={form.name} maxLength={60} aria-invalid={Boolean(shown.name)} onChange={(e) => set({ name: e.target.value })} />
+          {shown.name ? <span className="text-sm font-bold text-accent">{k.errors.name}</span> : null}
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{k.nameUr}</span>
+          <input className="field !bg-card" value={form.nameUr} maxLength={60} placeholder={form.name} onChange={(e) => set({ nameUr: e.target.value })} />
+          <span className="text-xs text-muted">{k.nameUrHint}</span>
+        </label>
+
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 text-sm font-semibold">{k.part}</legend>
+          <SlideGroup kind="pill" active={form.part} className="inline-flex flex-wrap self-start rounded-[10px] bg-line/50 p-[3px]">
+            {TASK_PARTS.map((part) => choice(part, form.part, k.parts[part], (v) => set({ part: v })))}
+          </SlideGroup>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 text-sm font-semibold">{k.counts}</legend>
+          <SlideGroup kind="pill" active={form.basis} className="inline-flex flex-wrap self-start rounded-[10px] bg-line/50 p-[3px]">
+            {TASK_BASES.map((basis) => choice(basis, form.basis, k.bases[basis], (v) => set({ basis: v }), locked && basis !== form.basis))}
+          </SlideGroup>
+          {locked ? <span className="text-xs text-muted">{k.basisLocked}</span> : null}
+        </fieldset>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{hoursLabel}</span>
+          <input
+            className="field w-32 !bg-card tabular-nums"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0"
+            value={form.hours}
+            aria-invalid={Boolean(shown.hours)}
+            onChange={(e) => set({ hours: e.target.value })}
+          />
+          {perSecond != null ? <span className="text-xs text-muted tabular-nums">{k.perSecond.replace("{n}", String(perSecond))}</span> : null}
+          {shown.hours ? <span className="text-sm font-bold text-accent">{k.errors.hours}</span> : null}
+        </label>
+
+        <div role="status" className="empty:hidden">
+          {failed ? <p className="rounded-[10px] bg-soft p-3 text-sm font-semibold">{k.errors[failed]}</p> : null}
+        </div>
+
+        <div className="mt-auto flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
+          {onDelete ? (
+            <button type="button" className="mr-auto min-h-11 text-sm font-semibold text-danger underline underline-offset-2" onClick={onDelete}>
+              {k.remove}
+            </button>
+          ) : (
+            <span className="mr-auto" />
+          )}
+          <button type="button" className="btn-ghost btn-compact" onClick={() => closeDialog(ref.current)}>
+            {k.cancel}
+          </button>
+          <button type="submit" className="btn btn-compact" disabled={busy} aria-busy={busy}>
+            {k.save}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}

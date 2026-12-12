@@ -10,6 +10,9 @@ import type { Shift } from "@/lib/office";
 import { AccessTab } from "./access-tab";
 import { PaymentsTab, type MethodRow } from "./payments-tab";
 import { RatesTab } from "./rates-tab";
+import { TasksTab } from "./tasks-tab";
+import type { Task } from "@/lib/tasks";
+import { SlideGroup } from "@/lib/motion";
 import { CostsTab, type Staff } from "./costs-tab";
 import type { Expense, HourCost, Member } from "@/lib/costs";
 import { ShiftsTab } from "./shifts-tab";
@@ -23,6 +26,7 @@ export function SettingsPage({
   shifts,
   costs,
   kharcha,
+  tasks,
 }: {
   rows: RateRow[] | null;
   settings: Record<SettingKey, boolean> | null;
@@ -30,13 +34,16 @@ export function SettingsPage({
   shifts: Shift[] | null;
   costs: Costs | null;
   kharcha: { expenses: Expense[]; team: Member[]; cost: HourCost; staff: Staff[] } | null;
+  tasks: Task[] | null;
 }) {
   const { t } = useLanguage();
   const section = sectionOf(usePathname());
   // Numbers count up once, only when the page opens on Services.
   const [opened, setOpened] = useState(section !== "services");
+  // Services and Tasks share the Services section; the choice stays when the page reloads its data.
+  const [view, setView] = useState<"services" | "tasks">("services");
 
-  if (!rows || !settings || !methods || !shifts || !costs || !kharcha)
+  if (!rows || !settings || !methods || !shifts || !costs || !kharcha || !tasks)
     return (
       <p role="alert" className="text-muted">
         {t.rates.loadFailed}
@@ -46,13 +53,35 @@ export function SettingsPage({
   const panes: Record<SettingsSection, ReactNode> = {
     // Fresh table whenever the saved rates or services change.
     services: (
-      <RatesTab
-        key={JSON.stringify(rows)}
-        rows={rows}
-        costs={costs}
-        intro={!opened}
-        onIntroDone={() => setOpened(true)}
-      />
+      <>
+        <SlideGroup kind="pill" active={view} className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
+          {(["services", "tasks"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={`inline-flex min-h-9 items-center rounded-lg px-4 text-sm whitespace-nowrap ${view === v ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+            >
+              {v === "services" ? t.tasks.tabServices : t.tasks.tabTasks}
+            </button>
+          ))}
+        </SlideGroup>
+        {/* Both stay mounted, so unsaved prices survive a look at Tasks. */}
+        <div hidden={view !== "services"}>
+          <RatesTab
+            key={JSON.stringify(rows)}
+            rows={rows}
+            costs={costs}
+            tasks={tasks}
+            intro={!opened}
+            onIntroDone={() => setOpened(true)}
+          />
+        </div>
+        <div hidden={view !== "tasks"}>
+          <TasksTab tasks={tasks} rows={rows} />
+        </div>
+      </>
     ),
     shifts: <ShiftsTab shifts={shifts} cost={kharcha.cost} />,
     costs: <CostsTab {...kharcha} shifts={shifts} />,

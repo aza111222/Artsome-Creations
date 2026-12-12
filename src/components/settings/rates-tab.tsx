@@ -35,6 +35,7 @@ import {
 import { profitLevel, profitPct, withRevisions } from "@/lib/profit";
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
+import type { Task } from "@/lib/tasks";
 import { ServicePanel } from "./service-panel";
 import { TestOrderPanel } from "./test-order-panel";
 import { openDialog,
@@ -68,11 +69,13 @@ const Roller = ROLL_STYLE === "reels" ? ReelText : SlotText;
 export function RatesTab({
   rows,
   costs,
+  tasks,
   intro = false,
   onIntroDone,
 }: {
   rows: RateRow[];
   costs: Costs;
+  tasks: Task[];
   /** Count the numbers up from 0 (the page just opened). */
   intro?: boolean;
   onIntroDone?: () => void;
@@ -428,7 +431,7 @@ export function RatesTab({
                 className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 border-t border-line px-4 py-3 first:border-t-0 md:items-center ${COLS_MD} ${isChanged(row, draft, view) ? "bg-soft/40" : ownRow ? "bg-inset" : ""}`}
               >
                 <div className={`col-span-2 min-w-0 md:col-span-1 ${off ? "opacity-60" : ""}`}>
-                  <button type="button" className="text-left font-bold hover:text-accent hover:underline" onClick={() => setPanel(formFrom(row))}>
+                  <button type="button" className="text-left font-bold hover:text-accent hover:underline" onClick={() => setPanel(formFrom(row, tasks))}>
                     {name}
                   </button>
                   {off ? (
@@ -443,7 +446,7 @@ export function RatesTab({
                   <RowMenu
                     label={r.more.replace("{name}", name)}
                     items={[
-                      { text: r.editService, onClick: () => setPanel(formFrom(row)) },
+                      { text: r.editService, onClick: () => setPanel(formFrom(row, tasks)) },
                       { text: off ? r.show : r.hide, onClick: () => void setActive(row, off) },
                       { text: r.deleteService, onClick: () => void askDelete(row), danger: true },
                     ]}
@@ -547,6 +550,7 @@ export function RatesTab({
           key={panel.key ?? "new"}
           form={panel}
           costs={costs}
+          tasks={tasks}
           onClose={() => setPanel(null)}
           onSaved={() => {
             setPanel(null);
@@ -638,7 +642,7 @@ export function RatesTab({
 }
 
 /** Small "⋯" menu for one row. Closes on a pick, a click outside or Escape. */
-function RowMenu({
+export function RowMenu({
   label,
   items,
 }: {

@@ -117,7 +117,7 @@ describe("service form", () => {
         { qty: 5, pct: 10 },
         { qty: 10, pct: 15 },
       ],
-      work_steps: [{ name: "Drawing", hours: 2, per: "unit" }],
+      work_steps: [{ task_id: null, name: "Drawing", hours: 2, per: "unit" }],
       addons: [],
       outputs: [],
     });
@@ -199,12 +199,21 @@ describe("service form", () => {
     expect(withChar.clientPrice).toBe(85000 + 14000 + 8000 + 6000);
   });
 
-  it("fills the form from a saved row and keeps one empty step when there are none", () => {
+  it("fills the form from a saved row; a service without steps starts with none", () => {
     const form = formFrom({ key: "gif", unit: "each", low: 15, high: 15, min: 12, pkr: null, label: "GIF", hours: 4, steps: [{ qty: 3, pct: 5 }] });
     expect(form).toMatchObject({ key: "gif", name: "GIF", hours: "4", pkr: money("", ""), steps: [{ qty: "3", pct: "5" }] });
-    expect(form.workSteps).toEqual([{ name: "", hours: "", per: "unit" }]);
+    expect(form.workSteps).toEqual([]);
     expect(
       formFrom({ key: "gif", unit: "each", low: 15, high: 15, min: 12, label: "GIF", workSteps: [{ name: "Rig", hours: 2, per: "order" }] }).workSteps,
-    ).toEqual([{ name: "Rig", hours: "2", per: "order" }]);
+    ).toEqual([{ taskId: null, name: "Rig", hours: "2", per: "order" }]);
+  });
+
+  it("takes a linked step's name and hours from the Tasks library", () => {
+    const task = { id: "t1", name: "Inking", nameUr: null, part: "character", basis: "second", hours: 0.8 } as const;
+    const form = formFrom(
+      { key: "x", unit: "second", low: 15, high: 15, min: 12, label: "X", workSteps: [{ taskId: "t1", name: "Old name", hours: 0.5, per: "unit" }] },
+      [task],
+    );
+    expect(form.workSteps).toEqual([{ taskId: "t1", name: "Inking", hours: "0.8", per: "unit" }]);
   });
 });

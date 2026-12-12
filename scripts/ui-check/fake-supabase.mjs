@@ -14,6 +14,26 @@ const UNITS = { rigged_character: "second", animated_emotes: "each", stream_over
 const HOURS = { rigged_character: 2, animated_emotes: 6, stream_overlay: 10, gif: 4, reel_editing: 1.5 };
 const NUMBERS = { rush_fee_pct: 30, quote_valid_days: 3, advance_pct: 50, max_discount_pct: 15, team_hours_per_day: 16, target_profit_pct: 35, lowest_profit_pct: 15, revision_buffer_pct: 10 };
 const BUSY_UNTIL = "2027-01-06";
+// The Tasks library (hours are per second / per piece / once per order) and the steps each service picked from it.
+let TASKS = [
+  { id: "t1", name: "Rough animation", name_ur: null, part: "character", basis: "second", hours: 0.8, sort: 1 },
+  { id: "t2", name: "Inking", name_ur: null, part: "character", basis: "second", hours: 0.6, sort: 2 },
+  { id: "t3", name: "Coloring", name_ur: null, part: "character", basis: "second", hours: 0.4, sort: 3 },
+  { id: "t4", name: "Background painting", name_ur: null, part: "background", basis: "second", hours: 0.5, sort: 4 },
+  { id: "t5", name: "Editing", name_ur: null, part: "overall", basis: "second", hours: 0.2, sort: 5 },
+  { id: "t6", name: "Character drawing", name_ur: null, part: "character", basis: "item", hours: 2, sort: 6 },
+  { id: "t7", name: "Frame animation", name_ur: null, part: "character", basis: "item", hours: 3, sort: 7 },
+  { id: "t8", name: "Cleanup", name_ur: null, part: "overall", basis: "item", hours: 1, sort: 8 },
+  { id: "t9", name: "Loop and export", name_ur: null, part: "overall", basis: "item", hours: 2, sort: 9 },
+  { id: "t10", name: "Rigging", name_ur: null, part: "character", basis: "order", hours: 8, sort: 10 },
+  { id: "t11", name: "Storyboard", name_ur: null, part: "overall", basis: "order", hours: 4, sort: 11 },
+];
+const STEPS = {
+  rigged_character: [["t1", "unit"], ["t2", "unit"], ["t3", "unit"], ["t5", "unit"], ["t10", "order"]],
+  animated_emotes: [["t6", "unit"], ["t7", "unit"], ["t8", "unit"]],
+  stream_overlay: [["t6", "unit"], ["t7", "unit"], ["t8", "unit"], ["t4", "unit"]],
+  gif: [["t6", "unit"], ["t9", "unit"]],
+};
 // Services the Owner added on the Rates page, and package steps.
 let extraServices = [
   { key: "reel_editing", label: "Reel editing", name_ur: null, hint_en: "Short videos for social", hint_ur: null, unit: "each", outputs: ["MP4 video"], is_active: true, deleted_at: null },
@@ -358,6 +378,13 @@ const tables = () => ({
     { service_key: "rigged_character", sort: 3, name: "Background", hours: 4, anim_pct: 0, price: 8000, min_price: 6000, price_pkr: 8000, min_price_pkr: 6000 },
   ],
   service_package_steps: packageSteps,
+  service_tasks: [...TASKS],
+  service_work_steps: Object.entries(STEPS).flatMap(([key, list]) =>
+    list.map(([id, per], i) => {
+      const t = TASKS.find((x) => x.id === id);
+      return { service_key: key, sort: i + 1, task_id: id, name: t.name, name_ur: null, hours: t.hours, per };
+    }),
+  ),
   studio_costs: Object.entries(studioCosts).map(([key, value]) => ({ key, value })),
   studio_numbers: Object.entries(NUMBERS).map(([key, value]) => ({ key, value })),
   studio_shifts: [...shifts],
@@ -449,6 +476,15 @@ function rpc(name, a) {
       { id: "u4", display_name: "Client One", email: "client@example.com", status: "disabled", created_at: "2026-12-04T10:00:00Z", roles: ["client"] },
     ];
   if (name === "save_studio_costs") return (studioCosts = { ...studioCosts, cost_per_hour_pkr: a.p_cost, usd_rate: a.p_rate }), null;
+  if (name === "save_task") {
+    const x = { ...a.p, id: a.p.id ?? `t${TASKS.length + 20}` };
+    if (TASKS.some((t) => t.name.toLowerCase() === x.name.toLowerCase() && t.id !== x.id)) throw new Error("task_name_taken");
+    const at = TASKS.findIndex((t) => t.id === x.id);
+    if (at >= 0) TASKS[at] = { ...TASKS[at], ...x };
+    else TASKS.push({ ...x, sort: TASKS.length + 1 });
+    return x.id;
+  }
+  if (name === "delete_task") return (TASKS = TASKS.filter((t) => t.id !== a.p_id)), null;
   if (name === "save_profit_settings") return (NUMBERS.target_profit_pct = a.p.target, NUMBERS.lowest_profit_pct = a.p.lowest, NUMBERS.revision_buffer_pct = a.p.revision, null);
   if (name === "save_abroad_markup") return (studioCosts = { ...studioCosts, abroad_markup_pct: a.p_pct }), null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);

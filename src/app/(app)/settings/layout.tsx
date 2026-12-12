@@ -4,6 +4,7 @@ import { SettingsLoading } from "@/components/settings/settings-skeleton";
 import type { MethodRow } from "@/components/settings/payments-tab";
 import { SettingsPage } from "@/components/settings/settings-page";
 import type { RateRow, WorkStepPer } from "@/lib/rates";
+import type { Task, TaskBasis, TaskPart } from "@/lib/tasks";
 import type { Expense, HourCost, Member } from "@/lib/costs";
 import { toSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +31,7 @@ async function Settings() {
   // Only the Owner opens Studio settings. The database refuses anyone else too.
   if (session?.role_key !== "owner") redirect("/dashboard");
 
-  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, workSteps, addons, costs, expenses, team, hourCost, users, numbers] = await Promise.all([
+  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, workSteps, addons, costs, expenses, team, hourCost, users, numbers, taskRows] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort, label, name_ur, hint_en, is_active, outputs").is("deleted_at", null).order("sort"),
     supabase.from("service_rates").select("service_key, price_low, price_high, price_low_pkr, price_high_pkr, price_order, price_order_pkr"),
     supabase.from("service_rate_floors").select("service_key, price_min, price_min_pkr, price_min_order, price_min_order_pkr"),
@@ -42,7 +43,7 @@ async function Settings() {
     supabase.from("studio_shifts").select("id, name, start_hour, hours, break_hours, days, sort").order("sort"),
     supabase.from("service_production_hours").select("service_key, hours_per_unit, fixed_order_hours, revision_buffer_pct"),
     supabase.from("service_package_steps").select("service_key, min_qty, pct").order("min_qty"),
-    supabase.from("service_work_steps").select("service_key, name, name_ur, hours, per").order("sort"),
+    supabase.from("service_work_steps").select("service_key, task_id, name, name_ur, hours, per").order("sort"),
     supabase.from("service_addons").select("service_key, sort, name, hours, anim_pct, price, min_price, price_pkr, min_price_pkr").order("sort"),
     supabase.from("studio_costs").select("key, value"),
     supabase.from("studio_expenses").select("id, name, kind, amount, currency, every").order("created_at"),
@@ -53,9 +54,10 @@ async function Settings() {
     supabase.rpc("studio_hour_cost"),
     supabase.rpc("admin_list_users"),
     supabase.from("studio_numbers").select("key, value").in("key", ["team_hours_per_day", "target_profit_pct", "lowest_profit_pct", "revision_buffer_pct"]),
+    supabase.from("service_tasks").select("id, name, name_ur, part, basis, hours").order("sort"),
   ]);
-  if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || addons.error || costs.error || expenses.error || team.error || hourCost.error)
-    return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} />;
+  if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || addons.error || costs.error || expenses.error || team.error || hourCost.error || taskRows.error)
+    return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} tasks={null} />;
 
   const studioNumber = (key: string) => {
     const v = numbers.data?.find((n) => n.key === key)?.value;
@@ -90,6 +92,7 @@ async function Settings() {
       workSteps: workSteps.data
         .filter((w) => w.service_key === t.key)
         .map((w) => ({
+          taskId: w.task_id,
           name: w.name,
           nameUr: w.name_ur,
           hours: Number(w.hours),
@@ -106,6 +109,14 @@ async function Settings() {
         })),
     };
   });
+  const tasks: Task[] = taskRows.data.map((x) => ({
+    id: x.id,
+    name: x.name,
+    nameUr: x.name_ur,
+    part: x.part as TaskPart,
+    basis: x.basis as TaskBasis,
+    hours: Number(x.hours),
+  }));
   const cost = (key: string) => {
     const v = costs.data.find((c) => c.key === key)?.value;
     return v == null ? null : Number(v);
@@ -140,6 +151,7 @@ async function Settings() {
         revisionPct: studioNumber("revision_buffer_pct"),
       }}
       kharcha={kharcha}
+      tasks={tasks}
     />
   );
 }

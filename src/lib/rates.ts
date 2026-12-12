@@ -5,6 +5,8 @@ export type Prices = { low: number; high: number; min: number };
 
 export type WorkStepPer = "unit" | "order";
 export type WorkStep = {
+  /** The task in the Tasks library this step comes from (null for an old step typed by hand). */
+  taskId?: string | null;
   name: string;
   nameUr?: string | null;
   hours: number;

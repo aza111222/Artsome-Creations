@@ -2,15 +2,16 @@
 
 import { openDialog, closeDialog, onDialogCancel, shake, SlideGroup } from "@/lib/motion";
 import { Plus, TriangleAlert, X, ChevronDown } from "lucide-react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { parseMoney } from "@/lib/rates";
 import { ARTIST_DAY_HOURS, profitLevel, profitPct, suggestPrice } from "@/lib/profit";
-import type { WorkStepPer } from "@/lib/rates";
+import { basisFor, hoursText, TASK_PARTS, type Task } from "@/lib/tasks";
 import {
   checkForm,
   profit,
   serviceError,
+  stepFromTask,
   stepPrice,
   stepsBelowMin,
   toPayload,
@@ -21,6 +22,7 @@ import {
   type Unit,
 } from "@/lib/service-form";
 import { RemoveButton } from "@/components/remove-button";
+import { SwipeRow } from "@/components/swipe-row";
 import { createClient } from "@/lib/supabase/client";
 
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
@@ -33,12 +35,14 @@ const usd = (n: number) => `$${n.toLocaleString("en-US", Number.isInteger(n) ? {
 export function ServicePanel({
   form: start,
   costs,
+  tasks,
   onClose,
   onSaved,
   onDelete,
 }: {
   form: ServiceForm;
   costs: Costs;
+  tasks: Task[];
   onClose: () => void;
   onSaved: () => void;
   onDelete?: () => void;
@@ -56,6 +60,8 @@ export function ServicePanel({
   // Package discount, file types and visibility stay folded away until needed (or a package step is wrong).
   const [more, setMore] = useState(false);
   const [usdOpen, setUsdOpen] = useState(false);
+  // The list of Tasks to pick a step from: "unit" steps (every second / piece) or "order" (setup, once).
+  const [picker, setPicker] = useState<"unit" | "order" | null>(null);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -117,6 +123,9 @@ export function ServicePanel({
           cost: costs.perHour != null ? Math.round(sampleQty * (gain.cost ?? 0) + (gain.orderCost ?? 0)) : null,
         }
       : null;
+  const available = picker
+    ? tasks.filter((x) => (picker === "order" ? x.basis === "order" : x.basis === basisFor(form.unit)) && !form.workSteps.some((w) => w.taskId === x.id))
+    : [];
   const unitWord = p.units[form.unit].replace("per ", "");
   const pluralWord = p.unitPlural[form.unit];
   // Per minute is kept only for a service that already sells that way; new services pick second or piece.
@@ -275,68 +284,82 @@ export function ServicePanel({
           <legend className="text-lg font-semibold">{p.workSteps}</legend>
           <span className="-mt-1 text-xs text-muted">{p.workStepsHint}</span>
           {form.workSteps.length > 0 ? (
-            <>
-              {/* Header and rows share one grid, so every title sits exactly over its input. */}
-              <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_2.25rem] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_3.75rem_9rem_2.25rem]">
-                <span className="col-span-3 text-xs text-muted md:col-span-1">{p.workStepName}</span>
-                <span className="text-xs text-muted">{p.workStepHours}</span>
-                <span className="col-span-2 text-xs text-muted md:col-span-1">{p.workStepPer}</span>
-                <span className="hidden md:block" />
-                {form.workSteps.map((ws, i) => {
-                  const editWs = (patch: Partial<typeof ws>) =>
-                    set({ workSteps: form.workSteps.map((row, j) => (j === i ? { ...row, ...patch } : row)) });
-                  const perOptions: WorkStepPer[] = ["unit", "order"];
-                  return (
-                    <Fragment key={i}>
-                      <input
-                        className="field col-span-3 min-w-0 !bg-card md:col-span-1"
-                        maxLength={60}
-                        placeholder={p.workStepPh}
-                        aria-label={`${p.workStepName} ${i + 1}`}
-                        value={ws.name}
-                        aria-invalid={Boolean(shown.workStep) && !ws.name.trim()}
-                        onChange={(e) => editWs({ name: e.target.value })}
-                      />
-                      <input
-                        className="field w-full !bg-card tabular-nums"
-                        inputMode="decimal"
-                        placeholder="0"
-                        aria-label={`${p.workStepHours} ${i + 1}`}
-                        value={ws.hours}
-                        aria-invalid={Boolean(shown.workStep)}
-                        onChange={(e) => editWs({ hours: e.target.value })}
-                      />
-                      <div className="flex min-w-0 items-center">
-                        <select
-                          className="field min-w-0 flex-1 !bg-card pr-6 text-sm"
-                          aria-label={`${p.workStepPer} ${i + 1}`}
-                          value={ws.per}
-                          onChange={(e) => editWs({ per: e.target.value as WorkStepPer })}
-                        >
-                          {perOptions.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt === "unit" ? p.workPer.unit.replace("{unit}", unitWord) : p.workPer.order}
-                            </option>
-                          ))}
-                        </select>
+            <ul className="flex flex-col">
+              {form.workSteps.map((ws, i) => {
+                const task = ws.taskId ? tasks.find((x) => x.id === ws.taskId) : undefined;
+                const hoursUnit = ws.per === "order" ? "" : t.tasks.hoursUnit[basisFor(form.unit)];
+                return (
+                  <li key={ws.taskId ?? `${ws.name}-${i}`} className="border-b border-line/60 last:border-b-0">
+                    <SwipeRow label={p.swipeRemove} onRemove={() => removeWork(i)}>
+                      <div className="flex min-h-11 items-center gap-2 py-1">
+                        <span className="min-w-0 flex-1">
+                          <span className="font-semibold">{ws.name}</span>
+                          {task ? <span className="ml-2 inline-flex rounded-full bg-soft px-2 py-0.5 align-middle text-xs text-muted">{t.tasks.parts[task.part]}</span> : null}
+                          {ws.per === "order" ? <span className="ml-1.5 text-xs text-muted">{p.onceTag}</span> : null}
+                        </span>
+                        <span className="flex-none text-sm tabular-nums text-muted">{`${ws.hours} h${hoursUnit}`}</span>
+                        <span className="hidden md:inline-flex">
+                          <RemoveButton label={`${p.removeWorkStep} ${i + 1}`} onClick={() => removeWork(i)} />
+                        </span>
                       </div>
-                      <RemoveButton label={`${p.removeWorkStep} ${i + 1}`} onClick={() => removeWork(i)} />
-                    </Fragment>
-                  );
-                })}
-              </div>
-            </>
-          ) : null}
-          {/* Add sits right under the last step, above the total line. */}
+                    </SwipeRow>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className={`text-sm ${shown.workStep ? "font-bold text-accent" : "text-muted"}`}>{p.stepsNone}</p>
+          )}
+          {form.workSteps.length > 0 ? <span className="text-xs text-muted md:hidden">{p.swipeHint}</span> : null}
+
+          {/* Steps come from the Tasks library: pick one, its hours follow the task. */}
           {form.workSteps.length < 30 ? (
-            <button
-              type="button"
-              className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent"
-              onClick={() => set({ workSteps: [...form.workSteps, { name: "", hours: "", per: "unit" }] })}
-            >
-              <Plus aria-hidden className="size-4" />
-              {p.addWorkStep}
-            </button>
+            <div className="flex flex-wrap gap-x-4">
+              <button type="button" className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-accent" aria-expanded={picker === "unit"} onClick={() => setPicker(picker === "unit" ? null : "unit")}>
+                <Plus aria-hidden className="size-4" />
+                {p.addFromTasks}
+              </button>
+              <button type="button" className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-muted hover:text-accent" aria-expanded={picker === "order"} onClick={() => setPicker(picker === "order" ? null : "order")}>
+                <Plus aria-hidden className="size-4" />
+                {p.addSetupFromTasks}
+              </button>
+            </div>
+          ) : null}
+          {picker ? (
+            <div className="enter flex flex-col gap-2 rounded-[10px] border border-line p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">{picker === "order" ? p.pickSetupTitle : p.pickTitle}</span>
+                <button type="button" className="btn-icon text-muted" aria-label={p.close} onClick={() => setPicker(null)}>
+                  <X aria-hidden className="size-4" />
+                </button>
+              </div>
+              {available.length === 0 ? (
+                <p className="text-sm text-muted">{tasks.some((x) => (picker === "order" ? x.basis === "order" : x.basis === basisFor(form.unit))) ? p.pickAllAdded : p.pickNone}</p>
+              ) : (
+                TASK_PARTS.map((part) => {
+                  const list = available.filter((x) => x.part === part);
+                  return list.length === 0 ? null : (
+                    <div key={part} className="flex flex-col">
+                      <span className="px-2 text-xs text-muted">{t.tasks.parts[part]}</span>
+                      {list.map((task) => (
+                        <button
+                          key={task.id}
+                          type="button"
+                          className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-soft"
+                          onClick={() => {
+                            set({ workSteps: [...form.workSteps, stepFromTask(task)] });
+                            setPicker(null);
+                          }}
+                        >
+                          <span className="min-w-0 truncate">{task.name}</span>
+                          <span className="flex-none text-sm tabular-nums text-muted">{hoursText(task, t.tasks.hoursUnit)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })
+              )}
+            </div>
           ) : null}
           {/* One box: the hours and what they cost, per unit and once per order; revisions are a studio number. */}
           {form.workSteps.length > 0 && (gain.perUnitHours > 0 || gain.fixedOrderHours > 0) ? (
