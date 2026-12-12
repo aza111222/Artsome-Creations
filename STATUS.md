@@ -53,3 +53,5 @@
 - Plan 1–6 upar (6b-3 online test se shuru) + quote round (upar "Agla qadam").
 - `every_n` column DB mein bachi hui hai (purana build) — cleanup baad mein.
 - `npm run db:test` sirf Docker/Postgres wale PC par (is PC par nahi).
+
+- [x] Quote: Difficulty per Part + Extra steps (DB online 20261212130000, quote panel line editor). Screenshot of the quote panel not taken yet.
