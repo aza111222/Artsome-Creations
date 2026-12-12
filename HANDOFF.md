@@ -1,8 +1,24 @@
 # Handoff — Artsome Creations
 
-> Last session: 12 Dec 2026 (Services redesign phase 1+2 PR #45, dekhein STATUS.md) · pehle: 11 Dec 2026 · branch `main` · last commit: order prices + add-ons + productive rate (dekhein `git log -1`) · working tree clean, sab push ho chuka.
+> Last session: 12 Dec 2026 · PR #45 **merged** into `main` (squash 61da1ea) · branch `main`.
+
+## 12 Dec: kya merge hua (PR #45)
+- Costs / Services / Service panel / Test order redesign, Target profit + Profit column, Tasks library (Services | Tasks toggle, phone swipe-remove), Difficulty settings (Medium x1.3, Hard x1.7 + examples).
+- **Quote:** har line par Difficulty per Part (Simple/Medium/Hard) aur Extra steps (Tasks se). Extra step price = cost / (1 - service ka apna profit %), price aur minimum alag. Extras unit price mein fold hote hain, purane quotes nahi badle. Code: `src/lib/quote.ts`, `quote-panel.tsx` (`DifficultyAndExtras`).
+- **DB online (sab lag chuka):** `20261212100000_profit_settings`, `110000_task_library`, `120000_difficulty`, `130000_quote_difficulty_extras` (quote_lines.difficulty/extras, price_quote, save/submit/decide_quote, studio_hour_cost_calc).
+
+## Baqi / agla qadam
+1. Quote panel ka screenshot nahi liya (test page nahi hai): Aza live check kare; masla ho to theek karo.
+2. Client quote / approval screens par parts + extras ki line-by-line bill dikhana (abhi sirf line editor mein).
+3. Test order mein add-ons ki jagah Extra steps (shayad).
+4. `quote_lines.unit_price <= 100000` check: bari PKR lines extras ke sath cross kar sakti hain.
+5. Data typos (Storybaord, Frmae, Illustraition) sirf Aza kahe to.
+
+## Deploy
+Cloudflare `main` se auto-deploy karta hai; GitHub par is commit ka check "pending" tha, mere paas Cloudflare ka build log nahi.
 
 ---
+
 
 ## 1. Abhi ka haal (kya chalta hua cheez hai)
 
