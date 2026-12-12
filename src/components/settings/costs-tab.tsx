@@ -71,16 +71,12 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             </b>
           </div>
           {cost.per_hour != null ? (
-            <span className="text-sm text-muted tabular-nums sm:w-64 sm:text-right">
+            <span className="text-sm text-muted tabular-nums sm:text-right">
               <Flash value={`${cost.total}-${cost.hours}`}>
                 {fill(c.formula, { total: rs(cost.total), hours: String(cost.hours) })}
               </Flash>
             </span>
           ) : null}
-        </div>
-        <div className="grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
-          <Stat label={c.statCosts} value={<Flash value={cost.costs}>{rs(cost.costs)}</Flash>} />
-          <Stat label={c.statPay} value={<Flash value={cost.salaries ?? cost.artist_pay + cost.other_pay}>{rs(cost.salaries ?? cost.artist_pay + cost.other_pay)}</Flash>} />
         </div>
         {cost.missing_rate ? (
           <p className="flex items-start gap-1.5 text-sm font-semibold text-accent">

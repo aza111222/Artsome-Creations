@@ -348,7 +348,7 @@ export function RatesTab({
             onBlur={() => setChecked((all) => new Set(all).add(row.key))}
           />
           {usdText ? (
-            <span aria-label={`USD ${usdText}`} className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted tabular-nums">
+            <span aria-label={`USD ${usdText}`} className="pointer-events-none absolute inset-y-2.5 right-3 flex items-center border-l border-line pl-2.5 text-xs text-muted tabular-nums">
               ${usdText}
             </span>
           ) : null}

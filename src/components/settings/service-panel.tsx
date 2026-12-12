@@ -462,19 +462,31 @@ export function ServicePanel({
           ) : null}
 
           {/* USD follows PKR; it stays one quiet line until the Owner wants to change it. */}
-          <div className="flex items-start gap-2.5 text-sm leading-snug">
-            <span className="min-w-0 flex-1 text-muted tabular-nums">
-              {p.usdFollows.replace("{pct}", String(costs.markup ?? 0))}{" "}
-              {parseMoney(form.usd.price) != null ? (
-                <>
-                  {`${usd(parseMoney(form.usd.price)!)} · ${p.min.toLowerCase()} ${usd(parseMoney(form.usd.min) ?? 0)} ${p.per} ${unitWord}`}
-                  {showSetup && parseMoney(form.usd.order) != null ? `, ${p.setup.toLowerCase()} ${usd(parseMoney(form.usd.order)!)} · ${usd(parseMoney(form.usd.orderMin) ?? 0)}` : ""}
-                </>
-              ) : null}
-            </span>
-            <button type="button" className="min-h-9 flex-none text-sm font-semibold text-accent" aria-expanded={showUsd} onClick={() => setUsdOpen(!showUsd)}>
-              {showUsd ? p.usdHide : p.change}
-            </button>
+          <div className="flex flex-col gap-1 text-sm leading-snug tabular-nums">
+            <div className="flex items-center justify-between gap-2.5">
+              <span className="min-w-0 flex-1 text-muted">{p.usdFollows.replace("{pct}", String(costs.markup ?? 0))}</span>
+              <button type="button" className="min-h-9 flex-none text-sm font-semibold text-accent" aria-expanded={showUsd} onClick={() => setUsdOpen(!showUsd)}>
+                {showUsd ? p.usdHide : p.change}
+              </button>
+            </div>
+            {parseMoney(form.usd.price) != null ? (
+              <>
+                <div className="flex justify-between gap-3">
+                  <span>{p.priceRowUnit.replace("{unit}", unitWord)}</span>
+                  <span>
+                    {usd(parseMoney(form.usd.price)!)} <span className="text-muted">· {p.min.toLowerCase()} {usd(parseMoney(form.usd.min) ?? 0)}</span>
+                  </span>
+                </div>
+                {showSetup && parseMoney(form.usd.order) != null ? (
+                  <div className="flex justify-between gap-3">
+                    <span>{p.setup}</span>
+                    <span>
+                      {usd(parseMoney(form.usd.order)!)} <span className="text-muted">· {p.min.toLowerCase()} {usd(parseMoney(form.usd.orderMin) ?? 0)}</span>
+                    </span>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
           </div>
           {showUsd ? (
             <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2">
