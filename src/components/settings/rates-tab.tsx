@@ -722,6 +722,8 @@ function CostStrip({
   );
   const [target, setTarget] = useState(costs.targetProfit == null ? "" : String(costs.targetProfit));
   const [revision, setRevision] = useState(costs.revisionPct == null ? "" : String(costs.revisionPct));
+  const [medium, setMedium] = useState(costs.difficultyMedium == null ? "" : String(costs.difficultyMedium));
+  const [hard, setHard] = useState(costs.difficultyHard == null ? "" : String(costs.difficultyHard));
   const [bad, setBad] = useState(false);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLFormElement>(null);
@@ -753,6 +755,13 @@ function CostStrip({
     const m = read(markup);
     const g = read(target);
     const v = read(revision);
+    const dm = read(medium);
+    const dh = read(hard);
+    if (
+      dm === null || dh === null || dm <= 1 || dh <= dm || dh > 5 ||
+      Math.round(dm * 100) !== dm * 100 || Math.round(dh * 100) !== dh * 100
+    )
+      return fail();
     if (
       (rate.trim() && (b === null || b <= 0)) ||
       (markup.trim() && (m === null || m <= 0 || m > 500)) ||
@@ -762,13 +771,14 @@ function CostStrip({
       return fail();
     setBusy(true);
     const db = createClient();
-    const [one, two, three] = await Promise.all([
+    const [one, two, three, four] = await Promise.all([
       db.rpc("save_studio_costs", { p_cost: a, p_rate: b }),
       db.rpc("save_abroad_markup", { p_pct: m }),
       db.rpc("save_profit_settings", { p: { target: g, lowest: Math.min(costs.lowestProfit ?? 15, g), revision: v } }),
+      db.rpc("save_difficulty_settings", { p: { medium: dm, hard: dh } }),
     ]);
     setBusy(false);
-    if (one.error || two.error || three.error) return fail();
+    if (one.error || two.error || three.error || four.error) return fail();
     setEditing(false);
     onSaved();
   }
@@ -821,6 +831,18 @@ function CostStrip({
             </b>{" "}
             <span className="text-muted">{c.revisionsTime}</span>
           </span>
+          <span>
+            <span className="text-muted">{c.difficulty}</span>{" "}
+            <b className="tabular-nums">
+              {costs.difficultyMedium == null || costs.difficultyHard == null ? (
+                <span className="font-normal text-muted">{c.notSet}</span>
+              ) : (
+                <>
+                  {t.rates.panel.levels.medium} ×{costs.difficultyMedium} · {t.rates.panel.levels.hard} ×{costs.difficultyHard}
+                </>
+              )}
+            </b>
+          </span>
         </div>
         <button
           type="button"
@@ -846,18 +868,20 @@ function CostStrip({
         { label: c.markupField, value: markup, set: setMarkup, pct: true },
         { label: c.targetField, value: target, set: setTarget, pct: true },
         { label: c.revisionField, value: revision, set: setRevision, pct: true },
+        { label: c.mediumField, value: medium, set: setMedium, pct: false, x: true },
+        { label: c.hardField, value: hard, set: setHard, pct: false, x: true },
       ].map((f) => (
         <label key={f.label} className="flex flex-col gap-1">
           <span className="text-muted">{f.label}</span>
-          <span className={`relative ${f.pct ? "w-28" : "w-40"}`}>
+          <span className={`relative ${f.pct || f.x ? "w-28" : "w-40"}`}>
             <span
               aria-hidden
-              className={`pointer-events-none absolute inset-y-0 flex items-center text-muted ${f.pct ? "right-3" : "left-3"}`}
+              className={`pointer-events-none absolute inset-y-0 flex items-center text-muted ${f.pct || f.x ? "right-3" : "left-3"}`}
             >
-              {f.pct ? "%" : "Rs"}
+              {f.x ? "×" : f.pct ? "%" : "Rs"}
             </span>
             <input
-              className={`field !bg-card tabular-nums ${f.pct ? "w-28 !pr-8" : "w-40 !pl-9"}`}
+              className={`field !bg-card tabular-nums ${f.pct || f.x ? "w-28 !pr-8" : "w-40 !pl-9"}`}
               inputMode="decimal"
               value={f.value}
               aria-invalid={bad}

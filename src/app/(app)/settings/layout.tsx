@@ -31,7 +31,7 @@ async function Settings() {
   // Only the Owner opens Studio settings. The database refuses anyone else too.
   if (session?.role_key !== "owner") redirect("/dashboard");
 
-  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, workSteps, addons, costs, expenses, team, hourCost, users, numbers, taskRows] = await Promise.all([
+  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, workSteps, addons, costs, expenses, team, hourCost, users, numbers, taskRows, exampleRows] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort, label, name_ur, hint_en, is_active, outputs").is("deleted_at", null).order("sort"),
     supabase.from("service_rates").select("service_key, price_low, price_high, price_low_pkr, price_high_pkr, price_order, price_order_pkr"),
     supabase.from("service_rate_floors").select("service_key, price_min, price_min_pkr, price_min_order, price_min_order_pkr"),
@@ -53,10 +53,11 @@ async function Settings() {
       .order("created_at"),
     supabase.rpc("studio_hour_cost"),
     supabase.rpc("admin_list_users"),
-    supabase.from("studio_numbers").select("key, value").in("key", ["team_hours_per_day", "target_profit_pct", "lowest_profit_pct", "revision_buffer_pct"]),
+    supabase.from("studio_numbers").select("key, value").in("key", ["team_hours_per_day", "target_profit_pct", "lowest_profit_pct", "revision_buffer_pct", "difficulty_medium_x", "difficulty_hard_x"]),
     supabase.from("service_tasks").select("id, name, name_ur, part, basis, hours").order("sort"),
+    supabase.from("service_difficulty_examples").select("service_key, part, simple, medium, hard"),
   ]);
-  if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || addons.error || costs.error || expenses.error || team.error || hourCost.error || taskRows.error)
+  if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || addons.error || costs.error || expenses.error || team.error || hourCost.error || taskRows.error || exampleRows.error)
     return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} tasks={null} />;
 
   const studioNumber = (key: string) => {
@@ -98,6 +99,11 @@ async function Settings() {
           hours: Number(w.hours),
           per: w.per as WorkStepPer,
         })),
+      examples: Object.fromEntries(
+        (exampleRows.data ?? [])
+          .filter((e) => e.service_key === t.key)
+          .map((e) => [e.part, { simple: e.simple, medium: e.medium, hard: e.hard }]),
+      ),
       addons: addons.data
         .filter((a) => a.service_key === t.key)
         .map((a) => ({
@@ -149,6 +155,8 @@ async function Settings() {
         targetProfit: studioNumber("target_profit_pct"),
         lowestProfit: studioNumber("lowest_profit_pct"),
         revisionPct: studioNumber("revision_buffer_pct"),
+        difficultyMedium: studioNumber("difficulty_medium_x"),
+        difficultyHard: studioNumber("difficulty_hard_x"),
       }}
       kharcha={kharcha}
       tasks={tasks}

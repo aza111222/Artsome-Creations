@@ -9,6 +9,7 @@ import { ARTIST_DAY_HOURS, profitLevel, profitPct, suggestPrice } from "@/lib/pr
 import { basisFor, hoursText, TASK_PARTS, type Task } from "@/lib/tasks";
 import {
   checkForm,
+  examplesPayload,
   profit,
   serviceError,
   stepFromTask,
@@ -60,6 +61,7 @@ export function ServicePanel({
   // Package discount, file types and visibility stay folded away until needed (or a package step is wrong).
   const [more, setMore] = useState(false);
   const [usdOpen, setUsdOpen] = useState(false);
+  const [editEx, setEditEx] = useState(false);
   // The list of Tasks to pick a step from: "unit" steps (every second / piece) or "order" (setup, once).
   const [picker, setPicker] = useState<"unit" | "order" | null>(null);
 
@@ -151,9 +153,18 @@ export function ServicePanel({
     if (busy) return;
     setBusy(true);
     try {
-      const { error } = await createClient().rpc("save_service", { p: toPayload(form) });
+      const db = createClient();
+      const { data: key, error } = await db.rpc("save_service", { p: toPayload(form) });
       if (error) setFailed(serviceError(error));
-      else onSaved();
+      else {
+        // Examples are saved only when they changed (and only after the service itself is saved).
+        const now = JSON.stringify(examplesPayload(form.examples));
+        if (now !== JSON.stringify(examplesPayload(start.examples)) && typeof key === "string") {
+          const saved = await db.rpc("save_difficulty_examples", { p_service: key, p: examplesPayload(form.examples) });
+          if (saved.error) return void (setFailed("unknown"), setBusy(false));
+        }
+        onSaved();
+      }
     } catch {
       setFailed("unknown");
     }
@@ -541,6 +552,57 @@ export function ServicePanel({
               {p.lossOrderPkr.replace("{min}", rs(gain.pkrOrder.min)).replace("{cost}", rs(gain.orderCost ?? 0)).replace("{loss}", rs(-gain.pkrOrder.gain))}
             </p>
           ) : null}
+        </fieldset>
+
+        {/* One example per Part and level, so a Salesperson picks the right difficulty. */}
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-lg font-semibold">{p.difficulty}</legend>
+          {costs.difficultyMedium != null && costs.difficultyHard != null ? (
+            <span className="-mt-1 text-xs text-muted">
+              {p.difficultyHint.replace("{medium}", String(costs.difficultyMedium)).replace("{hard}", String(costs.difficultyHard))}
+            </span>
+          ) : null}
+          {editEx ? (
+            <div className="flex flex-col gap-3">
+              {TASK_PARTS.map((part) => (
+                <div key={part} className="flex flex-col gap-1.5">
+                  <b className="text-sm">{t.tasks.parts[part]}</b>
+                  {(["simple", "medium", "hard"] as const).map((level) => (
+                    <label key={level} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2">
+                      <span className="text-xs text-muted">{p.levels[level]}</span>
+                      <input
+                        className="field !bg-card"
+                        maxLength={160}
+                        placeholder={p.examplePh}
+                        aria-label={`${t.tasks.parts[part]} ${p.levels[level]}`}
+                        value={form.examples[part][level]}
+                        onChange={(e) => set({ examples: { ...form.examples, [part]: { ...form.examples[part], [level]: e.target.value } } })}
+                      />
+                    </label>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : examplesPayload(form.examples).length > 0 ? (
+            <div className="flex flex-col gap-1.5 rounded-[10px] bg-inset px-3 py-2 text-sm">
+              {examplesPayload(form.examples).map((e) => (
+                <div key={e.part}>
+                  <b>{t.tasks.parts[e.part]}</b>{" "}
+                  <span className="text-muted">
+                    {(["simple", "medium", "hard"] as const)
+                      .filter((level) => e[level].trim())
+                      .map((level) => `${p.levels[level]}: ${e[level].trim()}`)
+                      .join(" · ")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted">{p.noExamples}</p>
+          )}
+          <button type="button" className="min-h-9 self-start text-sm font-semibold text-accent" onClick={() => setEditEx(!editEx)}>
+            {editEx ? p.doneExamples : p.editExamples}
+          </button>
         </fieldset>
 
         {/* Everything below is for the rare services: packages, file types, visibility. */}
