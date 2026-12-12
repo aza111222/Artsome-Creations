@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { EyeOff, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
+import { MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
-  useDeferredValue,
   useEffect,
   useRef,
   useState,
@@ -33,6 +32,7 @@ import {
   type Costs,
   type ServiceForm,
 } from "@/lib/service-form";
+import { profitLevel, profitPct, withRevisions } from "@/lib/profit";
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import { ServicePanel } from "./service-panel";
@@ -45,7 +45,6 @@ import { openDialog,
   ReelText,
   rollNumbers,
   shake,
-  SlideGroup,
   SlotText,
   toast,
 } from "@/lib/motion";
@@ -59,6 +58,10 @@ type Deleting = {
 };
 type Field = keyof RateDraft;
 
+/** Table columns (computer): Service | Price | Minimum | Cost | Profit | Package | menu. */
+const COLS = "grid-cols-[minmax(0,1.5fr)_8.5rem_8.5rem_6rem_7.5rem_minmax(0,1fr)_2.75rem]";
+const COLS_MD = "md:grid-cols-[minmax(0,1.5fr)_8.5rem_8.5rem_6rem_7.5rem_minmax(0,1fr)_2.75rem]";
+
 /** How prices change when the list switches: "count" (digit by digit) or "reels" (slot machine). */
 const ROLL_STYLE = "count" as "count" | "reels";
 const Roller = ROLL_STYLE === "reels" ? ReelText : SlotText;
@@ -66,39 +69,24 @@ const Roller = ROLL_STYLE === "reels" ? ReelText : SlotText;
 export function RatesTab({
   rows,
   costs,
-  cur,
-  setCur,
   intro = false,
   onIntroDone,
   teamHoursPerDay,
 }: {
   rows: RateRow[];
   costs: Costs;
-  cur: Currency;
-  setCur: (c: Currency) => void;
   /** Count the numbers up from 0 (the page just opened). */
   intro?: boolean;
   onIntroDone?: () => void;
   teamHoursPerDay: number | null;
 }) {
-  // The toggle moves at once; the list follows a moment later so the slide never stutters.
-  const view = useDeferredValue(cur);
-  // Each switch of the list spins the prices in, row after row. `roll` is the switch number (0 = no spin running).
-  const [seen, setSeen] = useState(view);
-  // roll: which switch this is (only ever grows, so each switch counts its own landings); spin: a count is running.
-  // Roll 1 is the opening count (from 0); later rolls are list switches.
-  const [roll, setRoll] = useState(intro ? 1 : 0);
+  // The list is the Pakistan (PKR) list. USD follows it (+ abroad %) and shows small inside each field.
+  const view: Currency = "PKR";
+  // Roll 1 is the opening count (from 0).
+  const roll = intro ? 1 : 0;
   const [spin, setSpin] = useState(intro);
   // Colours fade in together with the numbers rolling (not after): one wave, same order.
   const [painted, setPainted] = useState(false);
-  // "Fill USD" switches the list itself and runs its own count, so that switch does not spin.
-  const [quiet, setQuiet] = useState(false);
-  if (seen !== view) {
-    setSeen(view);
-    setRoll((n) => n + 1);
-    setSpin(!reduced() && !quiet);
-    if (quiet) setQuiet(false);
-  }
   const { t } = useLanguage();
   const r = t.rates;
   const router = useRouter();
@@ -220,10 +208,6 @@ export function RatesTab({
         : r.fill.none,
     );
     if (keys.length === 0) return;
-    if (cur !== "USD") {
-      setQuiet(true);
-      setCur("USD");
-    }
     setSpin(false);
     setChecked(new Set(rows.map((row) => row.key)));
     rolling.current?.kill();
@@ -242,27 +226,38 @@ export function RatesTab({
     );
   }
 
-  // Minimum below one unit's cost (hours × hour cost), in the list being shown.
-  function lossOf(row: RateRow): { cost: number; minRs: number; min: string } | null {
-    const buffered = (row.hours ?? 0) * (1 + (row.bufferPct ?? 10) / 100);
-    const cost = buffered > 0 && costs.perHour ? buffered * costs.perHour : null;
-    const typed = parseMoney(drafts[view][row.key]?.min ?? "");
-    const minRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
-    if (cost == null || minRs == null || minRs >= cost) return null;
-    const min = view === "USD" ? `$${typed} (Rs ${Math.round(minRs).toLocaleString("en-US")})` : `Rs ${Math.round(minRs).toLocaleString("en-US")}`;
-    return { cost, minRs, min };
+  // One unit's cost: its hours (with the studio's revision time) at the studio hour cost.
+  const revisionPct = (row: RateRow) => row.bufferPct ?? costs.revisionPct ?? 10;
+  function costOf(row: RateRow): number | null {
+    const hours = withRevisions(row.hours ?? 0, revisionPct(row));
+    return hours > 0 && costs.perHour ? Math.round(hours * costs.perHour) : null;
   }
-  const belowList = rows.filter((row) => lossOf(row) != null);
-  // USD typed by hand in this list stays; otherwise a PKR change fills that row's USD (+ abroad %).
-  const ownUsd = useRef(new Set<string>());
+  // Profit (% of the price) at the price and at the minimum typed in the list.
+  function profitOf(row: RateRow) {
+    const cost = costOf(row);
+    const price = parseMoney(drafts.PKR[row.key]?.low ?? "");
+    const min = parseMoney(drafts.PKR[row.key]?.min ?? "");
+    if (cost == null || price == null || min == null) return null;
+    return { cost, price: profitPct(price, cost), min: profitPct(min, cost) };
+  }
+  // USD that no longer matches PKR + abroad %: shown in the note above the list, one tap fills it again.
+  const staleUsd = rows.filter((row) => {
+    const pkr = drafts.PKR[row.key];
+    return (["low", "min"] as const).some((f) => {
+      const want = toUsd(parseMoney(pkr[f]), costs);
+      return want != null && parseMoney(drafts.USD[row.key][f]) !== want;
+    });
+  });
+  // USD follows PKR (+ abroad %) while it matches that rule; a USD typed by hand in the panel stays as it is.
   function edit(key: string, field: Field, value: string) {
     rolling.current?.kill();
     setSpin(false);
-    if (view === "USD") ownUsd.current.add(`${key}:${field}`);
-    const usd = view === "PKR" && !ownUsd.current.has(`${key}:${field}`) ? toUsd(parseMoney(value), costs) : null;
+    const before = toUsd(parseMoney(drafts.PKR[key][field]), costs);
+    const own = parseMoney(drafts.USD[key][field]) !== before && drafts.USD[key][field].trim() !== "";
+    const usd = !own ? toUsd(parseMoney(value), costs) : null;
     setDrafts((all) => ({
       ...all,
-      [view]: { ...all[view], [key]: { ...all[view][key], [field]: value } },
+      PKR: { ...all.PKR, [key]: { ...all.PKR[key], [field]: value } },
       ...(usd != null ? { USD: { ...all.USD, [key]: { ...all.USD[key], [field]: String(usd) } } } : {}),
     }));
     setMessage(null);
@@ -311,45 +306,24 @@ export function RatesTab({
 
   function input(row: RateRow, field: Field, label: string, invalid: boolean) {
     const id = `${view}-${row.key}-${field}`;
-    const other: Currency = view === "PKR" ? "USD" : "PKR";
     const spinning = spin;
-    // USD typed by hand (not PKR + abroad %): a light tint so it stands out from the rest.
-    // Minimum below what one unit costs the studio (hours × hour cost): an orange field, like other warnings.
-    const unitCost = row.hours && costs.perHour ? row.hours * (1 + (row.bufferPct ?? 10) / 100) * costs.perHour : null;
-    const typed = parseMoney(drafts[view][row.key][field]);
-    const asRs = typed == null ? null : view === "USD" ? (costs.usdRate ? typed * costs.usdRate : null) : typed;
-    const belowCost = field === "min" && unitCost != null && asRs != null && asRs < unitCost;
+    // The USD price sits small and grey inside the field, on the right.
+    const usdText = drafts.USD[row.key][field].trim();
     // Numbers and colours share one schedule: the whole list is spread over 1 s, so each row starts 1 s ÷ rows later.
     const startAt = rows.findIndex((x) => x.key === row.key) / Math.max(1, rows.length);
     return (
-      <label
-        htmlFor={id}
-        className={`flex flex-col gap-1 ${belowCost ? "has-tip" : ""}`}
-        data-tip={belowCost ? r.belowCost.replace("{cost}", `Rs ${Math.round(unitCost!).toLocaleString("en-US")}`) : undefined}
-      >
+      <label htmlFor={id} className="flex flex-col gap-1">
         <span className="text-sm text-muted md:sr-only">{label}</span>
         <span className="relative">
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-3 z-[1] flex items-center text-muted"
-          >
-            {view === "PKR" ? "Rs" : "$"}
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 z-[1] flex items-center text-muted">
+            Rs
           </span>
           {spinning ? (
-            // Only the number counts; the Rs / $ sign just switches.
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-y-0 left-[37px] flex translate-y-px items-center text-base"
-            >
+            // Only the number counts; the Rs sign just switches.
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-[37px] flex translate-y-px items-center text-base">
               <Roller
                 key={roll}
-                from={
-                  roll === 1 && intro
-                    ? drafts[view][row.key][field].trim()
-                      ? "0"
-                      : ""
-                    : drafts[other][row.key][field]
-                }
+                from={drafts[view][row.key][field].trim() ? "0" : ""}
                 to={drafts[view][row.key][field]}
                 delay={startAt + (field === "min" ? 0.02 : 0)}
                 wave={0}
@@ -361,7 +335,7 @@ export function RatesTab({
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full !pl-9 tabular-nums ${view === "PKR" && isBlank(drafts.PKR[row.key]) ? "blank-warn" : belowCost ? "below-cost" : "!bg-card"} ${painted ? "colour-now" : ""} ${spinning ? "!text-transparent" : ""}`}
+            className={`field w-full !pl-9 !pr-12 tabular-nums ${isBlank(drafts.PKR[row.key]) ? "blank-warn" : "!bg-card"} ${painted ? "colour-now" : ""} ${spinning ? "!text-transparent" : ""}`}
             style={{ "--delay": `${startAt}s` } as React.CSSProperties}
             value={drafts[view][row.key][field]}
             aria-invalid={invalid}
@@ -373,6 +347,11 @@ export function RatesTab({
             }}
             onBlur={() => setChecked((all) => new Set(all).add(row.key))}
           />
+          {usdText ? (
+            <span aria-label={`USD ${usdText}`} className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted tabular-nums">
+              ${usdText}
+            </span>
+          ) : null}
         </span>
       </label>
     );
@@ -380,58 +359,26 @@ export function RatesTab({
 
   return (
     <div className="flex flex-col gap-4 pb-24">
-      {/* Same toggle as the Leads page. */}
       <div className="flex flex-wrap items-center gap-3">
-        <SlideGroup
-          kind="pill"
-          active={cur}
-          role="group"
-          aria-label={r.list}
-          className="inline-flex rounded-[10px] bg-line/50 p-[3px]"
-        >
-          {(["PKR", "USD"] as const).map((c) => (
+        {staleUsd.length > 0 ? (
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-warn-text">
+            {r.staleUsd.replace("{n}", String(staleUsd.length))}
             <button
-              key={c}
               type="button"
-              aria-pressed={cur === c}
-              onClick={() => setCur(c)}
-              className={`inline-flex min-h-9 items-center rounded-lg px-3 text-sm whitespace-nowrap ${cur === c ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+              className="text-accent underline underline-offset-2"
+              disabled={busy}
+              title={canFill ? r.fill.rule.replace("{pct}", String(costs.markup)).replace("{rate}", String(costs.usdRate)) : r.fill.notSet}
+              onClick={() => (canFill ? fillUsd() : toast(r.fill.notSet))}
             >
-              {r.lists[c]}
+              · {r.fillShort}
             </button>
-          ))}
-        </SlideGroup>
-        <p className="min-w-0 flex-1 basis-56 text-sm text-muted">
-          {r.listsIntro}
-        </p>
-        {/* Same on both lists, so switching PKR/USD never moves anything. */}
-        <button
-          type="button"
-          className="btn-ghost btn-compact"
-          disabled={busy}
-          title={
-            canFill
-              ? r.fill.rule
-                  .replace("{pct}", String(costs.markup))
-                  .replace("{rate}", String(costs.usdRate))
-              : r.fill.notSet
-          }
-          onClick={() => (canFill ? fillUsd() : toast(r.fill.notSet))}
-        >
-          {r.fill.button}
-        </button>
-        <button
-          type="button"
-          className="btn-ghost btn-compact"
-          onClick={() => setTesting(true)}
-        >
+          </p>
+        ) : null}
+        <span className="flex-1" />
+        <button type="button" className="btn-ghost btn-compact" onClick={() => setTesting(true)}>
           {r.testOrder}
         </button>
-        <button
-          type="button"
-          className="btn btn-compact"
-          onClick={() => setPanel(emptyForm())}
-        >
+        <button type="button" className="btn btn-compact" onClick={() => setPanel(emptyForm())}>
           <Plus aria-hidden className="size-4" />
           {r.addService}
         </button>
@@ -451,109 +398,89 @@ export function RatesTab({
       />
 
       <div className="rounded-[14px] border border-line bg-card">
-        <div className="hidden grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid">
+        <div className={`hidden gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid ${COLS}`}>
           <span>{r.service}</span>
           <span>{r.from}</span>
-          <span className="flex items-center gap-1.5" title={r.hidden}>
-            {r.min}
-            <EyeOff aria-hidden className="size-4" />
-            <span className="sr-only">({r.hidden})</span>
-          </span>
+          <span>{r.min}</span>
+          <span>{r.colCost}</span>
+          <span>{r.colProfit}</span>
           <span>{r.package}</span>
           <span />
         </div>
         <ul ref={list}>
           {rows.map((row) => {
             const draft = drafts[view][row.key];
-            const problem = checked.has(row.key)
-              ? checkDraft(draft, view)
-              : null;
+            const problem = checked.has(row.key) ? checkDraft(draft, view) : null;
             const bad = problem ? badFields(draft, view) : [];
             const name = nameOf(row);
             const off = row.active === false;
+            const gain = profitOf(row);
+            const level = gain ? profitLevel(gain.price) : null;
+            const minLevel = gain ? profitLevel(gain.min) : null;
+            const tone = (l: ReturnType<typeof profitLevel> | null) => (l === "good" ? "text-ok" : l === "mid" ? "text-warn-text" : "text-danger");
+            const chip = level === "good" ? "bg-ok-soft text-ok" : level === "mid" ? "bg-warn-soft text-warn-text" : "bg-danger/10 text-danger";
             // USD typed by hand (not PKR + abroad %): the whole row turns light grey.
-            const ownRow =
-              view === "USD" &&
-              (["low", "min"] as const).some((f) => {
-                const want = toUsd(parseMoney(drafts.PKR[row.key][f]), costs);
-                return want != null && draft[f].trim() !== "" && parseMoney(draft[f]) !== want;
-              });
+            const ownRow = (["low", "min"] as const).some((f) => {
+              const want = toUsd(parseMoney(drafts.PKR[row.key][f]), costs);
+              return want != null && drafts.USD[row.key][f].trim() !== "" && parseMoney(drafts.USD[row.key][f]) !== want;
+            });
             return (
               <li
                 title={ownRow ? r.ownUsd : undefined}
                 key={row.key}
-                className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 border-t border-line px-4 py-3 first:border-t-0 md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))_minmax(0,1.15fr)_2.75rem] md:items-center ${isChanged(row, draft, view) ? "bg-soft/40" : ownRow ? "bg-inset" : ""}`}
+                className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] gap-3 border-t border-line px-4 py-3 first:border-t-0 md:items-center ${COLS_MD} ${isChanged(row, draft, view) ? "bg-soft/40" : ownRow ? "bg-inset" : ""}`}
               >
-                <div className="col-span-2 flex min-w-0 items-start gap-2 md:col-span-1">
-                <div className={`min-w-0 flex-1 ${off ? "opacity-60" : ""}`}>
-                  <button
-                    type="button"
-                    className="text-left font-bold hover:text-accent hover:underline"
-                    onClick={() => setPanel(formFrom(row))}
-                  >
+                <div className={`col-span-2 min-w-0 md:col-span-1 ${off ? "opacity-60" : ""}`}>
+                  <button type="button" className="text-left font-bold hover:text-accent hover:underline" onClick={() => setPanel(formFrom(row))}>
                     {name}
                   </button>
                   {off ? (
-                    <span className="ml-2 rounded-full bg-line/60 px-2 py-0.5 text-xs font-semibold text-muted">
-                      {r.hiddenChip}
-                    </span>
+                    <span className="ml-2 rounded-full bg-line/60 px-2 py-0.5 text-xs font-semibold text-muted">{r.hiddenChip}</span>
                   ) : null}
                   <p className="text-sm text-muted">
                     {unitLine(row)}
                     {off ? ` · ${r.hiddenLine}` : ""}
                   </p>
                 </div>
-                {(() => {
-                  const loss = lossOf(row);
-                  return loss ? (
-                    <WarnTip
-                      label={r.belowCostLabel.replace("{name}", name)}
-                      text={r.belowCostTip
-                        .replace("{cost}", `Rs ${Math.round(loss.cost).toLocaleString("en-US")}`)
-                        .replace("{min}", loss.min)
-                        .replace("{loss}", `Rs ${Math.round(loss.cost - loss.minRs).toLocaleString("en-US")}`)}
-                    />
-                  ) : null;
-                })()}
-                </div>
                 <div className="row-start-1 col-start-3 md:row-start-auto md:col-start-auto md:order-last">
                   <RowMenu
                     label={r.more.replace("{name}", name)}
                     items={[
-                      {
-                        text: r.editService,
-                        onClick: () => setPanel(formFrom(row)),
-                      },
-                      {
-                        text: off ? r.show : r.hide,
-                        onClick: () => void setActive(row, off),
-                      },
-                      {
-                        text: r.deleteService,
-                        onClick: () => void askDelete(row),
-                        danger: true,
-                      },
+                      { text: r.editService, onClick: () => setPanel(formFrom(row)) },
+                      { text: off ? r.show : r.hide, onClick: () => void setActive(row, off) },
+                      { text: r.deleteService, onClick: () => void askDelete(row), danger: true },
                     ]}
                   />
                 </div>
-                <div className={off ? "opacity-60" : ""}>
-                  {input(row, "low", r.from, bad.includes("low"))}
+                <div className={off ? "opacity-60" : ""}>{input(row, "low", r.from, bad.includes("low"))}</div>
+                <div className={`md:col-span-1 ${off ? "opacity-60" : ""}`}>{input(row, "min", r.min, bad.includes("min"))}</div>
+                <div className="tabular-nums">
+                  <span className="text-sm text-muted md:sr-only">{r.colCost}: </span>
+                  {gain ? (
+                    <>
+                      <b>{`Rs ${gain.cost.toLocaleString("en-US")}`}</b>
+                      <span className="block text-sm text-muted">{unitOf(row)}</span>
+                    </>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
                 </div>
-                <div
-                  className={`col-span-2 md:col-span-1 ${off ? "opacity-60" : ""}`}
-                >
-                  {input(row, "min", r.min, bad.includes("min"))}
+                <div className="flex items-center gap-1.5 tabular-nums">
+                  <span className="text-sm text-muted md:sr-only">{r.colProfit}: </span>
+                  {gain ? (
+                    <>
+                      <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-[13px] font-bold ${chip}`}>{gain.price}%</span>
+                      <span className={`text-xs ${tone(minLevel)} ${minLevel === "bad" ? "font-bold" : ""}`}>{r.minPct.replace("{pct}", String(gain.min))}</span>
+                    </>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
                 </div>
                 <div className="col-span-3 flex flex-wrap items-center gap-1.5 md:col-span-1">
-                  <span className="text-sm text-muted md:sr-only">
-                    {r.package}:
-                  </span>
+                  <span className="text-sm text-muted md:sr-only">{r.package}:</span>
                   {row.steps && row.steps.length > 0 ? (
                     row.steps.map((step) => (
-                      <span
-                        key={step.qty}
-                        className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-ok tabular-nums"
-                      >
+                      <span key={step.qty} className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-ok tabular-nums">
                         {step.qty}+ −{step.pct}%
                       </span>
                     ))
@@ -562,10 +489,7 @@ export function RatesTab({
                   )}
                 </div>
                 {problem ? (
-                  <p
-                    id={`${row.key}-error`}
-                    className="col-span-3 text-sm font-bold text-accent md:col-span-5"
-                  >
+                  <p id={`${row.key}-error`} className="col-span-3 text-sm font-bold text-accent md:col-span-7">
                     {r.fieldErrors[problem]}
                   </p>
                 ) : null}
@@ -575,14 +499,9 @@ export function RatesTab({
         </ul>
       </div>
 
-      <Collapse show={belowList.length > 0} gap={16}>
-        <p className="flex items-start gap-2 rounded-[10px] border border-line bg-soft/60 p-3.5 text-sm">
-          <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none text-accent" />
-          {r.belowCostNote.replace("{list}", belowList.map(nameOf).join(", "))}
-        </p>
-      </Collapse>
+      <p className="text-sm leading-relaxed text-muted">{r.listNote.replace("{pct}", String(costs.markup ?? 0))}</p>
 
-      <Collapse show={view === "PKR" && missing.length > 0} gap={16}>
+      <Collapse show={missing.length > 0} gap={16}>
         <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft p-3.5 text-sm text-warn-text">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
           {r.missingPkr.replace("{list}", missing.map(nameOf).join(", "))}
@@ -722,42 +641,6 @@ export function RatesTab({
 }
 
 /** Small "⋯" menu for one row. Closes on a pick, a click outside or Escape. */
-/** Orange ⚠ next to a service name; tap or click shows why (works on phones, unlike a hover title). */
-function WarnTip({ label, text }: { label: string; text: string }) {
-  // Computer: hover (or keyboard focus) shows it, a click does nothing. Phone (no hover): a tap opens it.
-  const [pinned, setPinned] = useState(false);
-  const [hover, setHover] = useState(false);
-  const open = pinned || hover;
-  const setOpen = setPinned;
-  const box = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: MouseEvent) => !box.current?.contains(event.target as Node) && setOpen(false);
-    const key = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", key);
-    };
-  }, [open]);
-  return (
-    <span ref={box} className="relative flex-none" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <button type="button" aria-label={label} aria-expanded={open}
-        onPointerUp={(e) => e.pointerType === "touch" && setOpen((o) => !o)}
-        onFocus={() => setHover(true)} onBlur={() => setHover(false)}
-        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-soft">
-        <TriangleAlert aria-hidden className="size-[18px]" />
-      </button>
-      {open ? (
-        <span role="status" className="absolute top-full right-0 z-20 mt-1 w-64 rounded-[10px] border border-line bg-card p-3 text-sm shadow-lg">
-          {text}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
 function RowMenu({
   label,
   items,
@@ -836,6 +719,8 @@ function CostStrip({
   const [markup, setMarkup] = useState(
     costs.markup == null ? "" : String(costs.markup),
   );
+  const [target, setTarget] = useState(costs.targetProfit == null ? "" : String(costs.targetProfit));
+  const [revision, setRevision] = useState(costs.revisionPct == null ? "" : String(costs.revisionPct));
   const [bad, setBad] = useState(false);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLFormElement>(null);
@@ -865,19 +750,24 @@ function CostStrip({
     const a = costs.manualPerHour ?? null;
     const b = read(rate);
     const m = read(markup);
+    const g = read(target);
+    const v = read(revision);
     if (
       (rate.trim() && (b === null || b <= 0)) ||
-      (markup.trim() && (m === null || m <= 0 || m > 500))
+      (markup.trim() && (m === null || m <= 0 || m > 500)) ||
+      g === null || g < 1 || g > 80 ||
+      v === null || v > 100
     )
       return fail();
     setBusy(true);
     const db = createClient();
-    const [one, two] = await Promise.all([
+    const [one, two, three] = await Promise.all([
       db.rpc("save_studio_costs", { p_cost: a, p_rate: b }),
       db.rpc("save_abroad_markup", { p_pct: m }),
+      db.rpc("save_profit_settings", { p: { target: g, lowest: Math.min(costs.lowestProfit ?? 15, g), revision: v } }),
     ]);
     setBusy(false);
-    if (one.error || two.error) return fail();
+    if (one.error || two.error || three.error) return fail();
     setEditing(false);
     onSaved();
   }
@@ -888,7 +778,7 @@ function CostStrip({
         {/* Values and the note wrap on the left; Edit always stays top right. */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1.5">
           <span>
-            <span className="text-muted">{c.perHour}</span>{" "}
+            <span className="text-muted">{c.studioHour}</span>{" "}
             {costs.perHour == null ? (
               <Link href="/settings/costs" className="text-xs font-semibold text-accent underline underline-offset-2">
                 {c.needArtist}
@@ -916,8 +806,19 @@ function CostStrip({
               )}
             </b>
           </span>
-          <span className="min-w-0 flex-1 basis-60 text-xs text-muted">
-            {c.note}
+          <span>
+            <span className="text-muted">{c.target}</span>{" "}
+            <b className="tabular-nums">
+              {costs.targetProfit == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>{count(costs.targetProfit)}%</>}
+            </b>{" "}
+            <span className="text-muted">{c.targetOf}</span>
+          </span>
+          <span>
+            <span className="text-muted">{c.revisions}</span>{" "}
+            <b className="tabular-nums">
+              {costs.revisionPct == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>+{count(costs.revisionPct)}%</>}
+            </b>{" "}
+            <span className="text-muted">{c.revisionsTime}</span>
           </span>
         </div>
         <button
@@ -942,6 +843,8 @@ function CostStrip({
       {[
         { label: c.usdRate, value: rate, set: setRate, pct: false },
         { label: c.markupField, value: markup, set: setMarkup, pct: true },
+        { label: c.targetField, value: target, set: setTarget, pct: true },
+        { label: c.revisionField, value: revision, set: setRevision, pct: true },
       ].map((f) => (
         <label key={f.label} className="flex flex-col gap-1">
           <span className="text-muted">{f.label}</span>
@@ -977,7 +880,7 @@ function CostStrip({
           {c.save}
         </button>
       </div>
-      {bad ? <p className="basis-full font-bold text-accent">{c.bad}</p> : null}
+      {bad ? <p className="basis-full font-bold text-accent">{c.saveFailed}</p> : null}
     </form>
   );
 }

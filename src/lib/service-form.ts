@@ -38,6 +38,10 @@ export type Costs = {
   fromTeam?: boolean;
   manualPerHour?: number | null;
   studioPart?: number | null;
+  /** Studio-wide: the profit the studio aims for (% of the price), the lowest it accepts, and extra time for revisions (%). */
+  targetProfit?: number | null;
+  lowestProfit?: number | null;
+  revisionPct?: number | null;
 };
 
 /** USD from a PKR price: plus the abroad %, at the dollar rate, rounded up to a whole dollar. Null when not set up. */

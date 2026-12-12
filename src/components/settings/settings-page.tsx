@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
-import type { Currency } from "@/lib/order";
 import type { RateRow } from "@/lib/rates";
 import type { Costs } from "@/lib/service-form";
 import type { SettingKey } from "@/lib/settings";
@@ -36,8 +35,6 @@ export function SettingsPage({
 }) {
   const { t } = useLanguage();
   const section = sectionOf(usePathname());
-  // Kept here: the table below starts fresh after a save, but the chosen list stays.
-  const [cur, setCur] = useState<Currency>("PKR");
   // Numbers count up once, only when the page opens on Services.
   const [opened, setOpened] = useState(section !== "services");
 
@@ -55,8 +52,6 @@ export function SettingsPage({
         key={JSON.stringify(rows)}
         rows={rows}
         costs={costs}
-        cur={cur}
-        setCur={setCur}
         intro={!opened}
         onIntroDone={() => setOpened(true)}
         teamHoursPerDay={teamHoursPerDay}
@@ -69,7 +64,7 @@ export function SettingsPage({
   };
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4">
+    <div className={`mx-auto flex flex-col gap-4 ${section === "services" ? "max-w-5xl" : "max-w-4xl"}`}>
       {/* All stay mounted so unsaved rates survive a look at another section. */}
       {SETTINGS_SECTIONS.map((key) => (
         // "enter" replays its fade each time a section is shown again.
