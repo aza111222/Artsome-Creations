@@ -1,7 +1,7 @@
 # STATUS — roz ka haal (70 lines se kam)
 
 <!-- progress:auto -->
-**Progress:** Task 7/8 (88%) · Plan 0/6 (0%)
+**Progress:** Task 8/9 (89%) · Plan 0/6 (0%)
 <!-- /progress:auto -->
 
 > Percent checkboxes se compute hota hai. Manually change mat karo.
@@ -16,6 +16,9 @@
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
+- (12 Dec) Task/branch: `claude/services-redesign-*` — Services/Costs/Test order redesign (board: "Artsome Services redesign board" artifact, Aza ne approve kiya).
+- Phase 1 ho gaya: DB (online, additive) `20261212100000_profit_settings.sql` (target profit %, lowest profit %, revision % studio-wide + `save_profit_settings`); Services list = Price | Minimum (USD chhota field ke andar) | Cost | Profit chip + min % | Package; strip mein Target profit + Revisions; PKR/USD toggle hat gaya; panel: summary (revisions line + sample order), Price + profit under boxes, "For 35% profit" suggestion, USD ek line + Change, add-ons UI hidden (data waisa hi); Costs page simple; Test order mein "Artists on it" (1/2/3); remove X = 28px circle on hover (44px tap) + Undo.
+- Phase 2 baqi (Aza ka plan): Tasks library tab (Name, Part, Counts per second/once, hours 10 s ke liye type), panel mein steps library se (hours read-only), Difficulty (Simple/Medium/Hard x1/x1.3/x1.7 per Part), Salesperson quote mein extra steps, phone par swipe-to-remove (soft red full-height block, option 3). DB changes online se pehle Aza ki ijazat (12 Dec ko di thi: "DB ke liye meri permission hay, go ahead").
 - Task/branch: Costs + Services + Edit panel + Test order (owner ki nayi spec, `main`)
 - Aakhri commit: `1b61de0` (order prices + add-ons + productive rate + test order) + utilization bar brand colour
 - Ho chuka:
