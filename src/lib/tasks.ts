@@ -78,9 +78,9 @@ export function basisFor(unit: "second" | "each" | "minute"): Exclude<TaskBasis,
 }
 
 /** "0.8 h per second" style text parts: the number and its short unit. */
-export function hoursText(task: Pick<Task, "basis" | "hours">, unitShort: { second: string; item: string; order: string }): string {
+export function hoursText(task: Pick<Task, "basis" | "hours">, unitShort: { second: string; item: string }): string {
   const n = String(round2(task.hours));
-  return `${n} h${unitShort[task.basis]}`;
+  return `${n} h${task.basis === "order" ? "" : unitShort[task.basis]}`;
 }
 
 export function taskError(error: { message?: string }) {

@@ -68,22 +68,7 @@ if (await firstService.count()) {
   await page.waitForTimeout(300);
   await dialog.screenshot({ path: shot("/panel-service") });
 
-  // Two more steps (one starts empty): one per order, two per second, so the example box shows a full sum.
-  const add = dialog.getByRole("button", { name: /^(Add work step|Work step add karein)$/i });
-  for (let n = 0; n < 2; n++) {
-    await add.click();
-    await page.waitForTimeout(150);
-  }
-  const steps = [
-    { i: 1, name: "Rigging", hours: "4", per: "order" },
-    { i: 2, name: "Rough animate", hours: "1.6", per: "unit" },
-    { i: 3, name: "Inking", hours: "1.2", per: "unit" },
-  ];
-  for (const s of steps) {
-    await dialog.getByLabel(new RegExp(`^Step ${s.i}$`, "i")).fill(s.name);
-    await dialog.getByLabel(new RegExp(`^(Hours|Ghante) ${s.i}$`, "i")).fill(s.hours);
-    await dialog.getByLabel(new RegExp(`^(Applies to|Kis par) ${s.i}$`, "i")).selectOption(s.per);
-  }
+  // Steps come from the Tasks library now (see shot-tasks.mjs for the picker); here the panel is shown as loaded.
   await page.waitForTimeout(400);
   await page.screenshot({ path: shot("/panel-steps") });
   await dialog.screenshot({ path: shot("/panel-steps-only") });

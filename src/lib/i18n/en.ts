@@ -1100,7 +1100,7 @@ const en = {
     colUsed: "Used in",
     parts: { character: "Character", background: "Background", overall: "Overall" },
     bases: { second: "Every second", item: "Every piece", order: "Once per order" },
-    hoursUnit: { second: "/s", item: " each", order: "" },
+    hoursUnit: { second: "/s", item: " each" },
     usedIn: "{n} services",
     usedOne: "1 service",
     empty: "No tasks yet. Add the first one.",

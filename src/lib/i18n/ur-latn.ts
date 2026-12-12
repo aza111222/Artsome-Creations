@@ -1102,7 +1102,7 @@ const urLatn: Dictionary = {
     colUsed: "Kahan use",
     parts: { character: "Character", background: "Background", overall: "Overall" },
     bases: { second: "Har second", item: "Har piece", order: "Order mein ek dafa" },
-    hoursUnit: { second: "/s", item: " har ek", order: "" },
+    hoursUnit: { second: "/s", item: " har ek" },
     usedIn: "{n} services",
     usedOne: "1 service",
     empty: "Abhi koi task nahi. Pehla add karein.",
