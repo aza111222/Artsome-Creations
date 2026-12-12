@@ -29,7 +29,7 @@ const session = {
 const shot = (name) => `${OUT}/${name}${TAG}.png`;
 
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.SHOT_CHROMIUM || undefined });
 const ctx = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1, colorScheme: DARK ? "dark" : "light" });
 await ctx.addInitScript(
   ([lang, dark]) => {

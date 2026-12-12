@@ -23,3 +23,6 @@ export function suggestPrice(cost: number, targetPct: number, step = 100): numbe
 export function withRevisions(hours: number, revisionPct: number): number {
   return Math.round(hours * (1 + Math.max(0, revisionPct) / 100) * 100) / 100;
 }
+
+/** Productive hours one artist works in a day (9 h shift minus a 1 h break). Used for "days with 1 artist". */
+export const ARTIST_DAY_HOURS = 8;

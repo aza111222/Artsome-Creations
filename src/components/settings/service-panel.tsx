@@ -5,6 +5,7 @@ import { Plus, TriangleAlert, X, ChevronDown } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { parseMoney } from "@/lib/rates";
+import { ARTIST_DAY_HOURS, profitLevel, profitPct, suggestPrice } from "@/lib/profit";
 import type { WorkStepPer } from "@/lib/rates";
 import {
   checkForm,
@@ -14,7 +15,6 @@ import {
   stepsBelowMin,
   toPayload,
   toUsd,
-  type AddonDraft,
   type Costs,
   type MoneyDraft,
   type ServiceForm,
@@ -45,7 +45,8 @@ export function ServicePanel({
   const { t } = useLanguage();
   const p = t.rates.panel;
   const ref = useRef<HTMLDialogElement>(null);
-  const [form, setForm] = useState(start);
+  // Revision time is one studio number (Services page), not a field here.
+  const [form, setForm] = useState<ServiceForm>(() => ({ ...start, buffer: String(costs.revisionPct ?? start.buffer) }));
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<keyof typeof p.errors | null>(null);
@@ -53,7 +54,7 @@ export function ServicePanel({
   const [ownUsd, setOwnUsd] = useState<Record<keyof MoneyDraft, boolean>>({ price: false, min: false, order: false, orderMin: false });
   // Package discount, file types and visibility stay folded away until needed (or a package step is wrong).
   const [more, setMore] = useState(false);
-  const [addonsOpen, setAddonsOpen] = useState(false);
+  const [usdOpen, setUsdOpen] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -76,8 +77,25 @@ export function ServicePanel({
   const shown = tried ? errors : {};
   const below = new Set(stepsBelowMin(form));
   const showMore = more || below.size > 0 || Boolean(errors.step);
-  const showAddons = addonsOpen || Boolean(tried && errors.addon);
+  const showUsd = usdOpen || Boolean(tried && errors.usd);
   const gain = profit(form, costs);
+  // What the studio's revision time adds to the cost, per unit and for the setup.
+  const revisionCost = {
+    unit: costs.perHour != null ? (gain.unitHours - gain.perUnitHours) * costs.perHour : 0,
+    order: costs.perHour != null ? (gain.orderHours - gain.fixedOrderHours) * costs.perHour : 0,
+  };
+  // A small sample order, so the Owner sees what a real one takes: 10 seconds, 5 pieces or 1 minute, with one artist.
+  const sampleQty = form.unit === "second" ? 10 : form.unit === "each" ? 5 : 1;
+  const sampleHours = Math.round((sampleQty * gain.unitHours + gain.orderHours) * 10) / 10;
+  const sample =
+    gain.unitHours + gain.orderHours > 0
+      ? {
+          qty: sampleQty,
+          hours: sampleHours,
+          days: Math.max(1, Math.ceil(sampleHours / ARTIST_DAY_HOURS)),
+          cost: costs.perHour != null ? Math.round(sampleQty * (gain.cost ?? 0) + (gain.orderCost ?? 0)) : null,
+        }
+      : null;
   const unitWord = p.units[form.unit].replace("per ", "");
   const pluralWord = p.unitPlural[form.unit];
   // Per minute is kept only for a service that already sells that way; new services pick second or piece.
@@ -112,6 +130,13 @@ export function ServicePanel({
     setBusy(false);
   }
 
+  // Typing PKR fills USD (+ abroad %), unless the Owner typed USD himself in this sheet.
+  const changePkr = (field: keyof MoneyDraft, value: string) => {
+    const follow = !ownUsd[field];
+    const after = toUsd(parseMoney(value), costs);
+    set({ pkr: { ...form.pkr, [field]: value }, ...(follow && after != null ? { usd: { ...form.usd, [field]: String(after) } } : {}) });
+  };
+
   const box = (cur: "usd" | "pkr", field: keyof MoneyDraft, label: string, invalid: boolean) => (
     <label className="flex min-w-0 flex-col gap-1">
       <span className="sr-only">{`${cur.toUpperCase()} ${label}`}</span>
@@ -130,15 +155,43 @@ export function ServicePanel({
               setOwnUsd((o) => ({ ...o, [field]: true }));
               return set({ usd: { ...form.usd, [field]: value } });
             }
-            // Typing PKR fills USD (+ abroad %), unless the Owner typed USD himself in this sheet.
-            const follow = !ownUsd[field];
-            const after = toUsd(parseMoney(value), costs);
-            set({ pkr: { ...form.pkr, [field]: value }, ...(follow && after != null ? { usd: { ...form.usd, [field]: String(after) } } : {}) });
+            changePkr(field, value);
           }}
         />
       </span>
     </label>
   );
+
+  // Setup row shows when the service has once-per-order steps or already has a setup price.
+  const showSetup = gain.fixedOrderHours > 0 || form.pkr.order.trim() !== "" || form.usd.order.trim() !== "";
+  // Profit under a price box: green from 30%, yellow from 15%, red below.
+  const profitLine = (price: number | null, cost: number | null) => {
+    if (price == null || cost == null || cost <= 0) return <span />;
+    const pct = profitPct(price, cost);
+    const level = profitLevel(pct);
+    return (
+      <span className={`text-xs font-semibold tabular-nums ${level === "good" ? "text-ok" : level === "mid" ? "text-warn-text" : "text-danger"}`}>
+        {p.profitPct.replace("{pct}", String(pct))}
+      </span>
+    );
+  };
+  // Price that earns the studio's target profit (rounded up to the next 100), when it differs from what is typed.
+  const target = costs.targetProfit ?? null;
+  const suggestion =
+    target != null && gain.cost != null
+      ? {
+          unit: (() => {
+            const want = suggestPrice(gain.cost, target);
+            const typed = parseMoney(form.pkr.price);
+            return want != null && (typed == null || typed < want) ? want : null;
+          })(),
+          order: (() => {
+            const want = gain.orderCost != null ? suggestPrice(gain.orderCost, target) : null;
+            const typed = parseMoney(form.pkr.order);
+            return showSetup && want != null && (typed == null || typed < want) ? want : null;
+          })(),
+        }
+      : null;
 
   const fieldError = (key: keyof typeof p.errors) => (shown[key as keyof typeof shown] ? <p className="text-sm font-bold text-accent">{p.errors[key]}</p> : null);
 
@@ -198,7 +251,7 @@ export function ServicePanel({
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-semibold">{p.workSteps}</legend>
+          <legend className="text-lg font-semibold">{p.workSteps}</legend>
           <span className="-mt-1 text-xs text-muted">{p.workStepsHint}</span>
           {form.workSteps.length > 0 ? (
             <>
@@ -271,23 +324,7 @@ export function ServicePanel({
               {p.addWorkStep}
             </button>
           ) : null}
-          {/* Revision buffer: the hours above already include a first guess for revisions. */}
-          <label className="flex items-center justify-between gap-3">
-            <span className="text-sm">{p.bufferLabel}</span>
-            <span className="flex items-center gap-1.5">
-              <input
-                className="field w-20 !bg-card text-center tabular-nums"
-                inputMode="decimal"
-                aria-label={p.bufferLabel}
-                aria-invalid={Boolean(shown.buffer)}
-                value={form.buffer}
-                onChange={(e) => set({ buffer: e.target.value })}
-              />
-              <span className="text-sm text-muted">%</span>
-            </span>
-          </label>
-          {fieldError("buffer")}
-          {/* One box: the hours and what they cost, per unit and once per order. */}
+          {/* One box: the hours and what they cost, per unit and once per order; revisions are a studio number. */}
           {form.workSteps.length > 0 && (gain.perUnitHours > 0 || gain.fixedOrderHours > 0) ? (
             <div className="flex flex-col gap-1 rounded-[10px] bg-inset px-3 py-2 text-sm tabular-nums">
               {gain.perUnitHours > 0 ? (
@@ -301,10 +338,28 @@ export function ServicePanel({
                 </span>
               ) : null}
               {gain.fixedOrderHours > 0 ? (
-                <span className={gain.perUnitHours > 0 ? "text-muted" : undefined}>
+                <span>
                   {costs.perHour != null
                     ? p.sumCostOrder.replace("{hours}", String(gain.orderHours)).replace("{cost}", rs(gain.orderCost ?? 0))
                     : p.sumOrder.replace("{hours}", String(gain.fixedOrderHours))}
+                </span>
+              ) : null}
+              {costs.perHour != null && gain.bufferPct > 0 ? (
+                <span className="text-muted">
+                  {p.sumRevisions
+                    .replace("{pct}", String(gain.bufferPct))
+                    .replace("{unitCost}", `${rs(revisionCost.unit)} ${p.per} ${unitWord}`)
+                    .replace("{setup}", gain.fixedOrderHours > 0 ? p.sumRevisionsSetup.replace("{cost}", rs(revisionCost.order)) : "")}
+                </span>
+              ) : null}
+              {sample ? (
+                <span className="text-muted">
+                  {p.sumSample
+                    .replace("{n}", String(sample.qty))
+                    .replace("{units}", pluralWord)
+                    .replace("{hours}", String(sample.hours))
+                    .replace("{days}", String(sample.days))
+                    .replace("{cost}", sample.cost == null ? "—" : rs(sample.cost))}
                 </span>
               ) : null}
             </div>
@@ -313,45 +368,94 @@ export function ServicePanel({
         </fieldset>
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-sm font-semibold">{p.prices}</legend>
+          <legend className="mb-1 text-lg font-semibold">{p.prices}</legend>
 
-          {/* Per unit */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">{p.priceGroupUnit.replace("{unit}", unitWord)}</span>
-            <div className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2.5">
+          {/* PKR is the price list; profit shows right under each box. */}
+          <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-2.5 gap-y-1">
+            <span />
+            <span className="text-xs text-muted">{p.price}</span>
+            <span className="text-xs text-muted">{p.min}</span>
+            <b className="pt-3 text-sm leading-tight">{p.priceRowUnit.replace("{unit}", unitWord)}</b>
+            {box("pkr", "price", p.price, Boolean(shown.pkr))}
+            {box("pkr", "min", p.min, Boolean(shown.pkr))}
+            <span />
+            {profitLine(parseMoney(form.pkr.price), gain.cost)}
+            {profitLine(parseMoney(form.pkr.min), gain.cost)}
+            {showSetup ? (
+              <>
+                <b className="pt-3 text-sm leading-tight">
+                  {p.setup}
+                  <span className="block text-xs font-normal text-muted">{p.once}</span>
+                </b>
+                {box("pkr", "order", p.price, Boolean(shown.order))}
+                {box("pkr", "orderMin", p.min, Boolean(shown.order))}
+                <span />
+                {profitLine(parseMoney(form.pkr.order), gain.orderCost)}
+                {profitLine(parseMoney(form.pkr.orderMin), gain.orderCost)}
+              </>
+            ) : null}
+          </div>
+          <span className="text-xs text-muted">{p.pkrEmpty}</span>
+          {fieldError("pkr")}
+          {fieldError("order")}
+
+          {/* The price that would earn the studio's target profit. */}
+          {suggestion && (suggestion.unit != null || suggestion.order != null) ? (
+            <div className="flex flex-col gap-0.5 rounded-[10px] bg-inset px-3 py-2.5 text-sm">
+              <div className="flex items-center gap-2.5">
+                <span className="min-w-0 flex-1 tabular-nums">
+                  {p.suggest.replace("{pct}", String(costs.targetProfit))}{" "}
+                  {suggestion.unit != null ? <b>{`${rs(suggestion.unit)} ${p.per} ${unitWord}`}</b> : null}
+                  {suggestion.unit != null && suggestion.order != null ? ", " : ""}
+                  {suggestion.order != null ? <b>{`${rs(suggestion.order)} ${p.setup.toLowerCase()}`}</b> : null}
+                </span>
+                <button
+                  type="button"
+                  className="min-h-9 flex-none text-sm font-semibold text-accent"
+                  onClick={() => {
+                    if (suggestion.unit != null) changePkr("price", String(suggestion.unit));
+                    if (suggestion.order != null) changePkr("order", String(suggestion.order));
+                  }}
+                >
+                  {p.use}
+                </button>
+              </div>
+              <span className="text-xs text-muted">{p.studioTarget.replace("{pct}", String(costs.targetProfit))}</span>
+            </div>
+          ) : null}
+
+          {/* USD follows PKR; it stays one quiet line until the Owner wants to change it. */}
+          <div className="flex items-start gap-2.5 text-sm leading-snug">
+            <span className="min-w-0 flex-1 text-muted tabular-nums">
+              {p.usdFollows.replace("{pct}", String(costs.markup ?? 0))}{" "}
+              {parseMoney(form.usd.price) != null ? (
+                <>
+                  {`${usd(parseMoney(form.usd.price)!)} · ${p.min.toLowerCase()} ${usd(parseMoney(form.usd.min) ?? 0)} ${p.per} ${unitWord}`}
+                  {showSetup && parseMoney(form.usd.order) != null ? `, ${p.setup.toLowerCase()} ${usd(parseMoney(form.usd.order)!)} · ${usd(parseMoney(form.usd.orderMin) ?? 0)}` : ""}
+                </>
+              ) : null}
+            </span>
+            <button type="button" className="min-h-9 flex-none text-sm font-semibold text-accent" aria-expanded={showUsd} onClick={() => setUsdOpen(!showUsd)}>
+              {showUsd ? p.usdHide : p.change}
+            </button>
+          </div>
+          {showUsd ? (
+            <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2">
               <span />
               <span className="text-xs text-muted">{p.price}</span>
               <span className="text-xs text-muted">{p.min}</span>
-              <span className="text-sm font-bold">PKR</span>
-              {box("pkr", "price", p.price, Boolean(shown.pkr))}
-              {box("pkr", "min", p.min, Boolean(shown.pkr))}
-              <span className="text-sm font-bold">USD</span>
+              <b className="text-sm">USD</b>
               {box("usd", "price", p.price, Boolean(shown.usd))}
               {box("usd", "min", p.min, Boolean(shown.usd))}
+              {showSetup ? (
+                <>
+                  <b className="text-sm leading-tight">USD {p.setup.toLowerCase()}</b>
+                  {box("usd", "order", p.price, Boolean(shown.order))}
+                  {box("usd", "orderMin", p.min, Boolean(shown.order))}
+                </>
+              ) : null}
             </div>
-          </div>
-
-          {/* Per order */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">{p.priceGroupOrder}</span>
-            <div className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2.5">
-              <span />
-              <span className="text-xs text-muted">{p.price}</span>
-              <span className="text-xs text-muted">{p.min}</span>
-              <span className="text-sm font-bold">PKR</span>
-              {box("pkr", "order", p.price, Boolean(shown.order))}
-              {box("pkr", "orderMin", p.min, Boolean(shown.order))}
-              <span className="text-sm font-bold">USD</span>
-              {box("usd", "order", p.price, Boolean(shown.order))}
-              {box("usd", "orderMin", p.min, Boolean(shown.order))}
-            </div>
-            <span className="text-xs text-muted">{p.orderHint}</span>
-          </div>
-
-          <span className="text-xs text-muted">
-            {costs.usdRate != null && costs.markup != null ? `${p.usdAuto.replace("{pct}", String(costs.markup))} ` : ""}
-            {p.pkrEmpty}
-          </span>
+          ) : null}
           {/* Old USD that no longer matches PKR + abroad %: one tap fills it again. */}
           {usdOff ? (
             <button type="button" className="self-start text-xs font-semibold text-accent underline underline-offset-2"
@@ -370,42 +474,8 @@ export function ServicePanel({
             </button>
           ) : null}
           {fieldError("usd")}
-          {fieldError("pkr")}
-          {fieldError("order")}
 
-          <div className="mt-1 flex flex-col gap-1 rounded-[10px] bg-inset px-3 py-2.5 text-[13.5px]">
-            {costs.perHour == null ? (
-              <span className="text-muted">{p.noCost}</span>
-            ) : gain.pkr == null && gain.pkrOrder == null && gain.usd == null && gain.usdOrder == null ? (
-              <span className="text-muted">{p.noHours}</span>
-            ) : (
-              <>
-                {gain.pkr && gain.pkr.gain >= 0 ? (
-                  <span className="font-semibold text-ok">{p.profitPkr.replace("{min}", rs(gain.pkr.min)).replace("{gain}", rs(gain.pkr.gain)).replace("{pct}", String(gain.pkr.pct))}</span>
-                ) : null}
-                {gain.pkrOrder && gain.pkrOrder.gain >= 0 ? (
-                  <span className="font-semibold text-ok">
-                    {p.profitPkrOrder.replace("{min}", rs(gain.pkrOrder.min)).replace("{gain}", rs(gain.pkrOrder.gain)).replace("{pct}", String(gain.pkrOrder.pct))}
-                  </span>
-                ) : null}
-                {gain.usd && gain.usd.gain >= 0 ? (
-                  <span className="font-semibold text-ok">
-                    {p.profitUsd.replace("{min}", usd(gain.usd.min)).replace("{inRs}", rs(gain.usd.inRs)).replace("{gain}", rs(gain.usd.gain)).replace("{pct}", String(gain.usd.pct))}
-                  </span>
-                ) : null}
-                {gain.usdOrder && gain.usdOrder.gain >= 0 ? (
-                  <span className="font-semibold text-ok">
-                    {p.profitUsdOrder
-                      .replace("{min}", usd(gain.usdOrder.min))
-                      .replace("{inRs}", rs(gain.usdOrder.inRs))
-                      .replace("{gain}", rs(gain.usdOrder.gain))
-                      .replace("{pct}", String(gain.usdOrder.pct))}
-                  </span>
-                ) : null}
-                {costs.usdRate == null ? <span className="text-muted">{p.noRate}</span> : null}
-              </>
-            )}
-          </div>
+          {costs.perHour == null ? <p className="text-xs text-muted">{p.noCost}</p> : null}
           {gain.pkr && gain.pkr.gain < 0 ? (
             <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
@@ -416,156 +486,13 @@ export function ServicePanel({
                 .replace("{loss}", rs(-gain.pkr.gain))}
             </p>
           ) : null}
-          {gain.usd && gain.usd.gain < 0 && !(gain.pkr && gain.pkr.gain < 0) ? (
-            <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
-              <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-              {p.lossUsd
-                .replace("{min}", usd(gain.usd.min))
-                .replace("{inRs}", rs(gain.usd.inRs))
-                .replace("{rate}", rs(costs.usdRate ?? 0))
-                .replaceAll("{unit}", unitWord)
-                .replace("{cost}", rs(gain.cost ?? 0))
-                .replace("{loss}", rs(-gain.usd.gain))
-                .replace("{need}", usd(Math.ceil((gain.cost ?? 0) / (costs.usdRate ?? 1))))}
-            </p>
-          ) : null}
           {gain.pkrOrder && gain.pkrOrder.gain < 0 ? (
             <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
               {p.lossOrderPkr.replace("{min}", rs(gain.pkrOrder.min)).replace("{cost}", rs(gain.orderCost ?? 0)).replace("{loss}", rs(-gain.pkrOrder.gain))}
             </p>
           ) : null}
-          {gain.usdOrder && gain.usdOrder.gain < 0 && !(gain.pkrOrder && gain.pkrOrder.gain < 0) ? (
-            <p className="flex items-start gap-2 rounded-[10px] border border-warn-line bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text">
-              <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-              {p.lossOrderUsd.replace("{min}", usd(gain.usdOrder.min)).replace("{inRs}", rs(gain.usdOrder.inRs)).replace("{cost}", rs(gain.orderCost ?? 0)).replace("{loss}", rs(-gain.usdOrder.gain))}
-            </p>
-          ) : null}
         </fieldset>
-
-        {/* Add-ons: extras with their own hours, price and animation %. */}
-        <button
-          type="button"
-          className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent"
-          aria-expanded={showAddons}
-          onClick={() => setAddonsOpen(!showAddons)}
-        >
-          <ChevronDown aria-hidden className={`size-4 transition-transform ${showAddons ? "rotate-180" : ""}`} />
-          {showAddons ? p.lessAddons : `${p.addonsTitle}${form.addons.length > 0 ? ` (${form.addons.length})` : ""}`}
-        </button>
-        {showAddons ? (
-          <fieldset className="flex flex-col gap-2 rounded-[10px] border border-line p-3">
-            <span className="-mt-1 text-xs text-muted">{p.addonsHint}</span>
-            {form.addons.map((a, i) => {
-              const editA = (patch: Partial<AddonDraft>) =>
-                set({ addons: form.addons.map((row, j) => (j === i ? { ...row, ...patch } : row)) });
-              return (
-                <div key={i} className="flex flex-col gap-2 rounded-[10px] bg-inset p-2.5">
-                  <div className="flex items-center gap-2">
-                    <input
-                      className="field min-w-0 flex-1 !bg-card"
-                      maxLength={40}
-                      placeholder={p.addonNamePh}
-                      aria-label={`${p.addonName} ${i + 1}`}
-                      aria-invalid={Boolean(shown.addon) && !a.name.trim()}
-                      value={a.name}
-                      onChange={(e) => editA({ name: e.target.value })}
-                    />
-                    <button
-                      type="button"
-                      className="btn-icon min-h-11 flex-none text-muted"
-                      aria-label={`${p.removeAddon} ${i + 1}`}
-                      onClick={() => set({ addons: form.addons.filter((_, j) => j !== i) })}
-                    >
-                      <X aria-hidden className="size-4" />
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex flex-col gap-1">
-                      <span className="text-xs text-muted">{p.addonHours}</span>
-                      <input
-                        className="field w-full !bg-card tabular-nums"
-                        inputMode="decimal"
-                        placeholder="0"
-                        aria-label={`${p.addonHours} ${i + 1}`}
-                        aria-invalid={Boolean(shown.addon)}
-                        value={a.hours}
-                        onChange={(e) => editA({ hours: e.target.value })}
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-xs text-muted">{p.addonAnim}</span>
-                      <input
-                        className="field w-full !bg-card tabular-nums"
-                        inputMode="decimal"
-                        placeholder="0"
-                        aria-label={`${p.addonAnim} ${i + 1}`}
-                        aria-invalid={Boolean(shown.addon)}
-                        value={a.animPct}
-                        onChange={(e) => editA({ animPct: e.target.value })}
-                      />
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex flex-col gap-1">
-                      <span className="text-xs text-muted">{p.addonPriceUsd}</span>
-                      <input
-                        className="field w-full !bg-card tabular-nums"
-                        inputMode="decimal"
-                        aria-label={`${p.addonPriceUsd} ${i + 1}`}
-                        aria-invalid={Boolean(shown.addon)}
-                        value={a.usd.price}
-                        onChange={(e) => editA({ usd: { ...a.usd, price: e.target.value } })}
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-xs text-muted">{p.addonMinUsd}</span>
-                      <input
-                        className="field w-full !bg-card tabular-nums"
-                        inputMode="decimal"
-                        aria-label={`${p.addonMinUsd} ${i + 1}`}
-                        aria-invalid={Boolean(shown.addon)}
-                        value={a.usd.min}
-                        onChange={(e) => editA({ usd: { ...a.usd, min: e.target.value } })}
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-xs text-muted">{p.addonPricePkr}</span>
-                      <input
-                        className="field w-full !bg-card tabular-nums"
-                        inputMode="decimal"
-                        aria-label={`${p.addonPricePkr} ${i + 1}`}
-                        value={a.pkr.price}
-                        onChange={(e) => editA({ pkr: { ...a.pkr, price: e.target.value } })}
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-xs text-muted">{p.addonMinPkr}</span>
-                      <input
-                        className="field w-full !bg-card tabular-nums"
-                        inputMode="decimal"
-                        aria-label={`${p.addonMinPkr} ${i + 1}`}
-                        value={a.pkr.min}
-                        onChange={(e) => editA({ pkr: { ...a.pkr, min: e.target.value } })}
-                      />
-                    </label>
-                  </div>
-                </div>
-              );
-            })}
-            {form.addons.length < 20 ? (
-              <button
-                type="button"
-                className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent"
-                onClick={() => set({ addons: [...form.addons, { name: "", hours: "", animPct: "0", usd: { price: "", min: "" }, pkr: { price: "", min: "" } }] })}
-              >
-                <Plus aria-hidden className="size-4" />
-                {p.addAddon}
-              </button>
-            ) : null}
-            {fieldError("addon")}
-          </fieldset>
-        ) : null}
 
         {/* Everything below is for the rare services: packages, file types, visibility. */}
         <button

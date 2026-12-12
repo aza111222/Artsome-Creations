@@ -12,7 +12,7 @@ export const LEAD = "33333333-3333-4333-8333-333333333333";
 const RATES = { rigged_character: [4, 3], animated_emotes: [12, 10], stream_overlay: [40, 32], gif: [15, 12], reel_editing: [25, 20] };
 const UNITS = { rigged_character: "second", animated_emotes: "each", stream_overlay: "each", gif: "each" };
 const HOURS = { rigged_character: 2, animated_emotes: 6, stream_overlay: 10, gif: 4, reel_editing: 1.5 };
-const NUMBERS = { rush_fee_pct: 30, quote_valid_days: 3, advance_pct: 50, max_discount_pct: 15, team_hours_per_day: 16 };
+const NUMBERS = { rush_fee_pct: 30, quote_valid_days: 3, advance_pct: 50, max_discount_pct: 15, team_hours_per_day: 16, target_profit_pct: 35, lowest_profit_pct: 15, revision_buffer_pct: 10 };
 const BUSY_UNTIL = "2027-01-06";
 // Services the Owner added on the Rates page, and package steps.
 let extraServices = [
@@ -449,6 +449,7 @@ function rpc(name, a) {
       { id: "u4", display_name: "Client One", email: "client@example.com", status: "disabled", created_at: "2026-12-04T10:00:00Z", roles: ["client"] },
     ];
   if (name === "save_studio_costs") return (studioCosts = { ...studioCosts, cost_per_hour_pkr: a.p_cost, usd_rate: a.p_rate }), null;
+  if (name === "save_profit_settings") return (NUMBERS.target_profit_pct = a.p.target, NUMBERS.lowest_profit_pct = a.p.lowest, NUMBERS.revision_buffer_pct = a.p.revision, null);
   if (name === "save_abroad_markup") return (studioCosts = { ...studioCosts, abroad_markup_pct: a.p_pct }), null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
   if (name === "save_quote") {
