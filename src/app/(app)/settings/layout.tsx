@@ -55,13 +55,12 @@ async function Settings() {
     supabase.from("studio_numbers").select("key, value").in("key", ["team_hours_per_day", "target_profit_pct", "lowest_profit_pct", "revision_buffer_pct"]),
   ]);
   if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || addons.error || costs.error || expenses.error || team.error || hourCost.error)
-    return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} teamHoursPerDay={null} />;
+    return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} />;
 
   const studioNumber = (key: string) => {
     const v = numbers.data?.find((n) => n.key === key)?.value;
     return v == null ? null : Number(v);
   };
-  const teamHoursPerDay = studioNumber("team_hours_per_day");
   const rows: RateRow[] = types.data.map((t) => {
     const hoursRow = hoursRows.data.find((h) => h.service_key === t.key);
     const rate = rates.data.find((r) => r.service_key === t.key);
@@ -141,7 +140,6 @@ async function Settings() {
         revisionPct: studioNumber("revision_buffer_pct"),
       }}
       kharcha={kharcha}
-      teamHoursPerDay={teamHoursPerDay}
     />
   );
 }

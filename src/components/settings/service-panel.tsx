@@ -20,6 +20,7 @@ import {
   type ServiceForm,
   type Unit,
 } from "@/lib/service-form";
+import { RemoveButton } from "@/components/remove-button";
 import { createClient } from "@/lib/supabase/client";
 
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
@@ -60,6 +61,26 @@ export function ServicePanel({
     const dialog = ref.current;
     openDialog(dialog);
   }, []);
+
+  // A removed step comes back with Undo for a few seconds (nothing is saved until Save).
+  const [undo, setUndo] = useState<{ name: string; restore: () => void } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
+  const offerUndo = (name: string, restore: () => void) => {
+    clearTimeout(undoTimer.current);
+    setUndo({ name, restore });
+    undoTimer.current = setTimeout(() => setUndo(null), 5000);
+  };
+  const removeWork = (i: number) => {
+    const item = form.workSteps[i];
+    set({ workSteps: form.workSteps.filter((_, j) => j !== i) });
+    offerUndo(item.name.trim() || p.workStepName, () => setForm((f) => ({ ...f, workSteps: [...f.workSteps.slice(0, i), item, ...f.workSteps.slice(i)] })));
+  };
+  const removePackage = (i: number) => {
+    const item = form.steps[i];
+    set({ steps: form.steps.filter((_, j) => j !== i) });
+    offerUndo(p.packages, () => setForm((f) => ({ ...f, steps: [...f.steps.slice(0, i), item, ...f.steps.slice(i)] })));
+  };
 
   const set = (patch: Partial<ServiceForm>) => {
     setForm((f) => ({ ...f, ...patch }));
@@ -299,14 +320,7 @@ export function ServicePanel({
                           ))}
                         </select>
                       </div>
-                      <button
-                        type="button"
-                        className="btn-icon min-h-11 text-muted"
-                        aria-label={`${p.removeWorkStep} ${i + 1}`}
-                        onClick={() => set({ workSteps: form.workSteps.filter((_, j) => j !== i) })}
-                      >
-                        <X aria-hidden className="size-4" />
-                      </button>
+                      <RemoveButton label={`${p.removeWorkStep} ${i + 1}`} onClick={() => removeWork(i)} />
                     </Fragment>
                   );
                 })}
@@ -559,14 +573,7 @@ export function ServicePanel({
                       ) : null}
                       {!ok ? <span className="text-muted">—</span> : null}
                     </span>
-                    <button
-                      type="button"
-                      className="btn-icon min-h-11 text-muted"
-                      aria-label={`${p.removeStep} ${i + 1}`}
-                      onClick={() => set({ steps: form.steps.filter((_, j) => j !== i) })}
-                    >
-                      <X aria-hidden className="size-4" />
-                    </button>
+                    <RemoveButton label={`${p.removeStep} ${i + 1}`} onClick={() => removePackage(i)} />
                   </div>
                 );
               })}
@@ -641,6 +648,22 @@ export function ServicePanel({
         ) : null}
 
         <div role="status" className="empty:hidden">
+          {undo ? (
+            <p className="flex items-center gap-3 rounded-[10px] bg-text px-3.5 py-2 text-sm text-card">
+              <span className="min-w-0 flex-1 truncate">{p.removed.replace("{name}", undo.name)}</span>
+              <button
+                type="button"
+                className="min-h-9 flex-none px-2 font-bold text-[#ffb59a]"
+                onClick={() => {
+                  undo.restore();
+                  clearTimeout(undoTimer.current);
+                  setUndo(null);
+                }}
+              >
+                {p.undo}
+              </button>
+            </p>
+          ) : null}
           {failed ? <p className="rounded-[10px] bg-soft p-3 text-sm font-semibold">{p.errors[failed]}</p> : null}
         </div>
 

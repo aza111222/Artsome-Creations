@@ -70,14 +70,12 @@ export function RatesTab({
   costs,
   intro = false,
   onIntroDone,
-  teamHoursPerDay,
 }: {
   rows: RateRow[];
   costs: Costs;
   /** Count the numbers up from 0 (the page just opened). */
   intro?: boolean;
   onIntroDone?: () => void;
-  teamHoursPerDay: number | null;
 }) {
   // The list is the Pakistan (PKR) list. USD follows it (+ abroad %) and shows small inside each field.
   const view: Currency = "PKR";
@@ -452,7 +450,7 @@ export function RatesTab({
                   />
                 </div>
                 <div className={off ? "opacity-60" : ""}>{input(row, "low", r.from, bad.includes("low"))}</div>
-                <div className={`md:col-span-1 ${off ? "opacity-60" : ""}`}>{input(row, "min", r.min, bad.includes("min"))}</div>
+                <div className={`col-span-2 md:col-span-1 ${off ? "opacity-60" : ""}`}>{input(row, "min", r.min, bad.includes("min"))}</div>
                 <div className="tabular-nums">
                   <span className="text-sm text-muted md:sr-only">{r.colCost}: </span>
                   {gain ? (
@@ -464,7 +462,7 @@ export function RatesTab({
                     <span className="text-muted">—</span>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 tabular-nums">
+                <div className="col-span-2 flex items-center gap-1.5 tabular-nums md:col-span-1">
                   <span className="text-sm text-muted md:sr-only">{r.colProfit}: </span>
                   {gain ? (
                     <>
@@ -541,7 +539,7 @@ export function RatesTab({
       ) : null}
 
       {testing ? (
-        <TestOrderPanel rows={rows} costs={costs} teamHoursPerDay={teamHoursPerDay} onClose={() => setTesting(false)} />
+        <TestOrderPanel rows={rows} costs={costs} onClose={() => setTesting(false)} />
       ) : null}
 
       {panel ? (
