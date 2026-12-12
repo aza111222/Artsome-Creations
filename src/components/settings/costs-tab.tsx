@@ -71,24 +71,12 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             </b>
           </div>
           {cost.per_hour != null ? (
-            <span className="text-sm text-muted tabular-nums sm:w-64 sm:text-right">
+            <span className="text-sm text-muted tabular-nums sm:text-right">
               <Flash value={`${cost.total}-${cost.hours}`}>
                 {fill(c.formula, { total: rs(cost.total), hours: String(cost.hours) })}
               </Flash>
             </span>
           ) : null}
-        </div>
-        <div className="grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
-          <Stat label={c.statCosts} value={<Flash value={cost.costs}>{rs(cost.costs)}</Flash>} />
-          <Stat label={c.statPay} value={<Flash value={cost.salaries ?? cost.artist_pay + cost.other_pay}>{rs(cost.salaries ?? cost.artist_pay + cost.other_pay)}</Flash>} />
-          <Stat
-            label={c.statProductive}
-            value={
-              <Flash value={`${cost.hours}/${cost.hours_scheduled ?? cost.hours}`}>
-                {`${cost.hours} / ${cost.hours_scheduled ?? cost.hours} h`}
-              </Flash>
-            }
-          />
         </div>
         {cost.missing_rate ? (
           <p className="flex items-start gap-1.5 text-sm font-semibold text-accent">
@@ -118,6 +106,14 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
           </span>
           <Collapse show={nonprodOpen} gap={12}>
             <div className="flex flex-col gap-2.5 rounded-[10px] bg-inset p-3">
+              <Stat
+                label={c.statProductive}
+                value={
+                  <Flash value={`${cost.hours}/${cost.hours_scheduled ?? cost.hours}`}>
+                    {`${cost.hours} / ${cost.hours_scheduled ?? cost.hours} h`}
+                  </Flash>
+                }
+              />
               <span className="text-xs text-muted">{c.nonprodHint}</span>
               <div className="grid grid-cols-2 gap-2.5">
                 {NONPROD.map((k) => (
@@ -139,13 +135,6 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             </div>
           </Collapse>
         </div>
-        {/* The whole month in one number: costs + every salary (owner, 8 Dec). */}
-        <p className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-4">
-          <span className="text-sm text-muted">{c.allIn}</span>
-          <b className="font-display text-xl tabular-nums">
-            <Flash value={cost.total}>{rs(cost.total)}</Flash>
-          </b>
-        </p>
       </section>
 
       <section className="flex flex-col gap-2.5">

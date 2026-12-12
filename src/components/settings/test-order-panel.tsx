@@ -1,11 +1,12 @@
 "use client";
 
-import { closeDialog, onDialogCancel, openDialog } from "@/lib/motion";
+import { closeDialog, onDialogCancel, openDialog, SlideGroup } from "@/lib/motion";
 import { Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import type { Currency } from "@/lib/order";
 import type { RateRow } from "@/lib/rates";
+import { ARTIST_DAY_HOURS } from "@/lib/profit";
 import { orderMath, type Costs } from "@/lib/service-form";
 
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
@@ -28,12 +29,10 @@ const money = (row: RateRow, cur: Currency) =>
 export function TestOrderPanel({
   rows,
   costs,
-  teamHoursPerDay,
   onClose,
 }: {
   rows: RateRow[];
   costs: Costs;
-  teamHoursPerDay: number | null;
   onClose: () => void;
 }) {
   const { t } = useLanguage();
@@ -41,6 +40,8 @@ export function TestOrderPanel({
   const ref = useRef<HTMLDialogElement>(null);
   const [key, setKey] = useState(rows[0]?.key ?? "");
   const [qty, setQty] = useState("10");
+  // How many artists work on the order together: the days follow from it.
+  const [artists, setArtists] = useState(1);
   // Add-ons picked for this test, by name, with how many.
   const [picked, setPicked] = useState<Record<string, string>>({});
 
@@ -65,7 +66,7 @@ export function TestOrderPanel({
         orderPrice: m.order,
         orderMin: m.orderMin,
         perHour: costs.perHour,
-        teamHoursPerDay,
+        teamHoursPerDay: ARTIST_DAY_HOURS * artists,
       },
       count,
       addons
@@ -136,6 +137,23 @@ export function TestOrderPanel({
             onChange={(e) => setQty(e.target.value)}
           />
         </label>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{p.artists}</span>
+          <SlideGroup kind="pill" active={String(artists)} role="group" aria-label={p.artists} className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
+            {[1, 2, 3].map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={artists === n}
+                onClick={() => setArtists(n)}
+                className={`inline-flex min-h-9 min-w-11 items-center justify-center rounded-lg px-3 text-sm ${artists === n ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+              >
+                {n}
+              </button>
+            ))}
+          </SlideGroup>
+        </div>
 
         {addons.length > 0 ? (
           <div className="flex flex-col gap-2">

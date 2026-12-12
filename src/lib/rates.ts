@@ -5,6 +5,8 @@ export type Prices = { low: number; high: number; min: number };
 
 export type WorkStepPer = "unit" | "order";
 export type WorkStep = {
+  /** The task in the Tasks library this step comes from (null for an old step typed by hand). */
+  taskId?: string | null;
   name: string;
   nameUr?: string | null;
   hours: number;
@@ -52,6 +54,8 @@ export type RateRow = {
   steps?: { qty: number; pct: number }[];
   workSteps?: WorkStep[];
   outputs?: string[];
+  /** One example per Part and level, so Salespeople pick the right difficulty. */
+  examples?: Partial<Record<"character" | "background" | "overall", { simple?: string | null; medium?: string | null; hard?: string | null }>>;
 };
 
 /** What the person typed (Price and Minimum), kept as text so a half typed number is not lost. */

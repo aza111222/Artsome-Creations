@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Clock, Minus, Plus, Send, Trash2, TriangleAlert, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { OrderSteps, useOrder } from "@/components/chat/client-order";
 import { QuoteApproval, type ApprovalRow } from "@/components/chat/quote-approval";
 import { REGION_COLUMNS, RegionBox, type LeadRegion } from "@/components/chat/region-box";
@@ -30,6 +30,9 @@ import {
   type Preview,
   type QuoteErrorKey,
   type QuoteLine,
+  type Catalog,
+  type Level,
+  EMPTY_CATALOG,
   type SavedQuote,
   type Unit,
 } from "@/lib/quote";
@@ -37,8 +40,10 @@ import { createClient } from "@/lib/supabase/client";
 import { useServiceName } from "@/lib/services";
 
 type Section = "items" | "delivery" | "message";
+const CatalogContext = createContext<Catalog>(EMPTY_CATALOG);
+
 type Numbers = { rush: number; validDays: number; maxPct: number };
-type Loaded = { currency: Currency; region: LeadRegion; saved: SavedQuote | null; lines: QuoteLine[]; rows: ApprovalRow[]; units: Record<string, Unit>; order: string[]; numbers: Numbers };
+type Loaded = { currency: Currency; region: LeadRegion; saved: SavedQuote | null; lines: QuoteLine[]; rows: ApprovalRow[]; catalog: Catalog; units: Record<string, Unit>; order: string[]; numbers: Numbers };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -50,23 +55,39 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const [quote, types, nums, lead] = await Promise.all([
+    const [quote, types, nums, lead, tasks, steps, ex] = await Promise.all([
       supabase.from("quotes").select(QUOTE_COLUMNS).eq("lead_id", leadId).neq("status", "superseded").order("version", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("service_types").select("key, unit, is_active, deleted_at").order("sort"),
       supabase.from("studio_numbers").select("key, value"),
       supabase.from("leads").select(REGION_COLUMNS).eq("id", leadId).maybeSingle(),
+      supabase.from("service_tasks").select("id, name, name_ur, part").order("sort").order("name"),
+      supabase.from("service_work_steps").select("service_key, task_id, per").eq("per", "unit"),
+      supabase.from("service_difficulty_examples").select("service_key, part, simple, medium, hard"),
     ]);
     if (quote.error || types.error || nums.error || lead.error) return setLoaded("error");
+    // Extra steps and difficulty are optional: if they cannot load, the quote still works.
+    const partOf = new Map((tasks.data ?? []).map((r) => [r.id as string, r.part as string]));
+    const parts: Record<string, string[]> = {};
+    for (const r of steps.data ?? []) {
+      const part = (r.task_id && partOf.get(r.task_id as string)) || "overall";
+      (parts[r.service_key] ??= []);
+      if (!parts[r.service_key].includes(part)) parts[r.service_key].push(part);
+    }
+    const examples: Catalog["examples"] = {};
+    for (const r of ex.data ?? []) (examples[r.service_key] ??= {})[r.part] = { simple: r.simple ?? "", medium: r.medium ?? "", hard: r.hard ?? "" };
+    const catalog: Catalog = { tasks: (tasks.data ?? []).map((r) => ({ id: r.id, name: r.name, name_ur: r.name_ur })), parts, examples };
     const saved = (quote.data as SavedQuote | null) ?? null;
     let lines: QuoteLine[] = [];
     let rows: ApprovalRow[] = [];
     if (saved) {
-      const { data, error } = await supabase.from("quote_lines").select("service_key, qty, unit_price, default_price").eq("quote_id", saved.id).order("sort");
+      const { data, error } = await supabase.from("quote_lines").select("service_key, qty, unit_price, default_price, difficulty, extras").eq("quote_id", saved.id).order("sort");
       if (error) return setLoaded("error");
       lines = (data ?? []).map((l) => ({
         service: l.service_key,
         qty: Number(l.qty),
         price: Number(l.unit_price) === Number(l.default_price) ? null : Number(l.unit_price),
+        difficulty: (l.difficulty ?? {}) as QuoteLine["difficulty"],
+        extras: ((l.extras ?? []) as { task_id: string }[]).map((e) => e.task_id),
       }));
       rows = (data ?? []).map((l) => ({ service: l.service_key, qty: Number(l.qty), price: Number(l.unit_price), normal: Number(l.default_price) }));
     }
@@ -79,6 +100,7 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
       saved,
       lines,
       rows,
+      catalog,
       units,
       // Only services still on offer can be added.
       order: (types.data ?? []).filter((r) => r.is_active && !r.deleted_at).map((r) => r.key),
@@ -102,12 +124,14 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
     );
   return (
     <CurrencyContext.Provider value={loaded.currency}>
+      <CatalogContext.Provider value={loaded.catalog}>
       {leadOpen ? (
         <div className="mb-4 border-b border-line pb-4">
           <RegionBox leadId={leadId} region={loaded.region} onChanged={load} />
         </div>
       ) : null}
       <QuoteBody key={`${loaded.saved?.id ?? "new"}-${loaded.saved?.status ?? ""}`} leadId={leadId} brief={brief} leadOpen={leadOpen} data={loaded} reload={load} onPill={onPill} />
+      </CatalogContext.Provider>
     </CurrencyContext.Provider>
   );
 }
@@ -640,6 +664,7 @@ function Items(props: {
                 title={name(line.service)}
                 unit={units[line.service] ?? "each"}
                 normal={preview?.lines[i]?.default ?? null}
+                previewLine={preview?.lines[i]}
                 onDone={(next) => {
                   props.onLines(lines.map((l, j) => (j === i ? next : l)));
                   setEditing(null);
@@ -840,7 +865,7 @@ function BudgetCard(props: {
   );
 }
 
-function LineEditor({ line, title, unit, normal, onDone, onRemove }: { line: QuoteLine; title: string; unit: Unit; normal: number | null; onDone: (line: QuoteLine) => void; onRemove?: () => void }) {
+function LineEditor({ line, title, unit, normal, previewLine, onDone, onRemove }: { line: QuoteLine; title: string; unit: Unit; normal: number | null; previewLine?: Preview["lines"][number]; onDone: (line: QuoteLine) => void; onRemove?: () => void }) {
   const cur = useCur();
   const money = useMoney();
   const { t } = useLanguage();
@@ -848,6 +873,8 @@ function LineEditor({ line, title, unit, normal, onDone, onRemove }: { line: Quo
   const [qty, setQty] = useState(String(line.qty));
   const [price, setPrice] = useState(String(line.price ?? normal ?? ""));
   const [bad, setBad] = useState(false);
+  const [difficulty, setDifficulty] = useState<NonNullable<QuoteLine["difficulty"]>>(line.difficulty ?? {});
+  const [extras, setExtras] = useState<string[]>(line.extras ?? []);
   const n = parseQty(qty);
   const p = parsePrice(price);
 
@@ -857,7 +884,9 @@ function LineEditor({ line, title, unit, normal, onDone, onRemove }: { line: Quo
       onSubmit={(event) => {
         event.preventDefault();
         if (n === null || p === null) return setBad(true);
-        onDone({ ...line, qty: n, price: normal !== null && p === normal ? null : p });
+        const changed = JSON.stringify(difficulty) !== JSON.stringify(line.difficulty ?? {}) || extras.join() !== (line.extras ?? []).join();
+        // Difficulty or extra steps change the normal price: the new price comes from the database.
+        onDone({ ...line, qty: n, price: changed ? null : normal !== null && p === normal ? null : p, difficulty, extras });
       }}
     >
       <div className="flex items-baseline justify-between gap-2 text-sm">
@@ -901,6 +930,7 @@ function LineEditor({ line, title, unit, normal, onDone, onRemove }: { line: Quo
           />
         </label>
       </div>
+      <DifficultyAndExtras service={line.service} difficulty={difficulty} extras={extras} onDifficulty={setDifficulty} onExtras={setExtras} previewLine={previewLine} />
       {normal !== null && p !== null && p !== normal ? <span className="text-xs text-muted">{q.normalPrice.replace("{price}", money(normal))}</span> : null}
       {bad ? (
         <p role="alert" className="flex items-center gap-1.5 text-sm font-semibold text-accent">
@@ -918,6 +948,97 @@ function LineEditor({ line, title, unit, normal, onDone, onRemove }: { line: Quo
         <button type="submit" className="btn-ghost ml-auto !min-h-10 text-sm">{q.done}</button>
       </div>
     </form>
+  );
+}
+
+const LEVELS: Level[] = ["simple", "medium", "hard"];
+
+/** "How hard is it?" for each Part of the service, and the Extra steps picked from the Tasks library. */
+function DifficultyAndExtras({ service, difficulty, extras, onDifficulty, onExtras, previewLine }: {
+  service: string;
+  difficulty: NonNullable<QuoteLine["difficulty"]>;
+  extras: string[];
+  onDifficulty: (next: NonNullable<QuoteLine["difficulty"]>) => void;
+  onExtras: (next: string[]) => void;
+  previewLine?: Preview["lines"][number];
+}) {
+  const catalog = useContext(CatalogContext);
+  const money = useMoney();
+  const { t, language } = useLanguage();
+  const q = t.quote;
+  const [picking, setPicking] = useState(false);
+  const parts = catalog.parts[service] ?? [];
+  const taskName = (id: string) => {
+    const task = catalog.tasks.find((x) => x.id === id);
+    return (language === "ur-Latn" && task?.name_ur) || task?.name || id;
+  };
+  const priceOf = (id: string) => previewLine?.extras?.find((e) => e.task_id === id)?.price;
+  const free = catalog.tasks.filter((x) => !extras.includes(x.id));
+  if (!parts.length && !catalog.tasks.length) return null;
+  return (
+    <div className="flex flex-col gap-3 border-t border-line pt-3">
+      {parts.map((part) => {
+        const level = difficulty[part] ?? "simple";
+        const example = catalog.examples[service]?.[part]?.[level];
+        return (
+          <div key={part} className="flex flex-col gap-1.5">
+            <span className="text-xs text-muted">{q.howHard.replace("{part}", q.parts[part as keyof typeof q.parts] ?? part)}</span>
+            <div role="radiogroup" className="grid grid-cols-3 gap-1 rounded-lg bg-soft p-1">
+              {LEVELS.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  role="radio"
+                  aria-checked={level === l}
+                  className={`min-h-9 rounded-md text-sm transition-colors duration-200 ${level === l ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+                  onClick={() => {
+                    const next = { ...difficulty };
+                    if (l === "simple") delete next[part];
+                    else next[part] = l;
+                    onDifficulty(next);
+                  }}
+                >
+                  {q.levels[l]}
+                </button>
+              ))}
+            </div>
+            {example ? <span className="text-xs text-muted">{example}</span> : null}
+          </div>
+        );
+      })}
+      {catalog.tasks.length ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-muted">{q.extraSteps}</span>
+          {extras.map((id) => (
+            <div key={id} className="flex items-center gap-2 text-sm">
+              <span className="min-w-0 flex-1 truncate">{taskName(id)}</span>
+              {priceOf(id) !== undefined ? <b className="tabular-nums">{money(priceOf(id) ?? 0)}</b> : null}
+              <button type="button" className="flex size-8 items-center justify-center rounded-lg text-muted hover:text-accent" aria-label={q.remove} onClick={() => onExtras(extras.filter((x) => x !== id))}>
+                <Trash2 aria-hidden className="size-4" />
+              </button>
+            </div>
+          ))}
+          {picking ? (
+            <select
+              className="field !min-h-10 text-text"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) onExtras([...extras, e.target.value]);
+                setPicking(false);
+              }}
+            >
+              <option value="" disabled>{q.pickExtra}</option>
+              {free.map((x) => <option key={x.id} value={x.id}>{(language === "ur-Latn" && x.name_ur) || x.name}</option>)}
+            </select>
+          ) : extras.length < 10 && free.length ? (
+            <button type="button" className="inline-flex min-h-9 items-center gap-1.5 self-start text-sm font-semibold text-btn" onClick={() => setPicking(true)}>
+              <Plus aria-hidden className="size-4" />
+              {q.addExtra}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

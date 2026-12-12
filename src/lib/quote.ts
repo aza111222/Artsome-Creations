@@ -8,12 +8,21 @@ export type Unit = "second" | "each" | "minute";
 export type QuoteStatus = "draft" | "needs_approval" | "rejected" | "sent" | "accepted" | "superseded";
 
 /** One line as the Salesperson edits it. price null = the service's normal (From) price. */
-export type QuoteLine = { service: string; qty: number; price: number | null };
+export type Level = "simple" | "medium" | "hard";
+export type QuoteLine = { service: string; qty: number; price: number | null; difficulty?: Partial<Record<string, Level>>; extras?: string[] };
+
+/** What the Salesperson needs to pick difficulty and extra steps (never hours or costs). */
+export type Catalog = {
+  tasks: { id: string; name: string; name_ur: string | null }[];
+  parts: Record<string, string[]>;
+  examples: Record<string, Record<string, Record<Level, string>>>;
+};
+export const EMPTY_CATALOG: Catalog = { tasks: [], parts: {}, examples: {} };
 
 /** What preview_quote returns. Minimum prices never come back, only which services are below. */
 export type Preview = {
   /** default = the price after any package step; list = the price before it. */
-  lines: { sort: number; service: string; qty: number; price: number; default: number; final: number; list?: number; package_pct?: number }[];
+  lines: { sort: number; service: string; qty: number; price: number; default: number; final: number; list?: number; package_pct?: number; extras?: { task_id: string; name: string; price: number }[]; parts?: { part: string; level: Level; amount: number }[] }[];
   default_total: number;
   list_total?: number;
   package_saving?: number;
@@ -82,7 +91,13 @@ export function linesFromBrief(brief: ChatBrief | null, units: Record<string, Un
 
 /** Arguments for preview_quote / save_quote. */
 export const linesArg = (lines: QuoteLine[]) =>
-  lines.map((l) => (l.price === null ? { service: l.service, qty: l.qty } : { service: l.service, qty: l.qty, price: l.price }));
+  lines.map((l) => ({
+    service: l.service,
+    qty: l.qty,
+    ...(l.price === null ? {} : { price: l.price }),
+    ...(l.difficulty && Object.keys(l.difficulty).length ? { difficulty: l.difficulty } : {}),
+    ...(l.extras?.length ? { extras: l.extras.map((task_id) => ({ task_id })) } : {}),
+  }));
 
 /** The client's date is earlier than we can do. */
 export const tooSoon = (wanted: string | null, earliest: string | null) => Boolean(wanted && earliest && wanted < earliest);
@@ -161,6 +176,7 @@ const QUOTE_ERRORS = [
   "note_needed",
   "owner_must_approve",
   "quote_not_waiting",
+  "extras_need_costs",
 ] as const;
 export type QuoteErrorKey = (typeof QUOTE_ERRORS)[number] | "not_allowed" | "offline" | "unknown";
 

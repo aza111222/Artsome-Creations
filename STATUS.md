@@ -1,7 +1,7 @@
 # STATUS — roz ka haal (70 lines se kam)
 
 <!-- progress:auto -->
-**Progress:** Task 7/8 (88%) · Plan 0/6 (0%)
+**Progress:** Task 8/9 (89%) · Plan 0/6 (0%)
 <!-- /progress:auto -->
 
 > Percent checkboxes se compute hota hai. Manually change mat karo.
@@ -16,6 +16,12 @@
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
+- (12 Dec) Task/branch: `claude/services-redesign-*` — Services/Costs/Test order redesign (board: "Artsome Services redesign board" artifact, Aza ne approve kiya).
+- Phase 1 ho gaya: DB (online, additive) `20261212100000_profit_settings.sql` (target profit %, lowest profit %, revision % studio-wide + `save_profit_settings`); Services list = Price | Minimum (USD chhota field ke andar) | Cost | Profit chip + min % | Package; strip mein Target profit + Revisions; PKR/USD toggle hat gaya; panel: summary (revisions line + sample order), Price + profit under boxes, "For 35% profit" suggestion, USD ek line + Change, add-ons UI hidden (data waisa hi); Costs page simple; Test order mein "Artists on it" (1/2/3); remove X = 28px circle on hover (44px tap) + Undo.
+- Phase 2 ho gaya (12 Dec, PR #45): DB online (Aza ki ijazat se, additive) `20261212110000_task_library.sql` — `service_tasks` (21 tasks purane steps se seed), `service_work_steps.task_id`, `save_task`/`delete_task`, `save_service` wrapper (steps library se bharta hai; purani `save_service_core`). Services page par **Services | Tasks** toggle; Tasks tab (Name, Part, Counts, hours 10 s ke liye, Used in, ⋯ menu, right sheet, delete tab block jab service use kare); panel mein steps library se read-only (name, Part tag, hours), "Add step from Tasks" / "Add setup step" inline picker; phone par swipe-to-remove (soft red block, 12 px gap, circle-X + Remove); Roman Urdu check; `scripts/ui-check/shot-tasks.mjs`.
+- Note: purani build `save_service` se steps save kare to `task_id` links hat jate hain (naya UI unlinked step ko seedha dikha deta hai). Typos data mein (Storybaord, "Shading Frmae by Frame", "Character Illustraition") Tasks tab se Aza khud theek kare.
+- Difficulty settings ho gayi (12 Dec, DB online Aza ki ijazat se, additive `20261212120000_difficulty.sql`): studio numbers `difficulty_medium_x` 1.3 / `difficulty_hard_x` 1.7 (Services strip mein Edit), `service_difficulty_examples` (panel mein Difficulty section + Edit examples), `save_difficulty_settings`, `save_difficulty_examples`. Quotes abhi use nahi karte.
+- Baqi (quote round): Salesperson quote mein extra steps (price rule Aza se confirm: hours x studio hour / (1 - target profit)?), Test order ke add-ons tab badlenge jab extra-steps ka price rule tay ho.
 - Task/branch: Costs + Services + Edit panel + Test order (owner ki nayi spec, `main`)
 - Aakhri commit: `1b61de0` (order prices + add-ons + productive rate + test order) + utilization bar brand colour
 - Ho chuka:
@@ -47,3 +53,5 @@
 - Plan 1–6 upar (6b-3 online test se shuru) + quote round (upar "Agla qadam").
 - `every_n` column DB mein bachi hui hai (purana build) — cleanup baad mein.
 - `npm run db:test` sirf Docker/Postgres wale PC par (is PC par nahi).
+
+- [x] Quote: Difficulty per Part + Extra steps (DB online 20261212130000, quote panel line editor). Screenshot of the quote panel not taken yet.

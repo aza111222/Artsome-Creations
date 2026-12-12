@@ -1,13 +1,24 @@
 import type { Currency } from "@/lib/order";
 import { MAX_RATE, parseMoney, type RateRow, type WorkStepPer } from "@/lib/rates";
+import type { Task, TaskPart } from "@/lib/tasks";
 
 export type Unit = "second" | "each" | "minute";
 export type StepDraft = { qty: string; pct: string };
-export type WorkStepDraft = { name: string; hours: string; per: WorkStepPer };
+/** A step of a service. Steps come from the Tasks library: the name and hours are the task's, not typed here. */
+export type WorkStepDraft = { taskId?: string | null; name: string; hours: string; per: WorkStepPer };
 
 /** One price list as typed: per unit (price, min) and once per order (order, orderMin). */
 export type MoneyDraft = { price: string; min: string; order: string; orderMin: string };
 export type AddonDraft = { name: string; hours: string; animPct: string; usd: { price: string; min: string }; pkr: { price: string; min: string } };
+
+export type ExampleDraft = { simple: string; medium: string; hard: string };
+/** One example per Part and level, as typed. */
+export type ExamplesDraft = Record<TaskPart, ExampleDraft>;
+export const emptyExamples = (): ExamplesDraft => ({
+  character: { simple: "", medium: "", hard: "" },
+  background: { simple: "", medium: "", hard: "" },
+  overall: { simple: "", medium: "", hard: "" },
+});
 
 /** The Add / Edit service panel, as typed. */
 export type ServiceForm = {
@@ -27,6 +38,7 @@ export type ServiceForm = {
   addons: AddonDraft[];
   /** File types clients can pick. */
   outputs: string[];
+  examples: ExamplesDraft;
 };
 
 export type ServiceError = "name" | "usd" | "pkr" | "order" | "step" | "stepBelowMin" | "workStep" | "buffer" | "addon";
@@ -38,6 +50,13 @@ export type Costs = {
   fromTeam?: boolean;
   manualPerHour?: number | null;
   studioPart?: number | null;
+  /** Studio-wide: the profit the studio aims for (% of the price), the lowest it accepts, and extra time for revisions (%). */
+  targetProfit?: number | null;
+  lowestProfit?: number | null;
+  revisionPct?: number | null;
+  /** Studio-wide: Medium and Hard cost this many times Simple (Simple is x1). */
+  difficultyMedium?: number | null;
+  difficultyHard?: number | null;
 };
 
 /** USD from a PKR price: plus the abroad %, at the dollar rate, rounded up to a whole dollar. Null when not set up. */
@@ -63,13 +82,25 @@ export const emptyForm = (): ServiceForm => ({
   usd: emptyMoney(),
   pkr: emptyMoney(),
   steps: [],
-  workSteps: [{ name: "", hours: "", per: "unit" }],
+  workSteps: [],
   addons: [],
   outputs: [],
+  examples: emptyExamples(),
 });
 
-export const formFrom = (row: RateRow): ServiceForm => {
-  const workSteps: WorkStepDraft[] = (row.workSteps ?? []).map((w) => ({ name: w.name, hours: String(w.hours), per: w.per }));
+/** The step as the Tasks library has it now (name and hours follow the task). */
+export const stepFromTask = (task: Task): WorkStepDraft => ({
+  taskId: task.id,
+  name: task.name,
+  hours: String(task.hours),
+  per: task.basis === "order" ? "order" : "unit",
+});
+
+export const formFrom = (row: RateRow, tasks: Task[] = []): ServiceForm => {
+  const workSteps: WorkStepDraft[] = (row.workSteps ?? []).map((w) => {
+    const task = w.taskId ? tasks.find((x) => x.id === w.taskId) : undefined;
+    return task ? stepFromTask(task) : { taskId: w.taskId ?? null, name: w.name, hours: String(w.hours), per: w.per };
+  });
   return {
     key: row.key,
     name: row.label ?? row.key,
@@ -84,8 +115,7 @@ export const formFrom = (row: RateRow): ServiceForm => {
       ? { price: text(row.pkr.low), min: text(row.pkr.min), order: text(row.pkrOrder?.price), orderMin: text(row.pkrOrder?.min) }
       : emptyMoney(),
     steps: (row.steps ?? []).map((s) => ({ qty: String(s.qty), pct: String(s.pct) })),
-    // Every service has steps; a saved service without any starts with one empty row.
-    workSteps: workSteps.length > 0 ? workSteps : [{ name: "", hours: "", per: "unit" }],
+    workSteps,
     addons: (row.addons ?? []).map((a) => ({
       name: a.name,
       hours: String(a.hours),
@@ -94,6 +124,11 @@ export const formFrom = (row: RateRow): ServiceForm => {
       pkr: a.pkr ? { price: text(a.pkr.price), min: text(a.pkr.min) } : { price: "", min: "" },
     })),
     outputs: row.outputs ?? [],
+    examples: (["character", "background", "overall"] as const).reduce((all, part) => {
+      const e = row.examples?.[part];
+      all[part] = { simple: e?.simple ?? "", medium: e?.medium ?? "", hard: e?.hard ?? "" };
+      return all;
+    }, emptyExamples()),
   };
 };
 
@@ -243,6 +278,7 @@ export function toPayload(form: ServiceForm) {
       .map((s) => ({ qty: Number(s.qty.trim()), pct: parseMoney(s.pct) }))
       .sort((a, b) => a.qty - b.qty),
     work_steps: form.workSteps.map((w) => ({
+      task_id: w.taskId ?? null,
       name: w.name.trim(),
       hours: parseMoney(w.hours),
       per: w.per,
@@ -257,6 +293,16 @@ export function toPayload(form: ServiceForm) {
     outputs: form.outputs,
   };
 }
+
+/** What save_difficulty_examples takes: the Parts that have at least one example. */
+export function examplesPayload(examples: ExamplesDraft) {
+  return (["character", "background", "overall"] as const)
+    .map((part) => ({ part, ...examples[part] }))
+    .filter((e) => e.simple.trim() || e.medium.trim() || e.hard.trim());
+}
+
+export const examplesTooLong = (examples: ExamplesDraft) =>
+  Object.values(examples).some((e) => [e.simple, e.medium, e.hard].some((x) => x.trim().length > 160));
 
 /** Cost per unit and per order (buffered hours × rate), plus the profit at each minimum. */
 export function profit(form: ServiceForm, costs: Costs) {
