@@ -84,6 +84,6 @@ export function hoursText(task: Pick<Task, "basis" | "hours">, unitShort: { seco
 }
 
 export function taskError(error: { message?: string }) {
-  const known = ["not_allowed", "task_name_taken", "task_basis_in_use", "task_in_use", "invalid_task", "task_not_found"] as const;
+  const known = ["not_allowed", "task_name_taken", "task_basis_in_use", "task_in_use", "task_replace_basis", "task_replace_same", "invalid_task", "task_not_found"] as const;
   return known.find((key) => error.message?.includes(key)) ?? "unknown";
 }
