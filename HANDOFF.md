@@ -1,8 +1,17 @@
 # Handoff — Artsome Creations
 
-> Last session: 13 Dec 2026 (Services fixes, PR #46 merged) · pehle: 12 Dec (PR #45) · branch `main` · working tree clean, sab push ho chuka.
+> Last session: 13 Dec 2026 (Pricing settings card, order-price list, Set all to target; PRs #47, #48, #50 merged) · pehle: 12 Dec (PR #45) · branch `main` · working tree clean, sab push ho chuka.
 
 ---
+
+## 00. 13 Dec (baad ka session) — PR #47, #48, #50 (sab merged)
+
+- **PR 47:** "Pricing settings" card (Studio hour, Exchange rate, Target profit; Abroad/Revisions/Medium/Hard chips) + Edit right sheet. Services list ab **ek standard order** dikhati hai (10 sec / 1 item): header "Price", Minimum, Cost, Profit sab order fee samet. "?" icon table ke top right. "Set all to target" = preview dialog (plain), sirf list ke boxes bharta hai, Save se rakhta hai. Code: `src/lib/order-price.ts`, `settings/pricing-settings.tsx`, `set-target-dialog.tsx`, `rates-tab.tsx`.
+- **PR 48 (Edit sheet save bug):** asal wajah `save_profit_settings` mein `UPDATE` bina WHERE (API role refuse karta). Fix migration `20261213100000_profit_settings_where.sql`, **online lag chuki** (name `profit_settings_where`, Aza ki ijazat). "Only raise" ka hint text bhi.
+- **PR 50 ("Sab target par" + USD):** price kam hone par per-unit price aur order fee (Setup) **same share** se kam hote hain (Rigged ab target tak aata hai); barhane par fee same. "Update USD prices" ab USD order fee (price+min) bhi PKR se bharta hai. Migration `20261213140000_save_order_fees.sql` — function `save_order_fees(p jsonb)` **online lag chuka** (Aza ki ijazat; owner only, anon band). PR 49 isi se replace (closed).
+- **Faisla (Aza):** profit = **price ka hissa** (`(price−cost)/price`), cost ke upar % nahi. Rigged: cost Rs 18,392; 30% par price 26,300.
+- **Aza ka live test baqi:** (1) Edit sheet se Save, (2) "Sab target par" (Rigged neeche aaye, fee bhi kam ho), (3) "Update USD prices" (Rigged USD $240 vs $245 wala farq — ab fee bhi bhari jaati hai; USD fee pehle haath se $180 thi), phir Save. Online data par abhi koi bulk change nahi hua.
+- Chhota baqi: order price fee se kam type karein to generic error "Use a number like 12 or 12.50".
 
 ## 0. Is session (13 Dec) mein kya hua — PR #46 (merged)
 
