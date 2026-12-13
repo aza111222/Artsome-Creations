@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderCost, orderPrice, orderQty, planTarget, unitFromOrder } from "./order-price";
+import { orderCost, orderPrice, orderQty, planTarget, sameFee, unitFromOrder } from "./order-price";
 
 describe("standard order", () => {
   it("is 10 seconds or 1 item", () => {
@@ -79,5 +79,31 @@ describe("set all to target profit", () => {
     );
     expect(plan.changes).toHaveLength(0);
     expect(plan.same).toEqual(["nocost", "noprice"]);
+  });
+
+  it("brings the order fee down with the price when it is above the target", () => {
+    // Rigged: Rs 1,000 a second + Rs 35,000 fee = Rs 45,000, cost Rs 18,392, target 30% -> Rs 26,300.
+    const rigged = { key: "rigged", unit: "second" as const, low: 1000, min: 600, fee: { price: 35000, min: 30000 }, cost: 18392 };
+    const plan = planTarget([rigged], { ...base, onlyRaise: false, target: 30 });
+    expect(plan.changes).toHaveLength(1);
+    const c = plan.changes[0];
+    // Both parts come down by the same share (26,300 / 45,000 = 58.4%).
+    expect(c).toMatchObject({ from: 45000, to: 26300, unitLow: 584, profitTo: 30 });
+    expect(c.fee).toEqual({ from: { price: 35000, min: 30000 }, to: { price: 20460, min: 20460 } });
+    // The minimum never ends above the price, per unit or in the fee.
+    expect(c.unitMin).toBe(584);
+    expect(orderPrice(c.unitLow, c.fee!.to.price, 10)).toBe(26300);
+  });
+
+  it("keeps the order fee when the price goes up", () => {
+    const frame = { key: "frame", unit: "second" as const, low: 5000, min: 3500, fee: { price: 17000, min: 12000 }, cost: 60000 };
+    expect(planTarget([frame], base).changes[0].fee).toBeNull();
+  });
+
+  it("compares fees", () => {
+    expect(sameFee(null, null)).toBe(true);
+    expect(sameFee({ price: 1, min: 1 }, null)).toBe(false);
+    expect(sameFee({ price: 1, min: 1 }, { price: 1, min: 1 })).toBe(true);
+    expect(sameFee({ price: 1, min: 1 }, { price: 2, min: 1 })).toBe(false);
   });
 });

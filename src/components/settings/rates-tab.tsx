@@ -32,7 +32,7 @@ import {
   type ServiceForm,
 } from "@/lib/service-form";
 import { profitLevel, profitPct } from "@/lib/profit";
-import { feesOf, orderCost, orderPrice, orderQty, planTarget, unitFromOrder, type TargetInput } from "@/lib/order-price";
+import { feesFromRow, orderCost, orderPrice, orderQty, planTarget, sameFee, unitFromOrder, type Fee, type Fees, type TargetInput } from "@/lib/order-price";
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import type { Task } from "@/lib/tasks";
@@ -97,6 +97,14 @@ export function RatesTab({
   const r = t.rates;
   const router = useRouter();
   const [drafts, setDrafts] = useState<RateDrafts>(() => toDrafts(rows ?? []));
+  // Order fees (paid once per order) per service: they move with "Set all to target" and "Update USD prices".
+  const [fees, setFees] = useState<Record<string, Fees>>(() => Object.fromEntries((rows ?? []).map((row) => [row.key, feesFromRow(row)])));
+  const feeNow = (row: RateRow, cur: "PKR" | "USD"): Fee => (cur === "PKR" ? fees[row.key]?.pkr : fees[row.key]?.usd) ?? { price: 0, min: 0 };
+  const feeChanged = (row: RateRow) => {
+    const was = feesFromRow(row);
+    const now = fees[row.key] ?? was;
+    return !sameFee(now.pkr, was.pkr) || !sameFee(now.usd, was.usd);
+  };
   const [message, setMessage] = useState<Message>(null);
   const [saving, setSaving] = useState(false);
   const [refreshing, startRefresh] = useTransition();
@@ -106,7 +114,8 @@ export function RatesTab({
   const changed = rows.filter(
     (row) =>
       isChanged(row, drafts.USD[row.key], "USD") ||
-      isChanged(row, drafts.PKR[row.key], "PKR"),
+      isChanged(row, drafts.PKR[row.key], "PKR") ||
+      feeChanged(row),
   );
   const missing = rows.filter(
     (row) =>
@@ -189,7 +198,13 @@ export function RatesTab({
     const keys: string[] = [];
     const from: number[] = [];
     const to: number[] = [];
+    // The USD order fee follows the PKR order fee the same way.
+    const feeUsd: Record<string, Fee> = {};
     for (const row of rows) {
+      const pf = fees[row.key]?.pkr;
+      const fp = pf ? toUsd(pf.price, costs) : null;
+      const fm = pf ? toUsd(pf.min, costs) : null;
+      if (pf && fees[row.key]?.usd && fp != null && fm != null) feeUsd[row.key] = { price: fp, min: fm };
       const price = toUsd(parseMoney(drafts.PKR[row.key].low), costs);
       const min = toUsd(parseMoney(drafts.PKR[row.key].min), costs);
       if (price == null || min == null) continue;
@@ -201,11 +216,13 @@ export function RatesTab({
       to.push(price, min);
     }
     setMessage(null);
+    const nFee = Object.keys(feeUsd).length;
     toast(
-      keys.length > 0
-        ? r.fill.done.replace("{n}", String(keys.length))
+      keys.length > 0 || nFee > 0
+        ? r.fill.done.replace("{n}", String(Math.max(keys.length, nFee)))
         : r.fill.none,
     );
+    if (nFee > 0) setFees((all) => ({ ...all, ...Object.fromEntries(Object.entries(feeUsd).map(([k, f]) => [k, { ...all[k], usd: f }])) }));
     if (keys.length === 0) return;
     setSpin(false);
     setChecked(new Set(rows.map((row) => row.key)));
@@ -230,7 +247,7 @@ export function RatesTab({
   // Order price and minimum from the per-unit numbers in the draft, plus the order fee (paid once).
   const orderOf = (row: RateRow, field: Field): number | null => {
     const unit = parseMoney(drafts.PKR[row.key]?.[field] ?? "");
-    return unit == null ? null : orderPrice(unit, feesOf(row, "PKR")[field === "low" ? "price" : "min"], orderQty(row.unit));
+    return unit == null ? null : orderPrice(unit, feeNow(row, "PKR")[field === "low" ? "price" : "min"], orderQty(row.unit));
   };
   // Profit (% of the price) at the order price and at the order minimum typed in the list.
   function profitOf(row: RateRow) {
@@ -243,6 +260,12 @@ export function RatesTab({
   // USD that no longer matches PKR + abroad %: shown in the note above the list, one tap fills it again.
   const staleUsd = rows.filter((row) => {
     const pkr = drafts.PKR[row.key];
+    const f = fees[row.key];
+    if (f?.pkr && f.usd) {
+      const wp = toUsd(f.pkr.price, costs);
+      const wm = toUsd(f.pkr.min, costs);
+      if ((wp != null && wp !== f.usd.price) || (wm != null && wm !== f.usd.min)) return true;
+    }
     return (["low", "min"] as const).some((f) => {
       const want = toUsd(parseMoney(pkr[f]), costs);
       return want != null && parseMoney(drafts.USD[row.key][f]) !== want;
@@ -270,7 +293,7 @@ export function RatesTab({
       unit: row.unit,
       low: parseMoney(drafts.PKR[row.key].low),
       min: parseMoney(drafts.PKR[row.key].min),
-      fee: feesOf(row, "PKR"),
+      fee: feeNow(row, "PKR"),
       cost: costOf(row),
     }));
     return planTarget(inputs, { target: costs.targetProfit ?? 0, lowest: costs.lowestProfit ?? 15, ...opts });
@@ -289,6 +312,12 @@ export function RatesTab({
       for (const c of plan.changes) pkr[c.key] = { low: String(c.unitLow), min: String(c.unitMin) };
       return { ...all, PKR: pkr };
     });
+    // The order fee comes down together with the price; the USD fee waits for "Update USD prices".
+    setFees((all) => {
+      const next = { ...all };
+      for (const c of plan.changes) if (c.fee && next[c.key]?.pkr) next[c.key] = { ...next[c.key], pkr: { ...c.fee.to } };
+      return next;
+    });
     setChecked(new Set(rows.map((row) => row.key)));
     setMessage(null);
     toast(r.setTarget.done.replace("{n}", String(plan.changes.length)));
@@ -303,13 +332,16 @@ export function RatesTab({
       setMessage({ error: "invalid_rate" });
       return;
     }
-    if (send.length === 0) return;
+    const feeSend = rows
+      .filter(feeChanged)
+      .map((row) => ({ key: row.key, pkr: fees[row.key]?.pkr ?? null, usd: fees[row.key]?.usd ?? null }));
+    if (send.length === 0 && feeSend.length === 0) return;
     setSaving(true);
     setMessage(null);
     try {
-      const { error } = await createClient().rpc("save_service_rates", {
-        p_rates: send,
-      });
+      const db = createClient();
+      let { error } = send.length > 0 ? await db.rpc("save_service_rates", { p_rates: send }) : { error: null };
+      if (!error && feeSend.length > 0) ({ error } = await db.rpc("save_order_fees", { p: feeSend }));
       if (error) setMessage({ error: rateError(error) });
       else toast(r.saved);
       if (!error) startRefresh(() => router.refresh());
@@ -348,7 +380,7 @@ export function RatesTab({
   function type(row: RateRow, field: Field, id: string, value: string) {
     setTyped((all) => ({ ...all, [id]: value }));
     const order = parseMoney(value);
-    const unit = order == null ? null : unitFromOrder(order, feesOf(row, "PKR")[field === "low" ? "price" : "min"], orderQty(row.unit));
+    const unit = order == null ? null : unitFromOrder(order, feeNow(row, "PKR")[field === "low" ? "price" : "min"], orderQty(row.unit));
     // "-" is never a valid number: an order price below the fee is flagged like any other wrong number.
     edit(row.key, field, unit != null ? String(unit) : order != null ? "-" : value);
   }
@@ -361,7 +393,7 @@ export function RatesTab({
     });
     setChecked((all) => new Set(all).add(row.key));
     // Typing an order price moves the price per unit under it: say so, so it is never a surprise.
-    const fee = feesOf(row, "PKR").price;
+    const fee = feeNow(row, "PKR").price;
     const unit = parseMoney(drafts.PKR[row.key].low);
     if (field === "low" && was !== undefined && was !== focusAt.current && unit != null && (fee > 0 || orderQty(row.unit) > 1)) {
       toast(r.unitNow[row.unit].replace("{price}", `Rs ${unit.toLocaleString("en-US")}`));
@@ -374,7 +406,7 @@ export function RatesTab({
     const value = typed[id] ?? shownOf(row, field);
     // The USD order price sits small and grey inside the field, on the right.
     const usdUnit = parseMoney(drafts.USD[row.key][field]);
-    const usdText = usdUnit == null ? "" : String(orderPrice(usdUnit, feesOf(row, "USD")[field === "low" ? "price" : "min"], orderQty(row.unit)));
+    const usdText = usdUnit == null ? "" : String(orderPrice(usdUnit, feeNow(row, "USD")[field === "low" ? "price" : "min"], orderQty(row.unit)));
     // Numbers and colours share one schedule: the whole list is spread over 1 s, so each row starts 1 s ÷ rows later.
     const startAt = rows.findIndex((x) => x.key === row.key) / Math.max(1, rows.length);
     return (
@@ -579,6 +611,7 @@ export function RatesTab({
             disabled={busy}
             onClick={() => {
               setDrafts(toDrafts(rows));
+              setFees(Object.fromEntries(rows.map((row) => [row.key, feesFromRow(row)])));
               setChecked(new Set());
               setMessage(null);
             }}

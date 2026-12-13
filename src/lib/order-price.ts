@@ -34,11 +34,16 @@ export function orderCost(
   return hours > 0 && perHour ? Math.round(hours * perHour) : null;
 }
 
-/** Fee and minimum fee of one list: PKR or USD. Zero when the service has none. */
-export const feesOf = (row: RateRow, cur: "PKR" | "USD"): { price: number; min: number } => {
-  const f = cur === "PKR" ? row.pkrOrder : row.order;
-  return { price: f?.price ?? 0, min: f?.min ?? 0 };
-};
+/** The order fee of one list (PKR or USD): its price and minimum. Null when the service has none. */
+export type Fee = { price: number; min: number };
+export type Fees = { pkr: Fee | null; usd: Fee | null };
+
+export const feesFromRow = (row: RateRow): Fees => ({
+  pkr: row.pkrOrder ? { ...row.pkrOrder } : null,
+  usd: row.order ? { ...row.order } : null,
+});
+
+export const sameFee = (a: Fee | null, b: Fee | null) => (a === null || b === null ? a === b : a.price === b.price && a.min === b.min);
 
 export type TargetChange = {
   key: string;
@@ -50,6 +55,8 @@ export type TargetChange = {
   /** New price and minimum per unit (what gets written into the list). */
   unitLow: number;
   unitMin: number;
+  /** New PKR order fee, only when it moves (it comes down together with the price). */
+  fee: { from: Fee; to: Fee } | null;
 };
 
 export type TargetPlan = {
@@ -64,7 +71,8 @@ export type TargetInput = {
   /** Price and minimum per unit in the list (PKR), null when empty or unreadable. */
   low: number | null;
   min: number | null;
-  fee: { price: number; min: number };
+  /** PKR order fee (zero when the service has none). */
+  fee: Fee;
   /** Cost of the standard order, null when unknown. */
   cost: number | null;
 };
@@ -72,8 +80,24 @@ export type TargetInput = {
 const pct = (price: number, cost: number) => (price > 0 ? Math.round(((price - cost) * 100) / price) : 0);
 
 /**
+ * Move an order to `want`. Going up, only the price per unit moves (the order fee stays).
+ * Going down, the price per unit and the order fee come down by the same share, so the fee is never stuck above the new price.
+ */
+function moveOrder(unit: number, fee: number, qty: number, want: number): { unit: number; fee: number } | null {
+  const now = orderPrice(unit, fee, qty);
+  if (want >= now || fee <= 0) {
+    const u = unitFromOrder(want, fee, qty);
+    return u == null ? null : { unit: u, fee };
+  }
+  const share = want / now;
+  const u = Math.round(unit * share);
+  const f = round2(want - u * qty);
+  return f >= 0 ? { unit: u, fee: f } : { unit: Math.floor((want / qty)), fee: 0 };
+}
+
+/**
  * Set every service to the target profit: the order price becomes the cost ÷ (1 − target), rounded up to the next Rs 50.
- * The order fee stays; the price per unit moves. `onlyRaise` leaves prices that already earn the target alone.
+ * `onlyRaise` leaves prices that already earn the target alone.
  * `setMinimum` also moves the minimum to the lowest profit (never above the new price).
  */
 export function planTarget(
@@ -91,23 +115,41 @@ export function planTarget(
     const now = orderPrice(r.low, r.fee.price, qty);
     const exact = r.cost / (1 - opts.target / 100);
     const want = suggestPrice(r.cost, opts.target, 50);
-    if (want == null || (opts.onlyRaise && now >= exact - 1e-9)) {
+    if (want == null || want === now || (opts.onlyRaise && now >= exact - 1e-9)) {
       same.push(r.key);
       continue;
     }
-    const unitLow = unitFromOrder(want, r.fee.price, qty);
-    if (unitLow == null || want === now) {
+    const moved = moveOrder(r.low, r.fee.price, qty, want);
+    if (moved == null) {
       same.push(r.key);
       continue;
     }
+    const unitLow = moved.unit;
+    const feePrice = moved.fee;
     let unitMin = r.min;
+    let feeMin = r.fee.min;
     if (opts.setMinimum) {
       const minWant = suggestPrice(r.cost, opts.lowest, 50);
-      const m = minWant == null ? null : unitFromOrder(minWant, r.fee.min, qty);
-      if (m != null) unitMin = m;
+      const m = minWant == null ? null : moveOrder(r.min, r.fee.min, qty, minWant);
+      if (m != null) {
+        unitMin = m.unit;
+        feeMin = m.fee;
+      }
     }
+    // The minimum never ends above the new price, per unit or in the fee.
     if (unitMin > unitLow) unitMin = unitLow;
-    changes.push({ key: r.key, from: now, to: want, profitFrom: pct(now, r.cost), profitTo: pct(want, r.cost), unitLow, unitMin });
+    if (feeMin > feePrice) feeMin = feePrice;
+    const feeMoved = feePrice !== r.fee.price || feeMin !== r.fee.min;
+    changes.push({
+      key: r.key,
+      from: now,
+      to: orderPrice(unitLow, feePrice, qty),
+      profitFrom: pct(now, r.cost),
+      profitTo: pct(orderPrice(unitLow, feePrice, qty), r.cost),
+      unitLow,
+      unitMin,
+      fee: feeMoved ? { from: { ...r.fee }, to: { price: feePrice, min: feeMin } } : null,
+    });
   }
   return { changes, same };
 }

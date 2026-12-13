@@ -928,6 +928,8 @@ const en = {
       onlyRaise: "Only raise prices, never lower",
       setMin: "Also set Minimum to {pct}% profit",
       note: "Nothing is saved until you press Save.",
+      feeMove: "Order fee {from} → {to}",
+      feeNote: "When a price comes down, its order fee comes down with it.",
       apply: "Apply to {n} services",
       cancel: "Cancel",
       done: "{n} prices set. Check them, then Save.",

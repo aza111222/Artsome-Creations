@@ -930,6 +930,8 @@ const urLatn: Dictionary = {
       onlyRaise: "Sirf price barhao, kam nahi",
       setMin: "Minimum bhi {pct}% munafa par",
       note: "Save dabane tak kuch save nahi hota.",
+      feeMove: "Order fee {from} → {to}",
+      feeNote: "Jab price kam hoti hai to uski order fee bhi saath kam hoti hai.",
       apply: "{n} services par lagao",
       cancel: "Cancel",
       done: "{n} prices set ho gayin. Dekh kar Save karein.",
