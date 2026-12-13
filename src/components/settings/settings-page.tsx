@@ -42,6 +42,8 @@ export function SettingsPage({
   const [opened, setOpened] = useState(section !== "services");
   // Services and Tasks share the Services section; the choice stays when the page reloads its data.
   const [view, setView] = useState<"services" | "tasks">("services");
+  // A service picked from the Tasks tab: go to Services and open its panel.
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
   if (!rows || !settings || !methods || !shifts || !costs || !kharcha || !tasks)
     return (
@@ -76,10 +78,19 @@ export function SettingsPage({
             tasks={tasks}
             intro={!opened}
             onIntroDone={() => setOpened(true)}
+            openKey={openKey}
+            onOpened={() => setOpenKey(null)}
           />
         </div>
         <div hidden={view !== "tasks"}>
-          <TasksTab tasks={tasks} rows={rows} />
+          <TasksTab
+            tasks={tasks}
+            rows={rows}
+            onOpenService={(key) => {
+              setView("services");
+              setOpenKey(key);
+            }}
+          />
         </div>
       </>
     ),

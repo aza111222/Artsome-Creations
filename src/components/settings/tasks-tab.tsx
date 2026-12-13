@@ -1,10 +1,10 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { CircleHelp, Plus, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { closeDialog, onDialogCancel, openDialog, shake, SlideGroup, toast } from "@/lib/motion";
+import { closeDialog, Collapse, onDialogCancel, openDialog, shake, SlideGroup, toast } from "@/lib/motion";
 import type { RateRow } from "@/lib/rates";
 import {
   checkTask,
@@ -26,16 +26,34 @@ import { RowMenu } from "./rates-tab";
 const COLS = "md:grid-cols-[minmax(0,1.6fr)_9rem_6rem_7rem_2.75rem]";
 
 /** The Tasks library: every piece of work once, with its hours. Services pick their steps from here. */
-export function TasksTab({ tasks, rows }: { tasks: Task[]; rows: RateRow[] }) {
+export function TasksTab({
+  tasks,
+  rows,
+  onOpenService,
+}: {
+  tasks: Task[];
+  rows: RateRow[];
+  /** Jump to the Services tab with this service's panel open. */
+  onOpenService?: (key: string) => void;
+}) {
   const { t } = useLanguage();
   const k = t.tasks;
   const router = useRouter();
   const [, startRefresh] = useTransition();
   const [sheet, setSheet] = useState<TaskForm | null>(null);
   const [deleting, setDeleting] = useState<Task | null>(null);
+  const [help, setHelp] = useState(false);
+  const [query, setQuery] = useState("");
+  const [usedOpen, setUsedOpen] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState(false);
+  const [withId, setWithId] = useState("");
+  const [busy, setBusy] = useState(false);
   const confirm = useRef<HTMLDialogElement>(null);
 
-  const usedIn = (id: string) => rows.filter((row) => row.workSteps?.some((w) => w.taskId === id)).length;
+  const serviceName = (row: RateRow) =>
+    row.label ?? (t.brief.services as Record<string, { name: string } | undefined>)[row.key]?.name ?? row.key;
+  const servicesOf = (id: string) => rows.filter((row) => row.workSteps?.some((w) => w.taskId === id));
+  const usedIn = (id: string) => servicesOf(id).length;
   const reload = (text: string) => {
     toast(text);
     startRefresh(() => router.refresh());
@@ -43,29 +61,61 @@ export function TasksTab({ tasks, rows }: { tasks: Task[]; rows: RateRow[] }) {
 
   const askDelete = (task: Task) => {
     setSheet(null);
+    setReplacing(false);
+    setWithId("");
     setDeleting(task);
     openDialog(confirm.current);
   };
-  async function doDelete(task: Task) {
-    const { error } = await createClient().rpc("delete_task", { p_id: task.id });
-    confirm.current?.close();
+  async function doDelete(task: Task, replaceWith: string | null) {
+    if (busy) return;
+    setBusy(true);
+    const db = createClient();
+    const inUse = usedIn(task.id) > 0;
+    const { error } = inUse ? await db.rpc("delete_task_in_use", { p_id: task.id, p_with: replaceWith }) : await db.rpc("delete_task", { p_id: task.id });
+    setBusy(false);
     if (error) return toast(k.errors[taskError(error)]);
-    reload(k.removed);
+    confirm.current?.close();
+    reload(replaceWith ? k.replacedDone : k.removed);
   }
   const usesDeleting = deleting ? usedIn(deleting.id) : 0;
+  const usedBy = deleting ? servicesOf(deleting.id) : [];
+  const sameKind = deleting ? tasks.filter((x) => x.id !== deleting.id && x.basis === deleting.basis) : [];
+
+  const q = query.trim().toLowerCase();
+  const shown = q ? tasks.filter((x) => x.name.toLowerCase().includes(q) || (x.nameUr ?? "").toLowerCase().includes(q) || k.parts[x.part].toLowerCase().includes(q)) : tasks;
 
   return (
     <div className="flex flex-col gap-4 pb-24">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="max-w-prose flex-1 text-muted">{k.intro.replace("{n}", String(SECONDS_TYPED))}</p>
+        <button
+          type="button"
+          aria-label={k.help}
+          aria-expanded={help}
+          title={k.help}
+          className="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted hover:text-text"
+          onClick={() => setHelp((v) => !v)}
+        >
+          <CircleHelp aria-hidden className="size-4" />
+        </button>
+        <label className="relative min-w-0 max-w-xs flex-1">
+          <span className="sr-only">{k.search}</span>
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+          <input className="field w-full !pl-9" value={query} placeholder={k.searchPh} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <span className="flex-1" />
         <button type="button" className="btn btn-compact" onClick={() => setSheet(emptyTask())}>
           <Plus aria-hidden className="size-4" />
           {k.add}
         </button>
       </div>
+      <Collapse show={help} gap={0}>
+        <p className="max-w-prose text-muted">{k.intro.replace("{n}", String(SECONDS_TYPED))}</p>
+      </Collapse>
 
       {tasks.length === 0 ? (
         <p className="rounded-[14px] border border-line bg-card p-4 text-muted">{k.empty}</p>
+      ) : shown.length === 0 ? (
+        <p className="rounded-[14px] border border-line bg-card p-4 text-muted">{k.noMatch}</p>
       ) : (
         <div className="rounded-[14px] border border-line bg-card">
           <div className={`hidden gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid ${COLS}`}>
@@ -76,10 +126,23 @@ export function TasksTab({ tasks, rows }: { tasks: Task[]; rows: RateRow[] }) {
             <span />
           </div>
           <ul>
-            {tasks.map((task) => {
+            {shown.map((task) => {
               const used = usedIn(task.id);
               const usedText = used === 0 ? "—" : used === 1 ? k.usedOne : k.usedIn.replace("{n}", String(used));
               const hours = hoursText(task, k.hoursUnit);
+              const usedButton = (extra: string) =>
+                used === 0 ? (
+                  <span className={extra}>{usedText}</span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-expanded={usedOpen === task.id}
+                    className={`${extra} text-left text-accent underline underline-offset-2`}
+                    onClick={() => setUsedOpen((id) => (id === task.id ? null : task.id))}
+                  >
+                    {usedText}
+                  </button>
+                );
               return (
                 <li key={task.id} className={`grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-0.5 border-b border-line px-4 py-3 last:border-b-0 ${COLS}`}>
                   <div className="min-w-0">
@@ -98,11 +161,26 @@ export function TasksTab({ tasks, rows }: { tasks: Task[]; rows: RateRow[] }) {
                     />
                   </div>
                   <p className="text-sm text-muted tabular-nums md:hidden">
-                    {k.bases[task.basis]} · {hours} · {usedText}
+                    {k.bases[task.basis]} · {hours} · {usedButton("text-sm")}
                   </p>
                   <span className="hidden text-sm md:block md:col-start-2 md:row-start-1">{k.bases[task.basis]}</span>
                   <span className="hidden font-semibold tabular-nums md:block md:col-start-3 md:row-start-1">{hours}</span>
-                  <span className="hidden text-sm text-muted md:block md:col-start-4 md:row-start-1">{usedText}</span>
+                  <span className="hidden text-sm text-muted md:block md:col-start-4 md:row-start-1">{usedButton("text-sm")}</span>
+                  {usedOpen === task.id ? (
+                    <ul className="col-span-full mt-2 flex flex-wrap gap-2" aria-label={k.usedTitle}>
+                      {servicesOf(task.id).map((row) => (
+                        <li key={row.key}>
+                          <button
+                            type="button"
+                            className="rounded-full border border-line bg-inset px-3 py-1 text-sm font-semibold text-accent"
+                            onClick={() => onOpenService?.(row.key)}
+                          >
+                            {serviceName(row)}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </li>
               );
             })}
@@ -130,18 +208,78 @@ export function TasksTab({ tasks, rows }: { tasks: Task[]; rows: RateRow[] }) {
             <h3 id="task-delete-title" className="text-xl">
               {k.delTitle.replace("{name}", deleting.name)}
             </h3>
-            <p className={usesDeleting > 0 ? "rounded-[10px] border border-warn-line bg-warn-soft p-3 text-sm text-warn-text" : "text-muted"}>
-              {usesDeleting > 0 ? k.delBlocked.replace("{name}", deleting.name).replace("{n}", String(usesDeleting)) : k.delBody}
-            </p>
+            {usesDeleting > 0 ? (
+              <>
+                <p className="rounded-[10px] border border-warn-line bg-warn-soft p-3 text-sm text-warn-text">
+                  {k.delUsed.replace("{name}", deleting.name).replace("{n}", String(usesDeleting))}
+                </p>
+                <ul className="flex flex-col gap-1.5">
+                  {usedBy.map((row) => (
+                    <li key={row.key} className="flex items-center justify-between gap-3 rounded-[10px] bg-inset px-3 py-2">
+                      <span className="font-semibold">{serviceName(row)}</span>
+                      <button
+                        type="button"
+                        className="text-sm font-semibold text-accent underline underline-offset-2"
+                        onClick={() => {
+                          confirm.current?.close();
+                          onOpenService?.(row.key);
+                        }}
+                      >
+                        {k.open}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {replacing ? (
+                  sameKind.length === 0 ? (
+                    <p className="text-sm text-muted">{k.noReplace}</p>
+                  ) : (
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-sm text-muted">{k.replaceHint}</span>
+                      <select className="field" value={withId} onChange={(event) => setWithId(event.target.value)}>
+                        <option value="">{k.replacePick}</option>
+                        {sameKind.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )
+                ) : null}
+              </>
+            ) : (
+              <p className="text-muted">{k.delBody}</p>
+            )}
             <div className="flex flex-wrap justify-end gap-2.5">
               <button type="button" className="btn-ghost btn-compact" autoFocus onClick={() => closeDialog(confirm.current)}>
                 {k.keep}
               </button>
-              {usesDeleting === 0 ? (
-                <button type="button" className="btn btn-compact btn-danger" onClick={() => void doDelete(deleting)}>
+              {usesDeleting > 0 ? (
+                <>
+                  {replacing ? (
+                    <button type="button" className="btn btn-compact" disabled={!withId || busy} onClick={() => void doDelete(deleting, withId)}>
+                      {k.replaceAndDelete}
+                    </button>
+                  ) : (
+                    <button type="button" className="btn-ghost btn-compact" onClick={() => setReplacing(true)}>
+                      {k.replaceWith}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-ghost btn-compact !border-danger/30 !bg-danger/10 !text-danger"
+                    disabled={busy}
+                    onClick={() => void doDelete(deleting, null)}
+                  >
+                    {k.removeAndDelete}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="btn btn-compact btn-danger" disabled={busy} onClick={() => void doDelete(deleting, null)}>
                   {k.confirm}
                 </button>
-              ) : null}
+              )}
             </div>
           </>
         ) : null}

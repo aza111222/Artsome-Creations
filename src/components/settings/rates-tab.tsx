@@ -72,10 +72,15 @@ export function RatesTab({
   tasks,
   intro = false,
   onIntroDone,
+  openKey = null,
+  onOpened,
 }: {
   rows: RateRow[];
   costs: Costs;
   tasks: Task[];
+  /** Open this service's panel (picked from the Tasks tab). */
+  openKey?: string | null;
+  onOpened?: () => void;
   /** Count the numbers up from 0 (the page just opened). */
   intro?: boolean;
   onIntroDone?: () => void;
@@ -110,6 +115,12 @@ export function RatesTab({
   );
   const [panel, setPanel] = useState<ServiceForm | null>(null);
   const [help, setHelp] = useState(false);
+  useEffect(() => {
+    if (!openKey) return;
+    const row = rows.find((x) => x.key === openKey);
+    if (row) setPanel(formFrom(row, tasks));
+    onOpened?.();
+  }, [openKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [testing, setTesting] = useState(false);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
   const confirm = useRef<HTMLDialogElement>(null);
