@@ -1190,6 +1190,7 @@ const urLatn: Dictionary = {
     search: "Task dhoondein",
     searchPh: "Task dhoondein…",
     noMatch: "Koi task nahi mila.",
+    all: "Sab",
     help: "Tasks ke bare mein",
     usedTitle: "Kahan use hota hai",
     open: "Kholein",
