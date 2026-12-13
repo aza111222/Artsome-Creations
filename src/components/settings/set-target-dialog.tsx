@@ -66,7 +66,7 @@ export function SetTargetDialog({
         <h3 id="target-title" className="text-lg font-semibold">
           {s.title.replace("{pct}", String(target))}
         </h3>
-        <p className="mt-1 text-sm text-muted">{lead.replace("{n}", String(n)).replace("{pct}", String(target))}</p>
+        <p className="mt-1 text-sm text-muted">{lead.replaceAll("{n}", String(n)).replaceAll("{pct}", String(target))}</p>
       </div>
 
       <div className="px-6 pb-2">
@@ -74,7 +74,14 @@ export function SetTargetDialog({
           <ul>
             {plan.changes.map((c) => (
               <li key={c.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 py-2.5 tabular-nums sm:grid-cols-[minmax(0,1fr)_11rem_6rem]">
-                <span className="col-span-2 truncate font-semibold sm:col-span-1">{names[c.key] ?? c.key}</span>
+                <span className="col-span-2 min-w-0 sm:col-span-1">
+                  <span className="block truncate font-semibold">{names[c.key] ?? c.key}</span>
+                  {c.fee ? (
+                    <span className="block text-xs text-muted">
+                      {s.feeMove.replace("{from}", rs(c.fee.from.price)).replace("{to}", rs(c.fee.to.price))}
+                    </span>
+                  ) : null}
+                </span>
                 <span className="text-left whitespace-nowrap sm:text-right">
                   <span className="text-muted">{rs(c.from)}</span>
                   <span className="mx-1.5 text-muted">→</span>
@@ -90,7 +97,7 @@ export function SetTargetDialog({
           </ul>
         ) : null}
         {plan.same.length > 0 && n > 0 ? (
-          <p className="mt-1 mb-3 text-sm text-muted">{s.keep.replace("{n}", String(plan.same.length)).replace("{pct}", String(target))}</p>
+          <p className="mt-1 mb-3 text-sm text-muted">{s.keep.replaceAll("{n}", String(plan.same.length)).replaceAll("{pct}", String(target))}</p>
         ) : null}
         <div className="flex flex-col pt-1">
           {toggle(s.onlyRaise, onlyRaise, () => {
@@ -102,7 +109,7 @@ export function SetTargetDialog({
             onChange({ onlyRaise, setMinimum: !setMin });
           })}
         </div>
-        <p className="mt-2 text-xs text-muted">{s.note}</p>
+        <p className="mt-2 text-xs text-muted">{plan.changes.some((c) => c.fee) ? `${s.feeNote} ` : ""}{s.note}</p>
       </div>
 
       <div className="flex items-center justify-end gap-2.5 px-6 pt-3 pb-5">

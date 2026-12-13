@@ -460,6 +460,7 @@ function rpc(name, a) {
   if (name === "request_lead_currency") return Object.assign(region, { region_request: a.p_currency, region_request_note: a.p_note }), null;
   if (name === "decide_region_request") return Object.assign(region, a.p_approve ? { currency: region.region_request, region_request: null } : { region_request: null, region_decision_note: a.p_note }), null;
   if (name === "mark_paid_abroad") return null;
+  if (name === "save_order_fees") return null;
   if (name === "save_service") {
     const key = a.p.key ?? a.p.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
     const row = extraServices.find((x) => x.key === key);
