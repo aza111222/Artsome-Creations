@@ -22,6 +22,7 @@
 - Note: purani build `save_service` se steps save kare to `task_id` links hat jate hain (naya UI unlinked step ko seedha dikha deta hai). Typos data mein (Storybaord, "Shading Frmae by Frame", "Character Illustraition") Tasks tab se Aza khud theek kare.
 - Difficulty settings ho gayi (12 Dec, DB online Aza ki ijazat se, additive `20261212120000_difficulty.sql`): studio numbers `difficulty_medium_x` 1.3 / `difficulty_hard_x` 1.7 (Services strip mein Edit), `service_difficulty_examples` (panel mein Difficulty section + Edit examples), `save_difficulty_settings`, `save_difficulty_examples`. Quotes abhi use nahi karte.
 - Baqi (quote round): Salesperson quote mein extra steps (price rule Aza se confirm: hours x studio hour / (1 - target profit)?), Test order ke add-ons tab badlenge jab extra-steps ka price rule tay ho.
+- (13 Dec) Services fixes PR #46 merged; Aza ka live test + feedback baqi. Agla: quote round ya 6b-3 test (Aza se poocho).
 - Task/branch: Costs + Services + Edit panel + Test order (owner ki nayi spec, `main`)
 - Aakhri commit: `1b61de0` (order prices + add-ons + productive rate + test order) + utilization bar brand colour
 - Ho chuka:

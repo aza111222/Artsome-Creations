@@ -1,6 +1,19 @@
 # Handoff — Artsome Creations
 
-> Last session: 12 Dec 2026 (Services redesign phase 1+2 PR #45, dekhein STATUS.md) · pehle: 11 Dec 2026 · branch `main` · last commit: order prices + add-ons + productive rate (dekhein `git log -1`) · working tree clean, sab push ho chuka.
+> Last session: 13 Dec 2026 (Services fixes, PR #46 merged) · pehle: 12 Dec (PR #45) · branch `main` · working tree clean, sab push ho chuka.
+
+---
+
+## 0. Is session (13 Dec) mein kya hua — PR #46 (merged)
+
+Aza ke Services page feedback par design board dikha kar (3 round) phir code:
+- **Strip:** ek line, Edit chhota pencil link (strip ke bahar, hamesha dikhta), **"Update USD prices"** button (strip mein, Abroad % ke saath; purani USD ho to peela + count). Rs|$ switch **nahi** (Aza ne mana kiya). Intro ab "?" ke peeche.
+- **List:** "per second" + alag line `Order fee Rs X (once)` (pehle "per second + Rs X per order" confusing tha). Profit dono pills: price wala hara/peela/laal, **min wala hamesha grey** (laal nahi). Cost + Profit qareeb.
+- **Tasks tab:** Add task right par, search, "?" help, "Used in" par tap se services ke link (jump to Services + panel khulta hai: `openKey` in `settings-page.tsx`). Delete helper: Keep / Replace with… (same basis ka task) / Remove from them and delete (soft red).
+- **Service panel:** Roman Urdu naam optional dropdown (khuli hoti hai agar naam bhara ho); **ek "Add step" picker** (search + Part chips + `.thin-scroll` patli scrollbar; setup/order steps "once" tag ke saath usi mein). "One-off setup step" nahi banaya (setup steps bhi Tasks se hi aate hain).
+- **DB (online, Aza ki ijazat se, additive):** `delete_task_in_use(p_id, p_with)` — repo file `supabase/migrations/20261213100000_task_replace_delete.sql`, online name `task_replace_delete`. Owner only; p_with null = services se hata kar delete.
+- Check: `npm run check` pass (106 tests, 13 purani lint warnings). EN + Roman Urdu screenshots dekhe. `scripts/ui-check/shot-fixes.mjs` naya.
+- **Aza ne abhi tak live test nahi kiya** — us ka feedback aa sakta hai (Services/Tasks/panel). Typos Tasks data mein Aza khud theek karega.
 
 ---
 
@@ -74,7 +87,10 @@ Sirf STATUS.md ke "Agla qadam" par kaam karo. Poori repo scan mat karo.
 - Migration history mein pehle se entry ho magar schema na ho to `db push` usse skip kar deta hai — online query se check karo (`to_regclass`).
 - Secrets chat/commit mein nahi. UI text dono files mein: `src/lib/i18n/en.ts` + `ur-latn.ts`.
 - UI badle → `npm run shot` se screenshot; logic/DB badle → test/script.
+- Cloud session mein Playwright ka chromium download nahi hota: `SHOT_CHROMIUM=/usr/bin/google-chrome` use karo. `scripts/ui-check/shot-fixes.mjs` (Services/Tasks/panel/picker/delete dialog).
+- Online migration ke naam/version Supabase MCP khud banata hai (repo file timestamp se alag), schema same.
+- Aza ki preferences: chhote Roman Urdu jawab, design pehle dikhao (board/artifact) phir code, har naya label Roman Urdu mein bhi check, hours sirf Tasks tab mein.
 
 ---
 
-**Next agent: `STATUS.md` ka "Agla qadam" = 6b-3 online test (owner ke accounts chahiye). Code ki taraf se koi kaam pending nahi hai.**
+**Next agent: pehle Aza se poocho (a) Services live test ka feedback, (b) quote round (per-order price + add-ons quote mein, price rule confirm: hours x studio hour / (1 - target profit)?), (c) 6b-3 online test (owner ke accounts chahiye). Design pehle dikhao, online DB change pehle poochho.**
