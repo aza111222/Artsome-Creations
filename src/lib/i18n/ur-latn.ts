@@ -927,6 +927,8 @@ const urLatn: Dictionary = {
       keep: "Baqi {n} services pehle se {pct}% ya zyada kama rahi hain, waisi hi rahengi. Unhein bhi {pct}% par lane ke liye “Sirf price barhao” band karein.",
       none: "Har service pehle se {pct}% ya zyada kama rahi hai. Price kam karke {pct}% par lane ke liye “Sirf price barhao” band karein.",
       needSetup: "Pehle Kharcha mein studio ka ghanta aur munafa ka hadaf likhein.",
+      stuck: "{name}: iski order fee ({fee}) akeli hi target price ({want}) se zyada hai, is liye per unit price se target par nahi aati. Service mein order fee kam karein.",
+      stuckOnly: "Koi price {pct}% par nahi ja sakti.",
       onlyRaise: "Sirf price barhao, kam nahi",
       setMin: "Minimum bhi {pct}% munafa par",
       note: "Save dabane tak kuch save nahi hota.",

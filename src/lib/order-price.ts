@@ -56,6 +56,8 @@ export type TargetPlan = {
   changes: TargetChange[];
   /** Services left as they are (already at or above the target, or not enough data). */
   same: string[];
+  /** Services that cannot reach the target by moving the price per unit: the order fee alone is above the target price. */
+  blocked: { key: string; fee: number; want: number }[];
 };
 
 export type TargetInput = {
@@ -82,6 +84,7 @@ export function planTarget(
 ): TargetPlan {
   const changes: TargetChange[] = [];
   const same: string[] = [];
+  const blocked: TargetPlan["blocked"] = [];
   for (const r of rows) {
     if (r.low == null || r.min == null || r.cost == null || r.cost <= 0) {
       same.push(r.key);
@@ -95,9 +98,13 @@ export function planTarget(
       same.push(r.key);
       continue;
     }
-    const unitLow = unitFromOrder(want, r.fee.price, qty);
-    if (unitLow == null || want === now) {
+    if (want === now) {
       same.push(r.key);
+      continue;
+    }
+    const unitLow = unitFromOrder(want, r.fee.price, qty);
+    if (unitLow == null) {
+      blocked.push({ key: r.key, fee: r.fee.price, want });
       continue;
     }
     let unitMin = r.min;
@@ -109,5 +116,5 @@ export function planTarget(
     if (unitMin > unitLow) unitMin = unitLow;
     changes.push({ key: r.key, from: now, to: want, profitFrom: pct(now, r.cost), profitTo: pct(want, r.cost), unitLow, unitMin });
   }
-  return { changes, same };
+  return { changes, same, blocked };
 }

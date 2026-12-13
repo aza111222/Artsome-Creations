@@ -925,6 +925,8 @@ const en = {
       keep: "{n} other services already earn {pct}% or more and stay as they are. Switch off “Only raise” to bring them down to {pct}% too.",
       none: "Every service already earns {pct}% or more. Switch off “Only raise” to bring prices down to {pct}%.",
       needSetup: "Set the studio hour in Costs and a target profit first.",
+      stuck: "{name}: its order fee ({fee}) alone is above the target price ({want}), so the price per unit cannot get it there. Lower the order fee in the service.",
+      stuckOnly: "No price can move to {pct}%.",
       onlyRaise: "Only raise prices, never lower",
       setMin: "Also set Minimum to {pct}% profit",
       note: "Nothing is saved until you press Save.",

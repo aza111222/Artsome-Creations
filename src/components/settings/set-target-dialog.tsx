@@ -42,7 +42,9 @@ export function SetTargetDialog({
 
   const n = plan.changes.length;
   const allUp = plan.changes.every((c) => c.to >= c.from);
-  const lead = n === 0 ? s.none : (allUp ? s.leadUp : s.lead);
+  const stuck = plan.blocked.length;
+  const lead = n > 0 ? (allUp ? s.leadUp : s.lead) : stuck > 0 ? s.stuckOnly : s.none;
+  const fill = (text: string) => text.replaceAll("{n}", String(n)).replaceAll("{pct}", String(target));
 
   const toggle = (label: string, on: boolean, flip: () => void) => (
     <div className="flex items-center justify-between gap-4">
@@ -66,7 +68,7 @@ export function SetTargetDialog({
         <h3 id="target-title" className="text-lg font-semibold">
           {s.title.replace("{pct}", String(target))}
         </h3>
-        <p className="mt-1 text-sm text-muted">{lead.replace("{n}", String(n)).replace("{pct}", String(target))}</p>
+        <p className="mt-1 text-sm text-muted">{fill(lead)}</p>
       </div>
 
       <div className="px-6 pb-2">
@@ -90,7 +92,19 @@ export function SetTargetDialog({
           </ul>
         ) : null}
         {plan.same.length > 0 && n > 0 ? (
-          <p className="mt-1 mb-3 text-sm text-muted">{s.keep.replace("{n}", String(plan.same.length)).replace("{pct}", String(target))}</p>
+          <p className="mt-1 mb-3 text-sm text-muted">{fill(s.keep).replaceAll("{n}", String(plan.same.length))}</p>
+        ) : null}
+        {stuck > 0 ? (
+          <ul className="mt-1 mb-3 flex flex-col gap-1.5 rounded-[10px] border border-warn-line bg-warn-soft p-3 text-sm text-warn-text">
+            {plan.blocked.map((b) => (
+              <li key={b.key}>
+                {s.stuck
+                  .replaceAll("{name}", names[b.key] ?? b.key)
+                  .replaceAll("{fee}", rs(b.fee))
+                  .replaceAll("{want}", rs(b.want))}
+              </li>
+            ))}
+          </ul>
         ) : null}
         <div className="flex flex-col pt-1">
           {toggle(s.onlyRaise, onlyRaise, () => {

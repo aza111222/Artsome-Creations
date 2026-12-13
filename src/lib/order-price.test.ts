@@ -80,4 +80,13 @@ describe("set all to target profit", () => {
     expect(plan.changes).toHaveLength(0);
     expect(plan.same).toEqual(["nocost", "noprice"]);
   });
+
+  it("says so when the order fee alone is above the target price", () => {
+    // Rigged: Rs 35,000 fee, cost Rs 18,392 -> target price Rs 26,300 is below the fee.
+    const rigged = { key: "rigged", unit: "second" as const, low: 1000, min: 600, fee: { price: 35000, min: 30000 }, cost: 18392 };
+    const plan = planTarget([rigged], { ...base, onlyRaise: false, target: 30 });
+    expect(plan.changes).toHaveLength(0);
+    expect(plan.same).toHaveLength(0);
+    expect(plan.blocked).toEqual([{ key: "rigged", fee: 35000, want: 26300 }]);
+  });
 });
