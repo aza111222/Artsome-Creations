@@ -1127,7 +1127,7 @@ const urLatn: Dictionary = {
     help: "Tasks ke bare mein",
     usedTitle: "Kahan use hota hai",
     open: "Kholein",
-    delUsed: "{name} {n} services mein use hota hai:",
+    delUsed: "{name} yahan use hota hai:",
     replaceWith: "Isay badlein…",
     replacePick: "Task chunein",
     replaceHint: "Sirf wohi tasks jo isi tarah gine jate hain.",

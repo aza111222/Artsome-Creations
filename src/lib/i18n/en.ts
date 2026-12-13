@@ -1125,7 +1125,7 @@ const en = {
     help: "About tasks",
     usedTitle: "Used in",
     open: "Open",
-    delUsed: "{name} is used in {n} services:",
+    delUsed: "{name} is used in:",
     replaceWith: "Replace with…",
     replacePick: "Pick a task",
     replaceHint: "Only tasks that count the same way.",

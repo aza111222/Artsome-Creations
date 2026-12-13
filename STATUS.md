@@ -55,3 +55,5 @@
 - `npm run db:test` sirf Docker/Postgres wale PC par (is PC par nahi).
 
 - [x] Quote: Difficulty per Part + Extra steps (DB online 20261212130000, quote panel line editor). Screenshot of the quote panel not taken yet.
+
+- [x] 13 Dec: Services fixes (branch `claude/services-fixes-1213`): strip 1 line + Edit pencil + "Update USD prices"; "Order fee Rs X (once)" line; profit pills (min = grey); Cost/Profit closer; Tasks tab (Add task right, search, Used in links, delete helper Keep / Replace with / Remove from them); panel Roman Urdu name dropdown; one "Add step" picker (search + part chips + thin scroll). **Migration `20261213100000_task_replace_delete.sql` abhi online NAHI laga — Aza ki ijazat chahiye.** Uske baghair "Replace with / Remove from them" error dega.
