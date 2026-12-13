@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
+import { CircleHelp, MoreHorizontal, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -59,8 +59,8 @@ type Deleting = {
 type Field = keyof RateDraft;
 
 /** Table columns (computer): Service | Price | Minimum | Cost | Profit | Package | menu. */
-const COLS = "grid-cols-[minmax(0,1.5fr)_8.5rem_8.5rem_6rem_7.5rem_minmax(0,1fr)_2.75rem]";
-const COLS_MD = "md:grid-cols-[minmax(0,1.5fr)_8.5rem_8.5rem_6rem_7.5rem_minmax(0,1fr)_2.75rem]";
+const COLS = "grid-cols-[minmax(0,1.5fr)_8.5rem_8.5rem_5.25rem_9rem_minmax(0,1fr)_2.75rem]";
+const COLS_MD = "md:grid-cols-[minmax(0,1.5fr)_8.5rem_8.5rem_5.25rem_9rem_minmax(0,1fr)_2.75rem]";
 
 /** How prices change when the list switches: "count" (digit by digit) or "reels" (slot machine). */
 const ROLL_STYLE = "count" as "count" | "reels";
@@ -109,6 +109,7 @@ export function RatesTab({
       isBlank(drafts.PKR[row.key]),
   );
   const [panel, setPanel] = useState<ServiceForm | null>(null);
+  const [help, setHelp] = useState(false);
   const [testing, setTesting] = useState(false);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
   const confirm = useRef<HTMLDialogElement>(null);
@@ -122,12 +123,12 @@ export function RatesTab({
       : row.unit === "minute"
         ? r.perMinute
         : r.perItem;
-  /** "per second + Rs 14,000 per order" — the whole-order part, when the service has one. */
-  const unitLine = (row: RateRow) => {
-    const base = unitOf(row);
+  /** "Order fee Rs 14,000 (once)": the whole-order part, kept apart from the per-unit price so it is not added to it. */
+  const orderFee = (row: RateRow) => {
     const order = view === "PKR" ? row.pkrOrder : row.order;
-    if (order == null) return base;
-    return `${base} + ${view === "PKR" ? `Rs ${order.price.toLocaleString("en-US")}` : `$${order.price.toLocaleString("en-US")}`} ${r.perOrder}`;
+    if (order == null) return null;
+    const price = view === "PKR" ? `Rs ${order.price.toLocaleString("en-US")}` : `$${order.price.toLocaleString("en-US")}`;
+    return r.orderFee.replace("{price}", price);
   };
 
   // Saved elsewhere (panel, hide, delete): reload the page data and every service list.
@@ -360,20 +361,16 @@ export function RatesTab({
   return (
     <div className="flex flex-col gap-4 pb-24">
       <div className="flex flex-wrap items-center gap-3">
-        {staleUsd.length > 0 ? (
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-warn-text">
-            {r.staleUsd.replace("{n}", String(staleUsd.length))}
-            <button
-              type="button"
-              className="text-accent underline underline-offset-2"
-              disabled={busy}
-              title={canFill ? r.fill.rule.replace("{pct}", String(costs.markup)).replace("{rate}", String(costs.usdRate)) : r.fill.notSet}
-              onClick={() => (canFill ? fillUsd() : toast(r.fill.notSet))}
-            >
-              · {r.fillShort}
-            </button>
-          </p>
-        ) : null}
+        <button
+          type="button"
+          aria-label={r.help}
+          aria-expanded={help}
+          title={r.help}
+          className="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted hover:text-text"
+          onClick={() => setHelp((v) => !v)}
+        >
+          <CircleHelp aria-hidden className="size-4" />
+        </button>
         <span className="flex-1" />
         <button type="button" className="btn-ghost btn-compact" onClick={() => setTesting(true)}>
           {r.testOrder}
@@ -383,7 +380,9 @@ export function RatesTab({
           {r.addService}
         </button>
       </div>
-      <p className="max-w-prose text-muted">{r.intro}</p>
+      <Collapse show={help} gap={0}>
+        <p className="max-w-prose text-muted">{r.intro}</p>
+      </Collapse>
 
       <Collapse show={message !== null} gap={16}>
         <p role="alert" className="rounded-[10px] bg-soft p-3.5">
@@ -395,6 +394,9 @@ export function RatesTab({
         costs={costs}
         intro={intro}
         onSaved={() => reloadAll(r.cost.saved)}
+        staleUsd={staleUsd.length}
+        busy={busy}
+        onFillUsd={() => (canFill ? fillUsd() : toast(r.fill.notSet))}
       />
 
       <div className="rounded-[14px] border border-line bg-card">
@@ -416,8 +418,6 @@ export function RatesTab({
             const off = row.active === false;
             const gain = profitOf(row);
             const level = gain ? profitLevel(gain.price) : null;
-            const minLevel = gain ? profitLevel(gain.min) : null;
-            const tone = (l: ReturnType<typeof profitLevel> | null) => (l === "good" ? "text-ok" : l === "mid" ? "text-warn-text" : "text-danger");
             const chip = level === "good" ? "bg-ok-soft text-ok" : level === "mid" ? "bg-warn-soft text-warn-text" : "bg-danger/10 text-danger";
             // USD typed by hand (not PKR + abroad %): the whole row turns light grey.
             const ownRow = (["low", "min"] as const).some((f) => {
@@ -438,9 +438,10 @@ export function RatesTab({
                     <span className="ml-2 rounded-full bg-line/60 px-2 py-0.5 text-xs font-semibold text-muted">{r.hiddenChip}</span>
                   ) : null}
                   <p className="text-sm text-muted">
-                    {unitLine(row)}
+                    {unitOf(row)}
                     {off ? ` · ${r.hiddenLine}` : ""}
                   </p>
+                  {orderFee(row) ? <p className="text-sm text-muted">{orderFee(row)}</p> : null}
                 </div>
                 <div className="row-start-1 col-start-3 md:row-start-auto md:col-start-auto md:order-last">
                   <RowMenu
@@ -465,12 +466,12 @@ export function RatesTab({
                     <span className="text-muted">—</span>
                   )}
                 </div>
-                <div className="col-span-2 flex items-center gap-1.5 tabular-nums md:col-span-1">
+                <div className="col-span-2 flex flex-wrap items-center gap-1.5 tabular-nums md:col-span-1">
                   <span className="text-sm text-muted md:sr-only">{r.colProfit}: </span>
                   {gain ? (
                     <>
                       <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-[13px] font-bold ${chip}`}>{gain.price}%</span>
-                      <span className={`text-xs ${tone(minLevel)} ${minLevel === "bad" ? "font-bold" : ""}`}>{r.minPct.replace("{pct}", String(gain.min))}</span>
+                      <span className="inline-flex h-6 items-center rounded-full bg-line/50 px-2.5 text-[13px] font-semibold text-muted">{r.minPct.replace("{pct}", String(gain.min))}</span>
                     </>
                   ) : (
                     <span className="text-muted">—</span>
@@ -706,10 +707,17 @@ function CostStrip({
   costs,
   onSaved,
   intro = false,
+  staleUsd = 0,
+  busy: filling = false,
+  onFillUsd,
 }: {
   costs: Costs;
   onSaved: () => void;
   intro?: boolean;
+  /** How many USD prices no longer match PKR + abroad %. */
+  staleUsd?: number;
+  busy?: boolean;
+  onFillUsd?: () => void;
 }) {
   const { t } = useLanguage();
   const c = t.rates.cost;
@@ -785,70 +793,69 @@ function CostStrip({
 
   if (!editing)
     return (
-      <div className="flex items-start gap-4 rounded-[12px] border border-line bg-card px-4 py-3 text-sm">
-        {/* Values and the note wrap on the left; Edit always stays top right. */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1.5">
-          <span>
-            <span className="text-muted">{c.studioHour}</span>{" "}
-            {costs.perHour == null ? (
-              <Link href="/settings/costs" className="text-xs font-semibold text-accent underline underline-offset-2">
-                {c.needArtist}
+      <div className="flex items-center gap-x-5 overflow-x-auto rounded-[12px] border border-line bg-card px-4 py-2.5 text-sm whitespace-nowrap">
+        <span>
+          <span className="text-muted">{c.studioHour}</span>{" "}
+          {costs.perHour == null ? (
+            <Link href="/settings/costs" className="text-xs font-semibold text-accent underline underline-offset-2">
+              {c.needArtist}
+            </Link>
+          ) : (
+            <>
+              <b className="tabular-nums">{show(costs.perHour)}</b>
+              <Link href="/settings/costs" className="ml-1.5 text-xs font-semibold text-accent underline underline-offset-2">
+                {c.fromKharcha}
               </Link>
-            ) : (
-              <>
-                <b className="tabular-nums">{show(costs.perHour)}</b>
-                <Link href="/settings/costs" className="ml-1.5 text-xs font-semibold text-accent underline underline-offset-2">
-                  {c.fromKharcha}
-                </Link>
-              </>
-            )}
-          </span>
-          <span>
-            <span className="text-muted">{c.usdRate}</span>{" "}
-            <b className="tabular-nums">{show(costs.usdRate)}</b>
-          </span>
+            </>
+          )}
+        </span>
+        <span>
+          <span className="text-muted">{c.usdRate}</span> <b className="tabular-nums">{show(costs.usdRate)}</b>
+        </span>
+        <span className="inline-flex items-center gap-2">
           <span>
             <span className="text-muted">{c.markup}</span>{" "}
-            <b className="tabular-nums">
-              {costs.markup == null ? (
-                <span className="font-normal text-muted">{c.notSet}</span>
-              ) : (
-                <>PKR + {count(costs.markup)}%</>
-              )}
-            </b>
+            <b className="tabular-nums">{costs.markup == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>+{count(costs.markup)}%</>}</b>
           </span>
-          <span>
-            <span className="text-muted">{c.target}</span>{" "}
-            <b className="tabular-nums">
-              {costs.targetProfit == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>{count(costs.targetProfit)}%</>}
-            </b>{" "}
-            <span className="text-muted">{c.targetOf}</span>
-          </span>
-          <span>
-            <span className="text-muted">{c.revisions}</span>{" "}
-            <b className="tabular-nums">
-              {costs.revisionPct == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>+{count(costs.revisionPct)}%</>}
-            </b>{" "}
-            <span className="text-muted">{c.revisionsTime}</span>
-          </span>
-          <span>
-            <span className="text-muted">{c.difficulty}</span>{" "}
-            <b className="tabular-nums">
-              {costs.difficultyMedium == null || costs.difficultyHard == null ? (
-                <span className="font-normal text-muted">{c.notSet}</span>
-              ) : (
-                <>
-                  {t.rates.panel.levels.medium} ×{costs.difficultyMedium} · {t.rates.panel.levels.hard} ×{costs.difficultyHard}
-                </>
-              )}
-            </b>
-          </span>
-        </div>
+          {onFillUsd ? (
+            <button
+              type="button"
+              disabled={filling}
+              title={c.updateUsdTip}
+              className={`h-7 rounded-full border px-2.5 text-xs font-semibold ${staleUsd > 0 ? "border-warn-line bg-warn-soft text-warn-text" : "border-line text-accent"}`}
+              onClick={onFillUsd}
+            >
+              {c.updateUsd}
+              {staleUsd > 0 ? ` · ${staleUsd}` : ""}
+            </button>
+          ) : null}
+        </span>
+        <span>
+          <span className="text-muted">{c.target}</span>{" "}
+          <b className="tabular-nums">{costs.targetProfit == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>{count(costs.targetProfit)}%</>}</b>
+        </span>
+        <span>
+          <span className="text-muted">{c.revisions}</span>{" "}
+          <b className="tabular-nums">{costs.revisionPct == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>+{count(costs.revisionPct)}%</>}</b>
+        </span>
+        <span>
+          <span className="text-muted">{c.difficulty}</span>{" "}
+          <b className="tabular-nums">
+            {costs.difficultyMedium == null || costs.difficultyHard == null ? (
+              <span className="font-normal text-muted">{c.notSet}</span>
+            ) : (
+              <>
+                ×{costs.difficultyMedium} / ×{costs.difficultyHard}
+              </>
+            )}
+          </b>
+        </span>
         <button
           type="button"
-          className="min-h-9 flex-none text-sm font-semibold text-accent underline underline-offset-2"
+          className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-accent"
           onClick={() => setEditing(true)}
         >
+          <Pencil aria-hidden className="size-3.5" />
           {c.edit}
         </button>
       </div>
