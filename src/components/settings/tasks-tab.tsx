@@ -32,7 +32,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { RowMenu } from "./rates-tab";
 
-const COLS = "md:grid-cols-[minmax(0,1.6fr)_9rem_6rem_7rem_2.75rem]";
+const COLS = "md:grid-cols-[minmax(0,1.6fr)_11rem_6rem_7rem_2.75rem]";
 
 /** The Tasks library: every piece of work once, with its hours. Services pick their steps from here. */
 export function TasksTab({
@@ -200,7 +200,7 @@ export function TasksTab({
           </div>
           {groups.map((group) => (
             <section key={group.part}>
-              <h3 className="flex items-center gap-2 border-b border-line bg-soft/60 px-4 py-2.5 text-xs font-semibold tracking-wide text-muted uppercase">
+              <h3 className="flex items-center gap-2 border-b border-line bg-inset/60 px-4 py-2.5 text-xs font-semibold tracking-wide text-muted uppercase">
                 {k.parts[group.part]}
                 <span className="font-normal tabular-nums">
                   {group.items.length}
@@ -267,7 +267,7 @@ export function TasksTab({
                         {usedButton("text-sm")}
                       </p>
                       <span className="hidden md:block md:col-start-2 md:row-start-1">
-                        <span className="inline-flex rounded-full bg-inset px-3 py-1 text-sm">
+                        <span className="inline-flex rounded-full bg-inset px-3 py-1 text-sm whitespace-nowrap">
                           {k.bases[task.basis]}
                         </span>
                       </span>
