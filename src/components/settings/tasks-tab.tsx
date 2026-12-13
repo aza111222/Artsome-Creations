@@ -1,10 +1,18 @@
 "use client";
 
-import { CircleHelp, Plus, Search, X } from "lucide-react";
+import { ChevronRight, CircleHelp, Plus, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useLanguage } from "@/lib/i18n";
-import { closeDialog, Collapse, onDialogCancel, openDialog, shake, SlideGroup, toast } from "@/lib/motion";
+import {
+  closeDialog,
+  Collapse,
+  onDialogCancel,
+  openDialog,
+  shake,
+  SlideGroup,
+  toast,
+} from "@/lib/motion";
 import type { RateRow } from "@/lib/rates";
 import {
   checkTask,
@@ -18,6 +26,7 @@ import {
   TASK_BASES,
   TASK_PARTS,
   type Task,
+  type TaskPart,
   type TaskForm,
 } from "@/lib/tasks";
 import { createClient } from "@/lib/supabase/client";
@@ -44,6 +53,7 @@ export function TasksTab({
   const [deleting, setDeleting] = useState<Task | null>(null);
   const [help, setHelp] = useState(false);
   const [query, setQuery] = useState("");
+  const [part, setPart] = useState<TaskPart | "all">("all");
   const [usedOpen, setUsedOpen] = useState<string | null>(null);
   const [replacing, setReplacing] = useState(false);
   const [withId, setWithId] = useState("");
@@ -51,8 +61,12 @@ export function TasksTab({
   const confirm = useRef<HTMLDialogElement>(null);
 
   const serviceName = (row: RateRow) =>
-    row.label ?? (t.brief.services as Record<string, { name: string } | undefined>)[row.key]?.name ?? row.key;
-  const servicesOf = (id: string) => rows.filter((row) => row.workSteps?.some((w) => w.taskId === id));
+    row.label ??
+    (t.brief.services as Record<string, { name: string } | undefined>)[row.key]
+      ?.name ??
+    row.key;
+  const servicesOf = (id: string) =>
+    rows.filter((row) => row.workSteps?.some((w) => w.taskId === id));
   const usedIn = (id: string) => servicesOf(id).length;
   const reload = (text: string) => {
     toast(text);
@@ -71,7 +85,12 @@ export function TasksTab({
     setBusy(true);
     const db = createClient();
     const inUse = usedIn(task.id) > 0;
-    const { error } = inUse ? await db.rpc("delete_task_in_use", { p_id: task.id, p_with: replaceWith }) : await db.rpc("delete_task", { p_id: task.id });
+    const { error } = inUse
+      ? await db.rpc("delete_task_in_use", {
+          p_id: task.id,
+          p_with: replaceWith,
+        })
+      : await db.rpc("delete_task", { p_id: task.id });
     setBusy(false);
     if (error) return toast(k.errors[taskError(error)]);
     confirm.current?.close();
@@ -79,10 +98,26 @@ export function TasksTab({
   }
   const usesDeleting = deleting ? usedIn(deleting.id) : 0;
   const usedBy = deleting ? servicesOf(deleting.id) : [];
-  const sameKind = deleting ? tasks.filter((x) => x.id !== deleting.id && x.basis === deleting.basis) : [];
+  const sameKind = deleting
+    ? tasks.filter((x) => x.id !== deleting.id && x.basis === deleting.basis)
+    : [];
 
   const q = query.trim().toLowerCase();
-  const shown = q ? tasks.filter((x) => x.name.toLowerCase().includes(q) || (x.nameUr ?? "").toLowerCase().includes(q) || k.parts[x.part].toLowerCase().includes(q)) : tasks;
+  const matches = q
+    ? tasks.filter(
+        (x) =>
+          x.name.toLowerCase().includes(q) ||
+          (x.nameUr ?? "").toLowerCase().includes(q) ||
+          k.parts[x.part].toLowerCase().includes(q),
+      )
+    : tasks;
+  const countOf = (p: TaskPart) => matches.filter((x) => x.part === p).length;
+  const shown =
+    part === "all" ? matches : matches.filter((x) => x.part === part);
+  const groups = TASK_PARTS.map((p) => ({
+    part: p,
+    items: shown.filter((x) => x.part === p),
+  })).filter((g) => g.items.length > 0);
 
   return (
     <div className="flex flex-col gap-4 pb-24">
@@ -99,92 +134,173 @@ export function TasksTab({
         </button>
         <label className="relative min-w-0 max-w-xs flex-1">
           <span className="sr-only">{k.search}</span>
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-          <input className="field w-full !pl-9" value={query} placeholder={k.searchPh} onChange={(event) => setQuery(event.target.value)} />
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+          />
+          <input
+            className="field w-full !pl-9"
+            value={query}
+            placeholder={k.searchPh}
+            onChange={(event) => setQuery(event.target.value)}
+          />
         </label>
+        <div role="group" aria-label={k.part} className="flex flex-wrap gap-2">
+          {(["all", ...TASK_PARTS] as const).map((p) => {
+            const n = p === "all" ? matches.length : countOf(p);
+            const on = part === p;
+            return (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setPart(p)}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
+              >
+                {p === "all" ? k.all : k.parts[p]}
+                <span className="font-normal tabular-nums opacity-70">{n}</span>
+              </button>
+            );
+          })}
+        </div>
         <span className="flex-1" />
-        <button type="button" className="btn btn-compact" onClick={() => setSheet(emptyTask())}>
+        <button
+          type="button"
+          className="btn btn-compact"
+          onClick={() => setSheet(emptyTask())}
+        >
           <Plus aria-hidden className="size-4" />
           {k.add}
         </button>
       </div>
       <Collapse show={help} gap={0}>
-        <p className="max-w-prose text-muted">{k.intro.replace("{n}", String(SECONDS_TYPED))}</p>
+        <p className="max-w-prose text-muted">
+          {k.intro.replace("{n}", String(SECONDS_TYPED))}
+        </p>
       </Collapse>
 
       {tasks.length === 0 ? (
-        <p className="rounded-[14px] border border-line bg-card p-4 text-muted">{k.empty}</p>
+        <p className="rounded-[14px] border border-line bg-card p-4 text-muted">
+          {k.empty}
+        </p>
       ) : shown.length === 0 ? (
-        <p className="rounded-[14px] border border-line bg-card p-4 text-muted">{k.noMatch}</p>
+        <p className="rounded-[14px] border border-line bg-card p-4 text-muted">
+          {k.noMatch}
+        </p>
       ) : (
         <div className="rounded-[14px] border border-line bg-card">
-          <div className={`hidden gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid ${COLS}`}>
+          <div
+            className={`hidden gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid ${COLS}`}
+          >
             <span>{k.colTask}</span>
             <span>{k.colCounts}</span>
             <span>{k.colHours}</span>
             <span>{k.colUsed}</span>
             <span />
           </div>
-          <ul>
-            {shown.map((task) => {
-              const used = usedIn(task.id);
-              const usedText = used === 0 ? "—" : used === 1 ? k.usedOne : k.usedIn.replace("{n}", String(used));
-              const hours = hoursText(task, k.hoursUnit);
-              const usedButton = (extra: string) =>
-                used === 0 ? (
-                  <span className={extra}>{usedText}</span>
-                ) : (
-                  <button
-                    type="button"
-                    aria-expanded={usedOpen === task.id}
-                    className={`${extra} text-left text-accent underline underline-offset-2`}
-                    onClick={() => setUsedOpen((id) => (id === task.id ? null : task.id))}
-                  >
-                    {usedText}
-                  </button>
-                );
-              return (
-                <li key={task.id} className={`grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-0.5 border-b border-line px-4 py-3 last:border-b-0 ${COLS}`}>
-                  <div className="min-w-0">
-                    <button type="button" className="text-left font-bold hover:text-accent hover:underline" onClick={() => setSheet(taskForm(task))}>
-                      {task.name}
-                    </button>
-                    <span className="ml-2 inline-flex rounded-full bg-soft px-2 py-0.5 align-middle text-xs text-muted">{k.parts[task.part]}</span>
-                  </div>
-                  <div className="col-start-2 row-span-2 row-start-1 md:col-start-5 md:row-span-1">
-                    <RowMenu
-                      label={`${k.editTitle}: ${task.name}`}
-                      items={[
-                        { text: k.editTitle, onClick: () => setSheet(taskForm(task)) },
-                        { text: k.remove, onClick: () => askDelete(task), danger: true },
-                      ]}
-                    />
-                  </div>
-                  <p className="text-sm text-muted tabular-nums md:hidden">
-                    {k.bases[task.basis]} · {hours} · {usedButton("text-sm")}
-                  </p>
-                  <span className="hidden text-sm md:block md:col-start-2 md:row-start-1">{k.bases[task.basis]}</span>
-                  <span className="hidden font-semibold tabular-nums md:block md:col-start-3 md:row-start-1">{hours}</span>
-                  <span className="hidden text-sm text-muted md:block md:col-start-4 md:row-start-1">{usedButton("text-sm")}</span>
-                  {usedOpen === task.id ? (
-                    <ul className="col-span-full mt-2 flex flex-wrap gap-2" aria-label={k.usedTitle}>
-                      {servicesOf(task.id).map((row) => (
-                        <li key={row.key}>
-                          <button
-                            type="button"
-                            className="rounded-full border border-line bg-inset px-3 py-1 text-sm font-semibold text-accent"
-                            onClick={() => onOpenService?.(row.key)}
-                          >
-                            {serviceName(row)}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+          {groups.map((group) => (
+            <section key={group.part}>
+              <h3 className="flex items-center gap-2 border-b border-line bg-soft/60 px-4 py-2.5 text-xs font-semibold tracking-wide text-muted uppercase">
+                {k.parts[group.part]}
+                <span className="font-normal tabular-nums">
+                  {group.items.length}
+                </span>
+              </h3>
+              <ul>
+                {group.items.map((task) => {
+                  const used = usedIn(task.id);
+                  const usedText =
+                    used === 0
+                      ? "—"
+                      : used === 1
+                        ? k.usedOne
+                        : k.usedIn.replace("{n}", String(used));
+                  const hours = hoursText(task, k.hoursUnit);
+                  const usedButton = (extra: string) =>
+                    used === 0 ? (
+                      <span className={extra}>{usedText}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-expanded={usedOpen === task.id}
+                        className={`${extra} inline-flex items-center gap-0.5 text-left font-semibold text-accent hover:underline`}
+                        onClick={() =>
+                          setUsedOpen((id) => (id === task.id ? null : task.id))
+                        }
+                      >
+                        {usedText}
+                        <ChevronRight aria-hidden className="size-4" />
+                      </button>
+                    );
+                  return (
+                    <li
+                      key={task.id}
+                      className={`grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-0.5 border-b border-line px-4 py-3 last:border-b-0 ${COLS}`}
+                    >
+                      <div className="min-w-0">
+                        <button
+                          type="button"
+                          className="text-left font-bold hover:text-accent hover:underline"
+                          onClick={() => setSheet(taskForm(task))}
+                        >
+                          {task.name}
+                        </button>
+                      </div>
+                      <div className="col-start-2 row-span-2 row-start-1 md:col-start-5 md:row-span-1">
+                        <RowMenu
+                          label={`${k.editTitle}: ${task.name}`}
+                          items={[
+                            {
+                              text: k.editTitle,
+                              onClick: () => setSheet(taskForm(task)),
+                            },
+                            {
+                              text: k.remove,
+                              onClick: () => askDelete(task),
+                              danger: true,
+                            },
+                          ]}
+                        />
+                      </div>
+                      <p className="text-sm text-muted tabular-nums md:hidden">
+                        {k.bases[task.basis]} · {hours} ·{" "}
+                        {usedButton("text-sm")}
+                      </p>
+                      <span className="hidden md:block md:col-start-2 md:row-start-1">
+                        <span className="inline-flex rounded-full bg-inset px-3 py-1 text-sm">
+                          {k.bases[task.basis]}
+                        </span>
+                      </span>
+                      <span className="hidden font-semibold tabular-nums md:block md:col-start-3 md:row-start-1">
+                        {hours}
+                      </span>
+                      <span className="hidden text-sm text-muted md:block md:col-start-4 md:row-start-1">
+                        {usedButton("text-sm")}
+                      </span>
+                      {usedOpen === task.id ? (
+                        <ul
+                          className="col-span-full mt-2 flex flex-wrap gap-2"
+                          aria-label={k.usedTitle}
+                        >
+                          {servicesOf(task.id).map((row) => (
+                            <li key={row.key}>
+                              <button
+                                type="button"
+                                className="rounded-full border border-line bg-inset px-3 py-1 text-sm font-semibold text-accent"
+                                onClick={() => onOpenService?.(row.key)}
+                              >
+                                {serviceName(row)}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </div>
       )}
 
@@ -198,11 +314,22 @@ export function TasksTab({
             setSheet(null);
             reload(k.saved);
           }}
-          onDelete={sheet.id ? () => askDelete(tasks.find((x) => x.id === sheet.id)!) : undefined}
+          onDelete={
+            sheet.id
+              ? () => askDelete(tasks.find((x) => x.id === sheet.id)!)
+              : undefined
+          }
         />
       ) : null}
 
-      <dialog tabIndex={-1} ref={confirm} className="confirm" aria-labelledby="task-delete-title" onCancel={onDialogCancel} onClose={() => setDeleting(null)}>
+      <dialog
+        tabIndex={-1}
+        ref={confirm}
+        className="confirm"
+        aria-labelledby="task-delete-title"
+        onCancel={onDialogCancel}
+        onClose={() => setDeleting(null)}
+      >
         {deleting ? (
           <>
             <h3 id="task-delete-title" className="text-xl">
@@ -211,11 +338,16 @@ export function TasksTab({
             {usesDeleting > 0 ? (
               <>
                 <p className="rounded-[10px] border border-warn-line bg-warn-soft p-3 text-sm text-warn-text">
-                  {k.delUsed.replace("{name}", deleting.name).replace("{n}", String(usesDeleting))}
+                  {k.delUsed
+                    .replace("{name}", deleting.name)
+                    .replace("{n}", String(usesDeleting))}
                 </p>
                 <ul className="flex flex-col gap-1.5">
                   {usedBy.map((row) => (
-                    <li key={row.key} className="flex items-center justify-between gap-3 rounded-[10px] bg-inset px-3 py-2">
+                    <li
+                      key={row.key}
+                      className="flex items-center justify-between gap-3 rounded-[10px] bg-inset px-3 py-2"
+                    >
                       <span className="font-semibold">{serviceName(row)}</span>
                       <button
                         type="button"
@@ -235,8 +367,14 @@ export function TasksTab({
                     <p className="text-sm text-muted">{k.noReplace}</p>
                   ) : (
                     <label className="flex flex-col gap-1.5">
-                      <span className="text-sm text-muted">{k.replaceHint}</span>
-                      <select className="field" value={withId} onChange={(event) => setWithId(event.target.value)}>
+                      <span className="text-sm text-muted">
+                        {k.replaceHint}
+                      </span>
+                      <select
+                        className="field"
+                        value={withId}
+                        onChange={(event) => setWithId(event.target.value)}
+                      >
                         <option value="">{k.replacePick}</option>
                         {sameKind.map((x) => (
                           <option key={x.id} value={x.id}>
@@ -252,17 +390,31 @@ export function TasksTab({
               <p className="text-muted">{k.delBody}</p>
             )}
             <div className="flex flex-wrap justify-end gap-2.5">
-              <button type="button" className="btn-ghost btn-compact" autoFocus onClick={() => closeDialog(confirm.current)}>
+              <button
+                type="button"
+                className="btn-ghost btn-compact"
+                autoFocus
+                onClick={() => closeDialog(confirm.current)}
+              >
                 {k.keep}
               </button>
               {usesDeleting > 0 ? (
                 <>
                   {replacing ? (
-                    <button type="button" className="btn btn-compact" disabled={!withId || busy} onClick={() => void doDelete(deleting, withId)}>
+                    <button
+                      type="button"
+                      className="btn btn-compact"
+                      disabled={!withId || busy}
+                      onClick={() => void doDelete(deleting, withId)}
+                    >
                       {k.replaceAndDelete}
                     </button>
                   ) : (
-                    <button type="button" className="btn-ghost btn-compact" onClick={() => setReplacing(true)}>
+                    <button
+                      type="button"
+                      className="btn-ghost btn-compact"
+                      onClick={() => setReplacing(true)}
+                    >
                       {k.replaceWith}
                     </button>
                   )}
@@ -276,7 +428,12 @@ export function TasksTab({
                   </button>
                 </>
               ) : (
-                <button type="button" className="btn btn-compact btn-danger" disabled={busy} onClick={() => void doDelete(deleting, null)}>
+                <button
+                  type="button"
+                  className="btn btn-compact btn-danger"
+                  disabled={busy}
+                  onClick={() => void doDelete(deleting, null)}
+                >
                   {k.confirm}
                 </button>
               )}
@@ -320,14 +477,22 @@ function TaskSheet({
   };
   const errors = checkTask(form);
   const shown = tried ? errors : {};
-  const perSecond = form.basis === "second" ? storedHours("second", form.hours) : null;
-  const hoursLabel = form.basis === "second" ? k.hoursSecond.replace("{n}", String(SECONDS_TYPED)) : form.basis === "item" ? k.hoursItem : k.hoursOrder;
+  const perSecond =
+    form.basis === "second" ? storedHours("second", form.hours) : null;
+  const hoursLabel =
+    form.basis === "second"
+      ? k.hoursSecond.replace("{n}", String(SECONDS_TYPED))
+      : form.basis === "item"
+        ? k.hoursItem
+        : k.hoursOrder;
 
   async function save() {
     setTried(true);
     if (Object.keys(errors).length > 0) {
       requestAnimationFrame(() => {
-        const first = ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        const first = ref.current?.querySelector<HTMLElement>(
+          '[aria-invalid="true"]',
+        );
         shake(first ?? null);
         first?.focus({ preventScroll: true });
       });
@@ -336,7 +501,9 @@ function TaskSheet({
     if (busy) return;
     setBusy(true);
     try {
-      const { error } = await createClient().rpc("save_task", { p: taskPayload(form) });
+      const { error } = await createClient().rpc("save_task", {
+        p: taskPayload(form),
+      });
       if (error) setFailed(taskError(error));
       else onSaved();
     } catch {
@@ -345,7 +512,13 @@ function TaskSheet({
     setBusy(false);
   }
 
-  const choice = <V extends string>(value: V, current: V, label: string, pick: (v: V) => void, disabled = false) => (
+  const choice = <V extends string>(
+    value: V,
+    current: V,
+    label: string,
+    pick: (v: V) => void,
+    disabled = false,
+  ) => (
     <button
       key={value}
       type="button"
@@ -366,7 +539,9 @@ function TaskSheet({
       aria-labelledby="task-sheet-title"
       onCancel={onDialogCancel}
       onClose={onClose}
-      onClick={(event) => event.target === ref.current && closeDialog(ref.current)}
+      onClick={(event) =>
+        event.target === ref.current && closeDialog(ref.current)
+      }
     >
       <form
         className="flex min-h-full flex-col gap-5 p-5"
@@ -379,35 +554,76 @@ function TaskSheet({
           <h2 id="task-sheet-title" className="text-xl">
             {form.id ? k.editTitle : k.addTitle}
           </h2>
-          <button type="button" className="btn-icon min-h-11 text-muted" aria-label={k.close} onClick={() => closeDialog(ref.current)}>
+          <button
+            type="button"
+            className="btn-icon min-h-11 text-muted"
+            aria-label={k.close}
+            onClick={() => closeDialog(ref.current)}
+          >
             <X aria-hidden className="size-5" />
           </button>
         </div>
 
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">{k.name}</span>
-          <input className="field !bg-card" value={form.name} maxLength={60} aria-invalid={Boolean(shown.name)} onChange={(e) => set({ name: e.target.value })} />
-          {shown.name ? <span className="text-sm font-bold text-accent">{k.errors.name}</span> : null}
+          <input
+            className="field !bg-card"
+            value={form.name}
+            maxLength={60}
+            aria-invalid={Boolean(shown.name)}
+            onChange={(e) => set({ name: e.target.value })}
+          />
+          {shown.name ? (
+            <span className="text-sm font-bold text-accent">
+              {k.errors.name}
+            </span>
+          ) : null}
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">{k.nameUr}</span>
-          <input className="field !bg-card" value={form.nameUr} maxLength={60} placeholder={form.name} onChange={(e) => set({ nameUr: e.target.value })} />
+          <input
+            className="field !bg-card"
+            value={form.nameUr}
+            maxLength={60}
+            placeholder={form.name}
+            onChange={(e) => set({ nameUr: e.target.value })}
+          />
           <span className="text-xs text-muted">{k.nameUrHint}</span>
         </label>
 
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 text-sm font-semibold">{k.part}</legend>
-          <SlideGroup kind="pill" active={form.part} className="inline-flex flex-wrap self-start rounded-[10px] bg-line/50 p-[3px]">
-            {TASK_PARTS.map((part) => choice(part, form.part, k.parts[part], (v) => set({ part: v })))}
+          <SlideGroup
+            kind="pill"
+            active={form.part}
+            className="inline-flex flex-wrap self-start rounded-[10px] bg-line/50 p-[3px]"
+          >
+            {TASK_PARTS.map((part) =>
+              choice(part, form.part, k.parts[part], (v) => set({ part: v })),
+            )}
           </SlideGroup>
         </fieldset>
 
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 text-sm font-semibold">{k.counts}</legend>
-          <SlideGroup kind="pill" active={form.basis} className="inline-flex flex-wrap self-start rounded-[10px] bg-line/50 p-[3px]">
-            {TASK_BASES.map((basis) => choice(basis, form.basis, k.bases[basis], (v) => set({ basis: v }), locked && basis !== form.basis))}
+          <SlideGroup
+            kind="pill"
+            active={form.basis}
+            className="inline-flex flex-wrap self-start rounded-[10px] bg-line/50 p-[3px]"
+          >
+            {TASK_BASES.map((basis) =>
+              choice(
+                basis,
+                form.basis,
+                k.bases[basis],
+                (v) => set({ basis: v }),
+                locked && basis !== form.basis,
+              ),
+            )}
           </SlideGroup>
-          {locked ? <span className="text-xs text-muted">{k.basisLocked}</span> : null}
+          {locked ? (
+            <span className="text-xs text-muted">{k.basisLocked}</span>
+          ) : null}
         </fieldset>
 
         <label className="flex flex-col gap-1.5">
@@ -421,26 +637,51 @@ function TaskSheet({
             aria-invalid={Boolean(shown.hours)}
             onChange={(e) => set({ hours: e.target.value })}
           />
-          {perSecond != null ? <span className="text-xs text-muted tabular-nums">{k.perSecond.replace("{n}", String(perSecond))}</span> : null}
-          {shown.hours ? <span className="text-sm font-bold text-accent">{k.errors.hours}</span> : null}
+          {perSecond != null ? (
+            <span className="text-xs text-muted tabular-nums">
+              {k.perSecond.replace("{n}", String(perSecond))}
+            </span>
+          ) : null}
+          {shown.hours ? (
+            <span className="text-sm font-bold text-accent">
+              {k.errors.hours}
+            </span>
+          ) : null}
         </label>
 
         <div role="status" className="empty:hidden">
-          {failed ? <p className="rounded-[10px] bg-soft p-3 text-sm font-semibold">{k.errors[failed]}</p> : null}
+          {failed ? (
+            <p className="rounded-[10px] bg-soft p-3 text-sm font-semibold">
+              {k.errors[failed]}
+            </p>
+          ) : null}
         </div>
 
         <div className="mt-auto flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
           {onDelete ? (
-            <button type="button" className="mr-auto min-h-11 text-sm font-semibold text-danger underline underline-offset-2" onClick={onDelete}>
+            <button
+              type="button"
+              className="mr-auto min-h-11 text-sm font-semibold text-danger underline underline-offset-2"
+              onClick={onDelete}
+            >
               {k.remove}
             </button>
           ) : (
             <span className="mr-auto" />
           )}
-          <button type="button" className="btn-ghost btn-compact" onClick={() => closeDialog(ref.current)}>
+          <button
+            type="button"
+            className="btn-ghost btn-compact"
+            onClick={() => closeDialog(ref.current)}
+          >
             {k.cancel}
           </button>
-          <button type="submit" className="btn btn-compact" disabled={busy} aria-busy={busy}>
+          <button
+            type="submit"
+            className="btn btn-compact"
+            disabled={busy}
+            aria-busy={busy}
+          >
             {k.save}
           </button>
         </div>

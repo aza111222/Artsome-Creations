@@ -1188,6 +1188,7 @@ const en = {
     search: "Search tasks",
     searchPh: "Search tasks…",
     noMatch: "No task matches.",
+    all: "All",
     help: "About tasks",
     usedTitle: "Used in",
     open: "Open",
