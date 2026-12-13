@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { CircleHelp, MoreHorizontal, Pencil, Plus, TriangleAlert } from "lucide-react";
+import { CircleHelp, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -32,11 +31,14 @@ import {
   type Costs,
   type ServiceForm,
 } from "@/lib/service-form";
-import { profitLevel, profitPct, withRevisions } from "@/lib/profit";
+import { profitLevel, profitPct } from "@/lib/profit";
+import { feesOf, orderCost, orderPrice, orderQty, planTarget, unitFromOrder, type TargetInput } from "@/lib/order-price";
 import { refreshServices } from "@/lib/services";
 import { createClient } from "@/lib/supabase/client";
 import type { Task } from "@/lib/tasks";
+import { PricingSettings } from "./pricing-settings";
 import { ServicePanel } from "./service-panel";
+import { SetTargetDialog } from "./set-target-dialog";
 import { TestOrderPanel } from "./test-order-panel";
 import { openDialog,
   closeDialog,
@@ -44,7 +46,6 @@ import { openDialog,
   onDialogCancel,
   ReelText,
   rollNumbers,
-  shake,
   SlotText,
   toast,
 } from "@/lib/motion";
@@ -59,8 +60,8 @@ type Deleting = {
 type Field = keyof RateDraft;
 
 /** Table columns (computer): Service | Price | Minimum | Cost | Profit | Package | menu. */
-const COLS = "grid-cols-[minmax(0,1.5fr)_8.5rem_8.5rem_5.25rem_9rem_minmax(0,1fr)_2.75rem]";
-const COLS_MD = "md:grid-cols-[minmax(0,1.5fr)_8.5rem_8.5rem_5.25rem_9rem_minmax(0,1fr)_2.75rem]";
+const COLS = "grid-cols-[minmax(0,1.5fr)_9.5rem_9.5rem_5.5rem_9rem_minmax(0,1fr)_2.75rem]";
+const COLS_MD = "md:grid-cols-[minmax(0,1.5fr)_9.5rem_9.5rem_5.5rem_9rem_minmax(0,1fr)_2.75rem]";
 
 /** How prices change when the list switches: "count" (digit by digit) or "reels" (slot machine). */
 const ROLL_STYLE = "count" as "count" | "reels";
@@ -114,7 +115,7 @@ export function RatesTab({
       isBlank(drafts.PKR[row.key]),
   );
   const [panel, setPanel] = useState<ServiceForm | null>(null);
-  const [help, setHelp] = useState(false);
+  const [target, setTarget] = useState<{ onlyRaise: boolean; setMinimum: boolean } | null>(null);
   useEffect(() => {
     if (!openKey) return;
     const row = rows.find((x) => x.key === openKey);
@@ -128,20 +129,6 @@ export function RatesTab({
     row.label ??
     t.brief.services[row.key as keyof Dictionary["brief"]["services"]]?.name ??
     row.key;
-  const unitOf = (row: RateRow) =>
-    row.unit === "second"
-      ? r.perSecond
-      : row.unit === "minute"
-        ? r.perMinute
-        : r.perItem;
-  /** "Order fee Rs 14,000 (once)": the whole-order part, kept apart from the per-unit price so it is not added to it. */
-  const orderFee = (row: RateRow) => {
-    const order = view === "PKR" ? row.pkrOrder : row.order;
-    if (order == null) return null;
-    const price = view === "PKR" ? `Rs ${order.price.toLocaleString("en-US")}` : `$${order.price.toLocaleString("en-US")}`;
-    return r.orderFee.replace("{price}", price);
-  };
-
   // Saved elsewhere (panel, hide, delete): reload the page data and every service list.
   function reloadAll(text: string) {
     setMessage(null);
@@ -238,17 +225,18 @@ export function RatesTab({
     );
   }
 
-  // One unit's cost: its hours (with the studio's revision time) at the studio hour cost.
-  const revisionPct = (row: RateRow) => row.bufferPct ?? costs.revisionPct ?? 10;
-  function costOf(row: RateRow): number | null {
-    const hours = withRevisions(row.hours ?? 0, revisionPct(row));
-    return hours > 0 && costs.perHour ? Math.round(hours * costs.perHour) : null;
-  }
-  // Profit (% of the price) at the price and at the minimum typed in the list.
+  // The list shows one standard order (10 sec, or 1 item): its cost is the units' hours plus the once-per-order hours, with revision time.
+  const costOf = (row: RateRow) => orderCost(row, costs.perHour, costs.revisionPct ?? 10);
+  // Order price and minimum from the per-unit numbers in the draft, plus the order fee (paid once).
+  const orderOf = (row: RateRow, field: Field): number | null => {
+    const unit = parseMoney(drafts.PKR[row.key]?.[field] ?? "");
+    return unit == null ? null : orderPrice(unit, feesOf(row, "PKR")[field === "low" ? "price" : "min"], orderQty(row.unit));
+  };
+  // Profit (% of the price) at the order price and at the order minimum typed in the list.
   function profitOf(row: RateRow) {
     const cost = costOf(row);
-    const price = parseMoney(drafts.PKR[row.key]?.low ?? "");
-    const min = parseMoney(drafts.PKR[row.key]?.min ?? "");
+    const price = orderOf(row, "low");
+    const min = orderOf(row, "min");
     if (cost == null || price == null || min == null) return null;
     return { cost, price: profitPct(price, cost), min: profitPct(min, cost) };
   }
@@ -273,6 +261,38 @@ export function RatesTab({
       ...(usd != null ? { USD: { ...all.USD, [key]: { ...all.USD[key], [field]: String(usd) } } } : {}),
     }));
     setMessage(null);
+  }
+
+  // "Set all to target": plan the new prices; Apply only fills the list boxes, Save keeps them.
+  function targetPlan(opts: { onlyRaise: boolean; setMinimum: boolean }) {
+    const inputs: TargetInput[] = rows.map((row) => ({
+      key: row.key,
+      unit: row.unit,
+      low: parseMoney(drafts.PKR[row.key].low),
+      min: parseMoney(drafts.PKR[row.key].min),
+      fee: feesOf(row, "PKR"),
+      cost: costOf(row),
+    }));
+    return planTarget(inputs, { target: costs.targetProfit ?? 0, lowest: costs.lowestProfit ?? 15, ...opts });
+  }
+  function openTarget() {
+    if (costs.perHour == null || costs.targetProfit == null) return toast(r.setTarget.needSetup);
+    setTarget({ onlyRaise: true, setMinimum: false });
+  }
+  function applyTarget() {
+    if (!target) return;
+    const plan = targetPlan(target);
+    rolling.current?.kill();
+    setSpin(false);
+    setDrafts((all) => {
+      const pkr = { ...all.PKR };
+      for (const c of plan.changes) pkr[c.key] = { low: String(c.unitLow), min: String(c.unitMin) };
+      return { ...all, PKR: pkr };
+    });
+    setChecked(new Set(rows.map((row) => row.key)));
+    setMessage(null);
+    toast(r.setTarget.done.replace("{n}", String(plan.changes.length)));
+    setTarget(null);
   }
 
   async function save() {
@@ -316,11 +336,45 @@ export function RatesTab({
     }
   }
 
+  // What a box shows: the order price made from the per-unit price in the draft. Text that is not a number yet is shown as typed.
+  const shownOf = (row: RateRow, field: Field) => {
+    const raw = drafts.PKR[row.key][field];
+    const order = orderOf(row, field);
+    return order == null ? raw : String(order);
+  };
+  // Text being typed in a box (the order price); the draft keeps the per-unit price underneath.
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const focusAt = useRef("");
+  function type(row: RateRow, field: Field, id: string, value: string) {
+    setTyped((all) => ({ ...all, [id]: value }));
+    const order = parseMoney(value);
+    const unit = order == null ? null : unitFromOrder(order, feesOf(row, "PKR")[field === "low" ? "price" : "min"], orderQty(row.unit));
+    // "-" is never a valid number: an order price below the fee is flagged like any other wrong number.
+    edit(row.key, field, unit != null ? String(unit) : order != null ? "-" : value);
+  }
+  function leave(row: RateRow, field: Field, id: string) {
+    const was = typed[id];
+    setTyped((all) => {
+      const next = { ...all };
+      delete next[id];
+      return next;
+    });
+    setChecked((all) => new Set(all).add(row.key));
+    // Typing an order price moves the price per unit under it: say so, so it is never a surprise.
+    const fee = feesOf(row, "PKR").price;
+    const unit = parseMoney(drafts.PKR[row.key].low);
+    if (field === "low" && was !== undefined && was !== focusAt.current && unit != null && (fee > 0 || orderQty(row.unit) > 1)) {
+      toast(r.unitNow[row.unit].replace("{price}", `Rs ${unit.toLocaleString("en-US")}`));
+    }
+  }
+
   function input(row: RateRow, field: Field, label: string, invalid: boolean) {
     const id = `${view}-${row.key}-${field}`;
     const spinning = spin;
-    // The USD price sits small and grey inside the field, on the right.
-    const usdText = drafts.USD[row.key][field].trim();
+    const value = typed[id] ?? shownOf(row, field);
+    // The USD order price sits small and grey inside the field, on the right.
+    const usdUnit = parseMoney(drafts.USD[row.key][field]);
+    const usdText = usdUnit == null ? "" : String(orderPrice(usdUnit, feesOf(row, "USD")[field === "low" ? "price" : "min"], orderQty(row.unit)));
     // Numbers and colours share one schedule: the whole list is spread over 1 s, so each row starts 1 s ÷ rows later.
     const startAt = rows.findIndex((x) => x.key === row.key) / Math.max(1, rows.length);
     return (
@@ -335,8 +389,8 @@ export function RatesTab({
             <span aria-hidden className="pointer-events-none absolute inset-y-0 left-[37px] flex translate-y-px items-center text-base">
               <Roller
                 key={roll}
-                from={drafts[view][row.key][field].trim() ? "0" : ""}
-                to={drafts[view][row.key][field]}
+                from={value.trim() ? "0" : ""}
+                to={value}
                 delay={startAt + (field === "min" ? 0.02 : 0)}
                 wave={0}
                 onDone={() => landed(roll, id)}
@@ -347,17 +401,18 @@ export function RatesTab({
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full !pl-9 !pr-12 tabular-nums ${isBlank(drafts.PKR[row.key]) ? "blank-warn" : "!bg-card"} ${painted ? "colour-now" : ""} ${spinning ? "!text-transparent" : ""}`}
+            className={`field w-full !pl-9 !pr-14 tabular-nums ${isBlank(drafts.PKR[row.key]) ? "blank-warn" : "!bg-card"} ${painted ? "colour-now" : ""} ${spinning ? "!text-transparent" : ""}`}
             style={{ "--delay": `${startAt}s` } as React.CSSProperties}
-            value={drafts[view][row.key][field]}
+            value={value}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${row.key}-error` : undefined}
-            onChange={(event) => edit(row.key, field, event.target.value)}
+            onChange={(event) => type(row, field, id, event.target.value)}
             onFocus={() => {
+              focusAt.current = shownOf(row, field);
               setSpin(false);
               onIntroDone?.();
             }}
-            onBlur={() => setChecked((all) => new Set(all).add(row.key))}
+            onBlur={() => leave(row, field, id)}
           />
           {usdText ? (
             <span aria-label={`USD ${usdText}`} className="pointer-events-none absolute inset-y-2.5 right-3 flex items-center border-l border-line pl-2.5 text-xs text-muted tabular-nums">
@@ -371,18 +426,10 @@ export function RatesTab({
 
   return (
     <div className="flex flex-col gap-4 pb-24">
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          aria-label={r.help}
-          aria-expanded={help}
-          title={r.help}
-          className="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted hover:text-text"
-          onClick={() => setHelp((v) => !v)}
-        >
-          <CircleHelp aria-hidden className="size-4" />
-        </button>
-        <span className="flex-1" />
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <span className="md:hidden">
+          <ListHelp markup={costs.markup ?? 0} />
+        </span>
         <button type="button" className="btn-ghost btn-compact" onClick={() => setTesting(true)}>
           {r.testOrder}
         </button>
@@ -391,9 +438,6 @@ export function RatesTab({
           {r.addService}
         </button>
       </div>
-      <Collapse show={help} gap={0}>
-        <p className="max-w-prose text-muted">{r.intro}</p>
-      </Collapse>
 
       <Collapse show={message !== null} gap={16}>
         <p role="alert" className="rounded-[10px] bg-soft p-3.5">
@@ -401,13 +445,14 @@ export function RatesTab({
         </p>
       </Collapse>
 
-      <CostStrip
+      <PricingSettings
         costs={costs}
         intro={intro}
         onSaved={() => reloadAll(r.cost.saved)}
         staleUsd={staleUsd.length}
         busy={busy}
         onFillUsd={() => (canFill ? fillUsd() : toast(r.fill.notSet))}
+        onSetTarget={openTarget}
       />
 
       <div className="rounded-[14px] border border-line bg-card">
@@ -418,7 +463,7 @@ export function RatesTab({
           <span>{r.colCost}</span>
           <span>{r.colProfit}</span>
           <span>{r.package}</span>
-          <span />
+          <ListHelp markup={costs.markup ?? 0} />
         </div>
         <ul ref={list}>
           {rows.map((row) => {
@@ -448,11 +493,10 @@ export function RatesTab({
                   {off ? (
                     <span className="ml-2 rounded-full bg-line/60 px-2 py-0.5 text-xs font-semibold text-muted">{r.hiddenChip}</span>
                   ) : null}
-                  <p className="text-sm text-muted">
-                    {unitOf(row)}
-                    {off ? ` · ${r.hiddenLine}` : ""}
+                  <p className="mt-1">
+                    <span className="inline-block rounded-full bg-line/50 px-2.5 py-0.5 text-xs text-muted">{r.orderTag[row.unit]}</span>
+                    {off ? <span className="ml-2 text-sm text-muted">{r.hiddenLine}</span> : null}
                   </p>
-                  {orderFee(row) ? <p className="text-sm text-muted">{orderFee(row)}</p> : null}
                 </div>
                 <div className="row-start-1 col-start-3 md:row-start-auto md:col-start-auto md:order-last">
                   <RowMenu
@@ -471,7 +515,6 @@ export function RatesTab({
                   {gain ? (
                     <>
                       <b>{`Rs ${gain.cost.toLocaleString("en-US")}`}</b>
-                      <span className="block text-sm text-muted">{unitOf(row)}</span>
                     </>
                   ) : (
                     <span className="text-muted">—</span>
@@ -551,6 +594,18 @@ export function RatesTab({
             {r.save}
           </button>
         </div>
+      ) : null}
+
+      {target ? (
+        <SetTargetDialog
+          plan={targetPlan(target)}
+          names={Object.fromEntries(rows.map((row) => [row.key, nameOf(row)]))}
+          target={costs.targetProfit ?? 0}
+          lowest={costs.lowestProfit ?? 15}
+          onChange={setTarget}
+          onApply={applyTarget}
+          onClose={() => setTarget(null)}
+        />
       ) : null}
 
       {testing ? (
@@ -713,219 +768,55 @@ export function RowMenu({
   );
 }
 
-/** Studio cost per hour and the dollar rate (Owner only). Used to show profit at a minimum. */
-function CostStrip({
-  costs,
-  onSaved,
-  intro = false,
-  staleUsd = 0,
-  busy: filling = false,
-  onFillUsd,
-}: {
-  costs: Costs;
-  onSaved: () => void;
-  intro?: boolean;
-  /** How many USD prices no longer match PKR + abroad %. */
-  staleUsd?: number;
-  busy?: boolean;
-  onFillUsd?: () => void;
-}) {
+/** The "?" at the top right of the table: how to read the list. Opens on hover or focus, and stays on a tap. */
+function ListHelp({ markup }: { markup: number }) {
   const { t } = useLanguage();
-  const c = t.rates.cost;
-  const [editing, setEditing] = useState(false);
-  const [rate, setRate] = useState(
-    costs.usdRate == null ? "" : String(costs.usdRate),
-  );
-  const [markup, setMarkup] = useState(
-    costs.markup == null ? "" : String(costs.markup),
-  );
-  const [target, setTarget] = useState(costs.targetProfit == null ? "" : String(costs.targetProfit));
-  const [revision, setRevision] = useState(costs.revisionPct == null ? "" : String(costs.revisionPct));
-  const [medium, setMedium] = useState(costs.difficultyMedium == null ? "" : String(costs.difficultyMedium));
-  const [hard, setHard] = useState(costs.difficultyHard == null ? "" : String(costs.difficultyHard));
-  const [bad, setBad] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const box = useRef<HTMLFormElement>(null);
-  const fail = () => {
-    setBad(true);
-    shake(box.current);
-  };
-  const comma = (x: string) =>
-    /^\d+$/.test(x) ? Number(x).toLocaleString("en-US") : x;
-  // Counts up from 0 when the page opens.
-  const count = (n: number) =>
-    intro ? (
-      <SlotText from="0" to={String(n)} format={comma} />
-    ) : (
-      n.toLocaleString("en-US")
-    );
-  const show = (n: number | null) =>
-    n == null ? (
-      <span className="font-normal text-muted">{c.notSet}</span>
-    ) : (
-      <>Rs {count(n)}</>
-    );
-
-  async function save() {
-    const read = (s: string) => (s.trim() === "" ? null : parseMoney(s));
-    // The hour cost comes from Kharcha only; the old typed number is left as it was.
-    const a = costs.manualPerHour ?? null;
-    const b = read(rate);
-    const m = read(markup);
-    const g = read(target);
-    const v = read(revision);
-    const dm = read(medium);
-    const dh = read(hard);
-    if (
-      dm === null || dh === null || dm <= 1 || dh <= dm || dh > 5 ||
-      Math.round(dm * 100) !== dm * 100 || Math.round(dh * 100) !== dh * 100
-    )
-      return fail();
-    if (
-      (rate.trim() && (b === null || b <= 0)) ||
-      (markup.trim() && (m === null || m <= 0 || m > 500)) ||
-      g === null || g < 1 || g > 80 ||
-      v === null || v > 100
-    )
-      return fail();
-    setBusy(true);
-    const db = createClient();
-    const [one, two, three, four] = await Promise.all([
-      db.rpc("save_studio_costs", { p_cost: a, p_rate: b }),
-      db.rpc("save_abroad_markup", { p_pct: m }),
-      db.rpc("save_profit_settings", { p: { target: g, lowest: Math.min(costs.lowestProfit ?? 15, g), revision: v } }),
-      db.rpc("save_difficulty_settings", { p: { medium: dm, hard: dh } }),
-    ]);
-    setBusy(false);
-    if (one.error || two.error || three.error || four.error) return fail();
-    setEditing(false);
-    onSaved();
-  }
-
-  if (!editing)
-    return (
-      <div className="flex items-center gap-3 rounded-[12px] border border-line bg-card px-4 py-2.5 text-sm whitespace-nowrap">
-        <div className="thin-scroll flex min-w-0 flex-1 items-center gap-x-5 overflow-x-auto">
-        <span>
-          <span className="text-muted">{c.studioHour}</span>{" "}
-          {costs.perHour == null ? (
-            <Link href="/settings/costs" className="text-xs font-semibold text-accent underline underline-offset-2">
-              {c.needArtist}
-            </Link>
-          ) : (
-            <>
-              <b className="tabular-nums">{show(costs.perHour)}</b>
-              <Link href="/settings/costs" className="ml-1.5 text-xs font-semibold text-accent underline underline-offset-2">
-                {c.fromKharcha}
-              </Link>
-            </>
-          )}
-        </span>
-        <span>
-          <span className="text-muted">{c.usdRate}</span> <b className="tabular-nums">{show(costs.usdRate)}</b>
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span>
-            <span className="text-muted">{c.markup}</span>{" "}
-            <b className="tabular-nums">{costs.markup == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>+{count(costs.markup)}%</>}</b>
-          </span>
-          {onFillUsd ? (
-            <button
-              type="button"
-              disabled={filling}
-              title={c.updateUsdTip}
-              className={`h-7 rounded-full border px-2.5 text-xs font-semibold ${staleUsd > 0 ? "border-warn-line bg-warn-soft text-warn-text" : "border-line text-accent"}`}
-              onClick={onFillUsd}
-            >
-              {c.updateUsd}
-              {staleUsd > 0 ? ` · ${staleUsd}` : ""}
-            </button>
-          ) : null}
-        </span>
-        <span>
-          <span className="text-muted">{c.target}</span>{" "}
-          <b className="tabular-nums">{costs.targetProfit == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>{count(costs.targetProfit)}%</>}</b>
-        </span>
-        <span>
-          <span className="text-muted">{c.revisions}</span>{" "}
-          <b className="tabular-nums">{costs.revisionPct == null ? <span className="font-normal text-muted">{c.notSet}</span> : <>+{count(costs.revisionPct)}%</>}</b>
-        </span>
-        <span>
-          <span className="text-muted">{c.difficulty}</span>{" "}
-          <b className="tabular-nums">
-            {costs.difficultyMedium == null || costs.difficultyHard == null ? (
-              <span className="font-normal text-muted">{c.notSet}</span>
-            ) : (
-              <>
-                ×{costs.difficultyMedium} / ×{costs.difficultyHard}
-              </>
-            )}
-          </b>
-        </span>
-        </div>
-        <button
-          type="button"
-          className="inline-flex min-h-9 flex-none items-center gap-1 text-sm font-semibold text-accent"
-          onClick={() => setEditing(true)}
-        >
-          <Pencil aria-hidden className="size-3.5" />
-          {c.edit}
-        </button>
-      </div>
-    );
-
+  const h = t.rates.listHelp;
+  const [pinned, setPinned] = useState(false);
+  const [hover, setHover] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const open = pinned || hover;
+  useEffect(() => {
+    if (!pinned) return;
+    const away = (event: MouseEvent) => !box.current?.contains(event.target as Node) && setPinned(false);
+    const key = (event: KeyboardEvent) => event.key === "Escape" && setPinned(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [pinned]);
   return (
-    <form
-      ref={box}
-      className="flex flex-wrap items-end gap-3 rounded-[12px] border border-line bg-card px-4 py-3 text-sm"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      {[
-        { label: c.usdRate, value: rate, set: setRate, pct: false },
-        { label: c.markupField, value: markup, set: setMarkup, pct: true },
-        { label: c.targetField, value: target, set: setTarget, pct: true },
-        { label: c.revisionField, value: revision, set: setRevision, pct: true },
-        { label: c.mediumField, value: medium, set: setMedium, pct: false, x: true },
-        { label: c.hardField, value: hard, set: setHard, pct: false, x: true },
-      ].map((f) => (
-        <label key={f.label} className="flex flex-col gap-1">
-          <span className="text-muted">{f.label}</span>
-          <span className={`relative ${f.pct || f.x ? "w-28" : "w-40"}`}>
-            <span
-              aria-hidden
-              className={`pointer-events-none absolute inset-y-0 flex items-center text-muted ${f.pct || f.x ? "right-3" : "left-3"}`}
-            >
-              {f.x ? "×" : f.pct ? "%" : "Rs"}
-            </span>
-            <input
-              className={`field !bg-card tabular-nums ${f.pct || f.x ? "w-28 !pr-8" : "w-40 !pl-9"}`}
-              inputMode="decimal"
-              value={f.value}
-              aria-invalid={bad}
-              onChange={(e) => {
-                f.set(e.target.value);
-                setBad(false);
-              }}
-            />
-          </span>
-        </label>
-      ))}
-      <div className="ml-auto flex gap-2.5">
-        <button
-          type="button"
-          className="btn-ghost btn-compact"
-          onClick={() => setEditing(false)}
+    <span ref={box} className="relative flex justify-end" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <button
+        type="button"
+        aria-label={t.rates.help}
+        aria-expanded={open}
+        aria-describedby={open ? "list-help" : undefined}
+        className="inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-soft hover:text-text"
+        onClick={() => setPinned((v) => !v)}
+        onFocus={() => setHover(true)}
+        onBlur={() => setHover(false)}
+      >
+        <CircleHelp aria-hidden className="size-[18px]" />
+      </button>
+      {open ? (
+        <div
+          id="list-help"
+          role="tooltip"
+          className="enter absolute top-full right-0 z-20 mt-1 w-[min(22rem,calc(100vw-3rem))] rounded-xl border border-line bg-card p-4 text-left text-sm font-normal text-text shadow-lg"
         >
-          {c.cancel}
-        </button>
-        <button type="submit" className="btn btn-compact" disabled={busy}>
-          {c.save}
-        </button>
-      </div>
-      {bad ? <p className="basis-full font-bold text-accent">{c.saveFailed}</p> : null}
-    </form>
+          <p className="mb-2 font-semibold">{h.title}</p>
+          <ul className="flex flex-col gap-2 text-muted">
+            <li>{h.price}</li>
+            <li>{h.min}</li>
+            <li>{h.profit}</li>
+            <li>{h.usd.replace("{pct}", String(markup))}</li>
+            <li>{h.fee}</li>
+          </ul>
+        </div>
+      ) : null}
+    </span>
   );
 }
