@@ -1,7 +1,7 @@
 "use client";
 
 import { openDialog, closeDialog, onDialogCancel, shake, SlideGroup } from "@/lib/motion";
-import { Plus, TriangleAlert, X, ChevronDown } from "lucide-react";
+import { Plus, Search, TriangleAlert, X, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { parseMoney } from "@/lib/rates";
@@ -64,6 +64,10 @@ export function ServicePanel({
   const [editEx, setEditEx] = useState(false);
   // The list of Tasks to pick a step from: "unit" steps (every second / piece) or "order" (setup, once).
   const [picker, setPicker] = useState<"unit" | "order" | null>(null);
+  const [pickQuery, setPickQuery] = useState("");
+  const [pickPart, setPickPart] = useState<(typeof TASK_PARTS)[number] | "all">("all");
+  // The Roman Urdu name is optional: folded away unless it already has one.
+  const [urOpen, setUrOpen] = useState(form.nameUr.trim() !== "");
 
   useEffect(() => {
     const dialog = ref.current;
@@ -125,8 +129,11 @@ export function ServicePanel({
           cost: costs.perHour != null ? Math.round(sampleQty * (gain.cost ?? 0) + (gain.orderCost ?? 0)) : null,
         }
       : null;
+  // One picker for every step: the service's own kind (every second / piece) and setup steps (once per order).
+  const pickable = tasks.filter((x) => (x.basis === "order" || x.basis === basisFor(form.unit)) && !form.workSteps.some((w) => w.taskId === x.id));
+  const needle = pickQuery.trim().toLowerCase();
   const available = picker
-    ? tasks.filter((x) => (picker === "order" ? x.basis === "order" : x.basis === basisFor(form.unit)) && !form.workSteps.some((w) => w.taskId === x.id))
+    ? pickable.filter((x) => (pickPart === "all" || x.part === pickPart) && (!needle || x.name.toLowerCase().includes(needle)))
     : [];
   const unitWord = p.units[form.unit].replace("per ", "");
   const pluralWord = p.unitPlural[form.unit];
@@ -263,11 +270,26 @@ export function ServicePanel({
           <span className="text-sm font-semibold">{p.name}</span>
           <input className="field !bg-card" value={form.name} maxLength={60} aria-invalid={Boolean(shown.name)} onChange={(e) => set({ name: e.target.value })} />
         </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">{p.nameUr}</span>
-          <input className="field !bg-card" value={form.nameUr} maxLength={60} placeholder={form.name} onChange={(e) => set({ nameUr: e.target.value })} />
-          <span className="text-xs text-muted">{p.nameUrHint}</span>
-        </label>
+        <div className="-mt-2 flex flex-col gap-1.5">
+          <button
+            type="button"
+            aria-expanded={urOpen}
+            className="flex min-h-9 items-center justify-between gap-2 text-left text-sm font-semibold"
+            onClick={() => setUrOpen((v) => !v)}
+          >
+            <span>
+              {p.nameUr} <span className="font-normal text-muted">· {p.nameUrOptional}</span>
+            </span>
+            <ChevronDown aria-hidden className={`size-4 text-muted transition-transform ${urOpen ? "rotate-180" : ""}`} />
+          </button>
+          {urOpen ? (
+            <label className="flex flex-col gap-1.5">
+              <span className="sr-only">{p.nameUr}</span>
+              <input className="field !bg-card" value={form.nameUr} maxLength={60} placeholder={form.name} onChange={(e) => set({ nameUr: e.target.value })} />
+              <span className="text-xs text-muted">{p.nameUrHint}</span>
+            </label>
+          ) : null}
+        </div>
         {fieldError("name")}
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">{p.hint}</span>
@@ -325,51 +347,69 @@ export function ServicePanel({
 
           {/* Steps come from the Tasks library: pick one, its hours follow the task. */}
           {form.workSteps.length < 30 ? (
-            <div className="flex flex-wrap gap-x-4">
-              <button type="button" className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-accent" aria-expanded={picker === "unit"} onClick={() => setPicker(picker === "unit" ? null : "unit")}>
-                <Plus aria-hidden className="size-4" />
-                {p.addFromTasks}
-              </button>
-              <button type="button" className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-muted hover:text-accent" aria-expanded={picker === "order"} onClick={() => setPicker(picker === "order" ? null : "order")}>
-                <Plus aria-hidden className="size-4" />
-                {p.addSetupFromTasks}
-              </button>
-            </div>
+            <button
+              type="button"
+              className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent"
+              aria-expanded={picker !== null}
+              onClick={() => {
+                setPicker(picker ? null : "unit");
+                setPickQuery("");
+                setPickPart("all");
+              }}
+            >
+              <Plus aria-hidden className="size-4" />
+              {p.addStepBtn}
+            </button>
           ) : null}
           {picker ? (
             <div className="enter flex flex-col gap-2 rounded-[10px] border border-line p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold">{picker === "order" ? p.pickSetupTitle : p.pickTitle}</span>
+              <div className="flex items-center gap-2">
+                <label className="relative min-w-0 flex-1">
+                  <span className="sr-only">{p.searchSteps}</span>
+                  <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                  <input autoFocus className="field w-full !pl-9" value={pickQuery} placeholder={p.searchSteps} onChange={(e) => setPickQuery(e.target.value)} />
+                </label>
                 <button type="button" className="btn-icon text-muted" aria-label={p.close} onClick={() => setPicker(null)}>
                   <X aria-hidden className="size-4" />
                 </button>
               </div>
-              {available.length === 0 ? (
-                <p className="text-sm text-muted">{tasks.some((x) => (picker === "order" ? x.basis === "order" : x.basis === basisFor(form.unit))) ? p.pickAllAdded : p.pickNone}</p>
-              ) : (
-                TASK_PARTS.map((part) => {
-                  const list = available.filter((x) => x.part === part);
-                  return list.length === 0 ? null : (
-                    <div key={part} className="flex flex-col">
-                      <span className="px-2 text-xs text-muted">{t.tasks.parts[part]}</span>
-                      {list.map((task) => (
-                        <button
-                          key={task.id}
-                          type="button"
-                          className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-soft"
-                          onClick={() => {
-                            set({ workSteps: [...form.workSteps, stepFromTask(task)] });
-                            setPicker(null);
-                          }}
-                        >
-                          <span className="min-w-0 truncate">{task.name}</span>
-                          <span className="flex-none text-sm tabular-nums text-muted">{hoursText(task, t.tasks.hoursUnit)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })
-              )}
+              <div className="flex flex-wrap gap-1.5">
+                {(["all", ...TASK_PARTS] as const).map((part) => (
+                  <button
+                    key={part}
+                    type="button"
+                    aria-pressed={pickPart === part}
+                    className={`rounded-full border px-3 py-1 text-xs ${pickPart === part ? "border-accent/40 bg-soft font-semibold text-accent" : "border-line text-muted"}`}
+                    onClick={() => setPickPart(part)}
+                  >
+                    {part === "all" ? p.pickAll : t.tasks.parts[part]}
+                  </button>
+                ))}
+              </div>
+              {/* The list scrolls inside the box (wheel, trackpad and touch), with a thin bar that shows on hover. */}
+              <div className="thin-scroll max-h-56 overflow-y-auto overscroll-contain">
+                {available.length === 0 ? (
+                  <p className="p-2 text-sm text-muted">{pickable.length > 0 ? t.tasks.noMatch : tasks.length > 0 ? p.pickAllAdded : p.pickNone}</p>
+                ) : (
+                  available.map((task) => (
+                    <button
+                      key={task.id}
+                      type="button"
+                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-soft"
+                      onClick={() => {
+                        set({ workSteps: [...form.workSteps, stepFromTask(task)] });
+                        setPicker(null);
+                      }}
+                    >
+                      <span className="min-w-0 truncate">
+                        {task.name}
+                        {task.basis === "order" ? <span className="ml-1.5 text-xs text-muted">{p.onceTag}</span> : null}
+                      </span>
+                      <span className="flex-none text-sm tabular-nums text-muted">{hoursText(task, t.tasks.hoursUnit)}</span>
+                    </button>
+                  ))
+                )}
+              </div>
             </div>
           ) : null}
           {/* One box: the hours and what they cost, per unit and once per order; revisions are a studio number. */}
