@@ -73,14 +73,14 @@ export function SetTargetDialog({
         {plan.changes.length > 0 ? (
           <ul>
             {plan.changes.map((c) => (
-              <li key={c.key} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-5 py-2.5 tabular-nums">
-                <span className="truncate font-semibold">{names[c.key] ?? c.key}</span>
-                <span className="text-right whitespace-nowrap">
+              <li key={c.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 py-2.5 tabular-nums sm:grid-cols-[minmax(0,1fr)_11rem_6rem]">
+                <span className="col-span-2 truncate font-semibold sm:col-span-1">{names[c.key] ?? c.key}</span>
+                <span className="text-left whitespace-nowrap sm:text-right">
                   <span className="text-muted">{rs(c.from)}</span>
                   <span className="mx-1.5 text-muted">→</span>
                   <b>{rs(c.to)}</b>
                 </span>
-                <span className="min-w-[84px] text-right whitespace-nowrap">
+                <span className="text-right whitespace-nowrap">
                   <span className="text-muted">{c.profitFrom}%</span>
                   <span className="mx-1.5 text-muted">→</span>
                   <b className="text-ok">{c.profitTo}%</b>

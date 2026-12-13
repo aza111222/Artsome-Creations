@@ -401,7 +401,7 @@ export function RatesTab({
             id={id}
             inputMode="decimal"
             autoComplete="off"
-            className={`field w-full !pl-9 !pr-14 tabular-nums ${isBlank(drafts.PKR[row.key]) ? "blank-warn" : "!bg-card"} ${painted ? "colour-now" : ""} ${spinning ? "!text-transparent" : ""}`}
+            className={`field w-full !pl-9 !pr-3 tabular-nums md:!pr-14 ${isBlank(drafts.PKR[row.key]) ? "blank-warn" : "!bg-card"} ${painted ? "colour-now" : ""} ${spinning ? "!text-transparent" : ""}`}
             style={{ "--delay": `${startAt}s` } as React.CSSProperties}
             value={value}
             aria-invalid={invalid}
@@ -415,11 +415,12 @@ export function RatesTab({
             onBlur={() => leave(row, field, id)}
           />
           {usdText ? (
-            <span aria-label={`USD ${usdText}`} className="pointer-events-none absolute inset-y-2.5 right-3 flex items-center border-l border-line pl-2.5 text-xs text-muted tabular-nums">
+            <span aria-label={`USD ${usdText}`} className="pointer-events-none absolute inset-y-2.5 right-3 hidden items-center border-l border-line pl-2.5 text-xs text-muted tabular-nums md:flex">
               ${usdText}
             </span>
           ) : null}
         </span>
+        {usdText ? <span className="text-xs text-muted tabular-nums md:hidden">${usdText}</span> : null}
       </label>
     );
   }
