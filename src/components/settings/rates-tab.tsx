@@ -74,6 +74,7 @@ export function RatesTab({
   intro = false,
   onIntroDone,
   openKey = null,
+  onEditing,
   onOpened,
 }: {
   rows: RateRow[];
@@ -81,6 +82,8 @@ export function RatesTab({
   tasks: Task[];
   /** Open this service's panel (picked from the Tasks tab). */
   openKey?: string | null;
+  /** Tells the page when the full-page service editor opens or closes (to hide the page header). */
+  onEditing?: (on: boolean) => void;
   onOpened?: () => void;
   /** Count the numbers up from 0 (the page just opened). */
   intro?: boolean;
@@ -124,6 +127,7 @@ export function RatesTab({
       isBlank(drafts.PKR[row.key]),
   );
   const [panel, setPanel] = useState<ServiceForm | null>(null);
+  useEffect(() => onEditing?.(panel != null), [panel != null]); // eslint-disable-line react-hooks/exhaustive-deps
   const [target, setTarget] = useState<{ onlyRaise: boolean; setMinimum: boolean } | null>(null);
   useEffect(() => {
     if (!openKey) return;
@@ -459,6 +463,8 @@ export function RatesTab({
 
   return (
     <div className="flex flex-col gap-4 pb-24">
+      {/* The edit page takes the list's place; the list stays mounted so unsaved prices survive. */}
+      <div className={panel ? "hidden" : "contents"}>
       <div className="flex flex-wrap items-center justify-end gap-3">
         <span className="md:hidden">
           <ListHelp markup={costs.markup ?? 0} />
@@ -645,6 +651,8 @@ export function RatesTab({
       {testing ? (
         <TestOrderPanel rows={rows} costs={costs} onClose={() => setTesting(false)} />
       ) : null}
+
+      </div>
 
       {panel ? (
         <ServicePanel
