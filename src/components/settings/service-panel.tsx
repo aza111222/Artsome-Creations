@@ -24,6 +24,7 @@ import {
   type ServiceForm,
   type Unit,
 } from "@/lib/service-form";
+import { InfoTip } from "@/components/info-tip";
 import { RemoveButton } from "@/components/remove-button";
 import { SwipeRow } from "@/components/swipe-row";
 import { createClient } from "@/lib/supabase/client";
@@ -736,7 +737,7 @@ export function ServicePanel({
         </div>
 
         {/* Summary: what one unit and an order cost, the profit checks, and Save. Stays in view on a computer. */}
-        <aside className="flex flex-col gap-4 rounded-[20px] border border-line bg-card p-4 sm:p-5 lg:sticky lg:top-4">
+        <aside className="flex flex-col gap-4 rounded-[20px] border border-line bg-card p-4 sm:p-5 lg:sticky lg:-top-6">
           <h3 className="sr-only">{g.summary}</h3>
           {sample ? (
             <>
@@ -757,7 +758,12 @@ export function ServicePanel({
                   </div>
                   <div className="flex items-end justify-between tabular-nums">
                     <span className="flex flex-col text-xs text-muted">
-                      {g.sumCost}
+                      <span className="inline-flex items-center gap-0.5">
+                        {g.sumCost}
+                        <InfoTip label={g.costInfoLabel} size={14} align="right">
+                          {g.costInfo.replace("{rate}", costs.perHour != null ? rs(costs.perHour) : dash).replace("{pct}", String(gain.bufferPct))}
+                        </InfoTip>
+                      </span>
                       <b className="text-xl text-text">{num(total.cost)}</b>
                     </span>
                     <span className="flex flex-col text-right text-xs text-muted">

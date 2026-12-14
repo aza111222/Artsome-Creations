@@ -6,6 +6,10 @@
 
 ## 000000000. 15 Dec — Set all to target: prices / minimums alag toggles (PR "Set target toggles")
 Ek button ("Set all to target"), preview dialog mein ab do alag switches: "Set prices to {target}%" (default on) aur "Set minimums to {lowest}%" (default off), plus "Only raise" (sirf price ke saath). Minimum akela bhi set ho sakta hai (price nahi badalti). `planTarget` mein `setPrice` option, `TargetChange.min`. Percent Pricing settings se. Minimum hamesha exact lowest par (kam bhi karta hai), kabhi price se oopar nahi.
+## 00000000. 15 Dec — hover tips + Summary gap (PR "Info tips")
+- Naya `src/components/info-tip.tsx` (hover/focus/tap floating "?" card, list ko neeche nahi dhakelta). Tasks tab ka "?" ab isi se; Edit service Summary ke "Our cost" par bhi info icon (hours × studio hour, revisions samet).
+- Summary sticky ka upar ka gap kam (`lg:-top-6`, scroll area ka 32px padding).
+- **Pending (Aza se pucha):** Pricing card mein "Set all to target" ke saath alag "minimums ko lowest profit par" button.
 
 ## 0000000. 14 Dec (raat 3) — Task delete fix (online DB, Aza ki ijazat)
 "Kaam · 4 h/item" delete nahi hota tha: uska ek step purani deleted service `other` ("Something else", deleted_at set) mein tha; app wo service nahi dikhati (UI "—"), par `delete_task` step ginta tha. Fix: `delete_task` deleted services ke steps saaf karke phir check karta hai (migration `20261214180000_delete_task_ignores_deleted_services.sql`, online lag chuki). Task khud Aza delete karegi.
