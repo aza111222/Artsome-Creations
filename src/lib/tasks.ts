@@ -12,6 +12,8 @@ export type Task = {
   part: TaskPart;
   basis: TaskBasis;
   hours: number;
+  /** A key of the icon library (src/lib/task-icons.ts); null = picked from the name / Part. */
+  icon?: string | null;
 };
 
 /** The Owner types hours for a video of this many seconds; the app works out the hours of one second. */
@@ -21,10 +23,10 @@ export const TASK_PARTS: TaskPart[] = ["character", "background", "overall"];
 export const TASK_BASES: TaskBasis[] = ["second", "item", "order"];
 
 /** The task form, as typed. `hours` is what the Owner sees: for 10 seconds, for one item, or once. */
-export type TaskForm = { id: string | null; name: string; nameUr: string; part: TaskPart; basis: TaskBasis; hours: string };
+export type TaskForm = { id: string | null; name: string; nameUr: string; part: TaskPart; basis: TaskBasis; hours: string; icon: string | null };
 export type TaskError = "name" | "hours";
 
-export const emptyTask = (): TaskForm => ({ id: null, name: "", nameUr: "", part: "overall", basis: "second", hours: "" });
+export const emptyTask = (): TaskForm => ({ id: null, name: "", nameUr: "", part: "overall", basis: "second", hours: "", icon: null });
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const roundTyped = (n: number) => Math.round(n * 10000) / 10000;
@@ -39,6 +41,7 @@ export const taskForm = (task: Task): TaskForm => ({
   part: task.part,
   basis: task.basis,
   hours: typedHours(task),
+  icon: task.icon ?? null,
 });
 
 /** Hours to store: typed ÷ 10 for a per-second task. Null when the number is not allowed. */
@@ -69,6 +72,7 @@ export function taskPayload(form: TaskForm) {
     part: form.part,
     basis: form.basis,
     hours: storedHours(form.basis, form.hours),
+    icon: form.icon,
   };
 }
 

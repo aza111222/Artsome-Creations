@@ -1294,6 +1294,7 @@ const urLatn: Dictionary = {
     perSecond: "= har second ke {n} ghante",
     usedWarn: "{n} services mein use hota hai. Badlav sab par lagega.",
     usedWarnOne: "1 service mein use hota hai. Badlav us par lagega.",
+    icon: "Icon",
     basisLocked: "Koi service yeh task use karti hai, is liye hisaab nahi badal sakta.",
     save: "Save",
     cancel: "Cancel",

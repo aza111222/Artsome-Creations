@@ -1292,6 +1292,7 @@ const en = {
     perSecond: "= {n} h for every second",
     usedWarn: "Used in {n} services. A change applies to all of them.",
     usedWarnOne: "Used in 1 service. A change applies to it.",
+    icon: "Icon",
     basisLocked: "A service uses this task, so what it counts with can't change.",
     save: "Save",
     cancel: "Cancel",

@@ -85,4 +85,8 @@ export function taskIconKey(name: string, part: TaskPart | undefined): TaskIconK
   return part ? BY_PART[part] : "layers";
 }
 
-export const taskIcon = (name: string, part: TaskPart | undefined): LucideIcon => TASK_ICONS[taskIconKey(name, part)];
+export const isTaskIconKey = (key: string | null | undefined): key is TaskIconKey => key != null && key in TASK_ICONS;
+
+/** The icon of a task: the one the Owner picked, else the default from its name / Part. */
+export const taskIcon = (name: string, part: TaskPart | undefined, picked?: string | null): LucideIcon =>
+  TASK_ICONS[isTaskIconKey(picked) ? picked : taskIconKey(name, part)];

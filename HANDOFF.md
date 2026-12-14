@@ -4,6 +4,9 @@
 
 ---
 
+## 00000. 14 Dec (raat) — Task icon save (PR "Task icons")
+`service_tasks.icon` (nullable, key from `src/lib/task-icons.ts`) **online lag chuka** (migration `task_icon`, Aza ki ijazat, file `20261214140000_task_icon.sql`); `save_task` ab `icon` leta hai. Task panel mein icon grid; step par chuna hua icon, warna naam/Part se default.
+
 ## 0000. 14 Dec (baad) — Edit service naya look (PR "Edit service modern look")
 
 Aza ke live test ke baad (uski sketch + "modern look" idea, board `design/edit-service-modern-board.html`):

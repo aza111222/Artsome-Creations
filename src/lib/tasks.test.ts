@@ -23,7 +23,7 @@ describe("tasks", () => {
   it("form round trip and payload", () => {
     const form = taskForm({ id: "a", name: "Inking", nameUr: null, part: "character", basis: "second", hours: 0.8 });
     expect(form.hours).toBe("8");
-    expect(taskPayload(form)).toEqual({ id: "a", name: "Inking", name_ur: null, part: "character", basis: "second", hours: 0.8 });
+    expect(taskPayload(form)).toEqual({ id: "a", name: "Inking", name_ur: null, part: "character", basis: "second", hours: 0.8, icon: null });
   });
   it("needs a name and hours", () => {
     expect(checkTask(emptyTask())).toEqual({ name: true, hours: true });
