@@ -1,8 +1,22 @@
 # Handoff — Artsome Creations
 
-> Last session: 13 Dec 2026 (Pricing settings card, order-price list, Set all to target; PRs #47, #48, #50 merged) · pehle: 12 Dec (PR #45) · branch `main` · working tree clean, sab push ho chuka.
+> Last session: 14 Dec 2026 (Edit service redesign, PR #53, 5 screens) · pehle: 13 Dec 2026 (Pricing settings card, order-price list, Set all to target; PRs #47, #48, #50 merged) · pehle: 12 Dec (PR #45) · branch `main` · working tree clean, sab push ho chuka.
 
 ---
+
+## 000. 14 Dec — PR #53 Edit service redesign (merged)
+
+Aza ki likhi spec (5 screens, har screen ke baad review) se bana. Data model, calculations, API calls wahi; sirf UI.
+- **Edit/Add service ab poora page** (`settings/service-panel.tsx`, naam wahi `ServicePanel`). Services list `rates-tab` mein mounted rehti hai (`hidden`), `settings-page` editing par heading + Services|Tasks toggle chhupata hai (`onEditing`), width `max-w-6xl`.
+- Cards: Basics (Sold toggle header mein; phone par poori width), Work steps · N ("+ Add step" header mein, list `max-h-[26rem]` scroll), Price (Quick fill: price = typed %, minimum = studio lowest profit 15%; har cell PKR box + USD grey + profit pill hara/laal studio minimum se), folded rows: Difficulty (chip "No examples yet") aur Package/file types/visibility. Right par sticky Summary (One unit, Every order, 10 unit order, checks, Unsaved changes, Cancel/Save). Phone: neeche sticky bar (kharcha + Save).
+- **No order fee:** Setup row chhupti hai, dashed "+ Add order fee"; setup steps na hon to "Remove fee". Labels Sold ke saath (`rates.panel.page.*` i18n).
+- **Add steps panel** (`add-steps-panel.tsx`, 520px right / phone bottom sheet): search, Part chips + counts, multi-select, "Added" aur doosri qism band, "+ Create new task" (`TaskSheet` ab exported, `onSaved(task)` deta hai).
+- **Difficulty panel** (`difficulty-panel.tsx`): ek misaal per level, `overall` Part mein; purani Character/Background misaal khali box bharti hai. Saved service par foran `save_difficulty_examples`.
+- CSS: `.sheet.sheet-wide` (520px; phone par bottom sheet 700px). Screenshot script: `scripts/ui-check/shot-edit-service.mjs` (SHOT_SERVICE, SHOT_LANG, SHOT_DARK, SHOT_W/H; shots `/tmp/edit-shots`).
+- **Aza ka live test baqi.** Typos "Frmae"/"Aimation" online Tasks data mein hain, Aza khud Tasks tab se theek karega.
+- Aza ka mockup artifact link (Gr8T5…) Claude se nahi khulta; images bhejne ko kaha.
+
+**Agla:** Aza ka live feedback, phir **quote round** (per-order price + add-ons quote mein, salesperson ko cost/minimum na dikhe, purane quotes na badlein). Add-ons ka price rule abhi Aza se tay nahi (card poocha tha: service ka apna add-on price recommended). Pehle design board (EN/Roman Urdu), code "haan" ke baad.
 
 ## 00. 13 Dec (baad ka session) — PR #47, #48, #50 (sab merged)
 

@@ -44,6 +44,8 @@ export function SettingsPage({
   const [view, setView] = useState<"services" | "tasks">("services");
   // A service picked from the Tasks tab: go to Services and open its panel.
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // While a service is open in its full-page editor, the section title and Services | Tasks switch step aside.
+  const [editing, setEditing] = useState(false);
 
   if (!rows || !settings || !methods || !shifts || !costs || !kharcha || !tasks)
     return (
@@ -56,7 +58,7 @@ export function SettingsPage({
     // Fresh table whenever the saved rates or services change.
     services: (
       <>
-        <SlideGroup kind="pill" active={view} className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
+        <SlideGroup kind="pill" active={view} className={`${editing ? "!hidden" : "inline-flex"} self-start rounded-[10px] bg-line/50 p-[3px]`}>
           {(["services", "tasks"] as const).map((v) => (
             <button
               key={v}
@@ -80,6 +82,7 @@ export function SettingsPage({
             onIntroDone={() => setOpened(true)}
             openKey={openKey}
             onOpened={() => setOpenKey(null)}
+            onEditing={setEditing}
           />
         </div>
         <div hidden={view !== "tasks"}>
@@ -101,12 +104,12 @@ export function SettingsPage({
   };
 
   return (
-    <div className={`mx-auto flex flex-col gap-4 ${section === "services" ? "max-w-5xl" : "max-w-4xl"}`}>
+    <div className={`mx-auto flex flex-col gap-4 ${section === "services" ? (editing ? "max-w-6xl" : "max-w-5xl") : "max-w-4xl"}`}>
       {/* All stay mounted so unsaved rates survive a look at another section. */}
       {SETTINGS_SECTIONS.map((key) => (
         // "enter" replays its fade each time a section is shown again.
         <div key={key} hidden={key !== section} className="enter flex flex-col gap-4">
-          <h2 className="text-xl">{t.settings.sections[key].title}</h2>
+          {key === "services" && editing ? null : <h2 className="text-xl">{t.settings.sections[key].title}</h2>}
           {panes[key]}
         </div>
       ))}

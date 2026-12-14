@@ -445,8 +445,8 @@ export function TasksTab({
   );
 }
 
-/** Add / edit one task, in a right side sheet. */
-function TaskSheet({
+/** Add / edit one task, in a right side sheet. `onSaved` gets the saved task (the Edit service page adds it as a step). */
+export function TaskSheet({
   start,
   locked,
   onClose,
@@ -457,7 +457,7 @@ function TaskSheet({
   /** A service uses this task: what it counts with cannot change. */
   locked: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (saved?: Task) => void;
   onDelete?: () => void;
 }) {
   const { t } = useLanguage();
@@ -501,11 +501,17 @@ function TaskSheet({
     if (busy) return;
     setBusy(true);
     try {
-      const { error } = await createClient().rpc("save_task", {
-        p: taskPayload(form),
+      const payload = taskPayload(form);
+      const { data, error } = await createClient().rpc("save_task", {
+        p: payload,
       });
       if (error) setFailed(taskError(error));
-      else onSaved();
+      else
+        onSaved(
+          typeof data === "string" && payload.hours != null
+            ? { id: data, name: payload.name, nameUr: payload.name_ur, part: payload.part, basis: payload.basis, hours: payload.hours }
+            : undefined,
+        );
     } catch {
       setFailed("unknown");
     }
