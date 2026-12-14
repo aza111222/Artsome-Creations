@@ -1039,6 +1039,8 @@ const en = {
         diffNeeds: "Needs an example",
         diffSave: "Save examples",
         diffSaved: "Examples saved.",
+        addFee: "Add order fee (once per order)",
+        removeFee: "Remove fee",
         moreRow: "Package discount, file types, visibility",
       },
       addTitle: "Add service",

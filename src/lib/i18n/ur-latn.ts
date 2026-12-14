@@ -1041,6 +1041,8 @@ const urLatn: Dictionary = {
         diffNeeds: "Misaal chahiye",
         diffSave: "Misaalein save karein",
         diffSaved: "Misaalein save ho gayin.",
+        addFee: "Order fee add karein (order mein ek dafa)",
+        removeFee: "Fee hatayein",
         moreRow: "Package discount, file types, dikhana",
       },
       addTitle: "Service add karein",

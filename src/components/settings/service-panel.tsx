@@ -197,8 +197,14 @@ export function ServicePanel({
   };
   const changePkr = (field: keyof MoneyDraft, value: string) => set(pkrPatch(field, value, form));
 
-  // Setup row shows when the service has once-per-order steps or already has a setup price.
-  const showSetup = gain.fixedOrderHours > 0 || form.pkr.order.trim() !== "" || form.usd.order.trim() !== "";
+  // The order fee (Setup row) shows when the service has one, has once-per-order steps, or the Owner adds one.
+  const [feeOn, setFeeOn] = useState(() => first.pkr.order.trim() !== "" || first.usd.order.trim() !== "");
+  const showSetup = feeOn || gain.fixedOrderHours > 0;
+  const removeFee = () => {
+    setFeeOn(false);
+    setOwnUsd((o) => ({ ...o, order: false, orderMin: false }));
+    set({ pkr: { ...form.pkr, order: "", orderMin: "" }, usd: { ...form.usd, order: "", orderMin: "" } });
+  };
 
   // Quick fill: Price at the typed profit, Minimum at the studio minimum, for the unit and the setup.
   const quickPct = parseMoney(quick);
@@ -502,12 +508,27 @@ export function ServicePanel({
                   <b className="pt-2.5 text-sm leading-tight">
                     {g.setupRow}
                     <span className="block text-xs font-normal text-muted">{g.setupRowHint}</span>
+                    {gain.fixedOrderHours === 0 ? (
+                      <button type="button" className="mt-1 min-h-8 text-xs font-semibold text-accent" onClick={removeFee}>
+                        {g.removeFee}
+                      </button>
+                    ) : null}
                   </b>
                   {cell("order", p.price, Boolean(shown.order))}
                   {cell("orderMin", p.min, Boolean(shown.order))}
                 </>
               ) : null}
             </div>
+            {!showSetup ? (
+              <button
+                type="button"
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-line text-sm font-semibold text-accent hover:bg-soft/50"
+                onClick={() => setFeeOn(true)}
+              >
+                <Plus aria-hidden className="size-4" />
+                {g.addFee}
+              </button>
+            ) : null}
             {fieldError("pkr")}
             {fieldError("order")}
 
@@ -716,7 +737,7 @@ export function ServicePanel({
                 </dd>
               </div>
             ) : null}
-            {gain.orderHours > 0 ? (
+            {showSetup && gain.orderHours > 0 ? (
               <div className="flex flex-col gap-0.5">
                 <dt className="text-muted">{g.everyOrder}</dt>
                 <dd className="text-base font-semibold">
@@ -738,7 +759,7 @@ export function ServicePanel({
               <p className="text-muted">{p.noHours}</p>
             )}
           </dl>
-          {gain.bufferPct > 0 ? <p className="-mt-1 text-xs text-muted">{g.revisionsNote.replace("{pct}", String(gain.bufferPct))}</p> : null}
+          {sample && gain.bufferPct > 0 ? <p className="-mt-1 text-xs text-muted">{g.revisionsNote.replace("{pct}", String(gain.bufferPct))}</p> : null}
 
           {priceOk || priceLow || minLow ? (
             <div className="flex flex-col gap-2 border-t border-line/60 pt-4 text-sm">
