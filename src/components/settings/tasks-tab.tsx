@@ -449,11 +449,14 @@ export function TasksTab({
 export function TaskSheet({
   start,
   locked,
+  usedIn,
   onClose,
   onSaved,
   onDelete,
 }: {
   start: TaskForm;
+  /** How many services use this task (shown as a warning that a change applies to all of them). */
+  usedIn?: number;
   /** A service uses this task: what it counts with cannot change. */
   locked: boolean;
   onClose: () => void;
@@ -654,6 +657,12 @@ export function TaskSheet({
             </span>
           ) : null}
         </label>
+
+        {usedIn != null && usedIn > 0 ? (
+          <p className="rounded-[10px] border border-warn-line bg-warn-soft p-3 text-sm text-warn-text">
+            {usedIn === 1 ? k.usedWarnOne : k.usedWarn.replace("{n}", String(usedIn))}
+          </p>
+        ) : null}
 
         <div role="status" className="empty:hidden">
           {failed ? (

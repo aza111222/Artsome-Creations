@@ -1,12 +1,14 @@
 "use client";
 
 import { shake, SlideGroup } from "@/lib/motion";
-import { ArrowLeft, Check, ChevronRight, Plus, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Plus, TriangleAlert, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { parseMoney } from "@/lib/rates";
 import { ARTIST_DAY_HOURS, profitPct, suggestPrice } from "@/lib/profit";
-import type { Task } from "@/lib/tasks";
+import { taskForm, type Task } from "@/lib/tasks";
+import { taskIcon } from "@/lib/task-icons";
 import {
   checkForm,
   examplesPayload,
@@ -27,6 +29,7 @@ import { SwipeRow } from "@/components/swipe-row";
 import { createClient } from "@/lib/supabase/client";
 import { DifficultyPanel } from "./difficulty-panel";
 import { AddStepsPanel } from "./add-steps-panel";
+import { TaskSheet } from "./tasks-tab";
 
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
 const usd = (n: number) => `$${n.toLocaleString("en-US", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -52,6 +55,7 @@ export function ServicePanel({
   form: start,
   costs,
   tasks,
+  usedIn,
   onClose,
   onSaved,
   onDelete,
@@ -59,6 +63,8 @@ export function ServicePanel({
   form: ServiceForm;
   costs: Costs;
   tasks: Task[];
+  /** How many services use a task (for the task panel's warning). */
+  usedIn?: (taskId: string) => number;
   onClose: () => void;
   onSaved: () => void;
   onDelete?: () => void;
@@ -82,6 +88,11 @@ export function ServicePanel({
   const [picker, setPicker] = useState(false);
   const lowest = costs.lowestProfit ?? 15;
   const [quick, setQuick] = useState(String(costs.targetProfit ?? 30));
+  const [quickMin, setQuickMin] = useState(String(costs.lowestProfit ?? 15));
+  // A work step tapped to edit its task (right panel), and the Summary's full table.
+  const [stepEdit, setStepEdit] = useState<number | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const router = useRouter();
 
   // The page opens at its top (the app scrolls inside its main area, not the window).
   useEffect(() => {
@@ -201,33 +212,35 @@ export function ServicePanel({
     set({ pkr: { ...form.pkr, order: "", orderMin: "" }, usd: { ...form.usd, order: "", orderMin: "" } });
   };
 
-  // Quick fill: Price at the typed profit, Minimum at the studio minimum, for the unit and the setup.
+  // Quick fill: Price at the typed profit, Minimum at its own typed profit (starts at the studio minimum), rounded up to Rs 10.
   const quickPct = parseMoney(quick);
-  const canFill = quickPct != null && quickPct > 0 && quickPct < 100 && (gain.cost != null || gain.orderCost != null);
+  const quickMinPct = parseMoney(quickMin);
+  const okPct = (n: number | null) => n != null && n > 0 && n < 100;
+  const canFill = okPct(quickPct) && okPct(quickMinPct) && (gain.cost != null || gain.orderCost != null);
   function fillPrices() {
-    if (!canFill || quickPct == null) return;
+    if (!canFill || quickPct == null || quickMinPct == null) return;
     let next = form;
     const put = (field: keyof MoneyDraft, cost: number | null, pct: number) => {
-      const want = cost != null ? suggestPrice(cost, pct) : null;
+      const want = cost != null ? suggestPrice(cost, pct, 10) : null;
       if (want != null) next = { ...next, ...pkrPatch(field, String(want), next) };
     };
     put("price", gain.cost, quickPct);
-    put("min", gain.cost, lowest);
+    put("min", gain.cost, quickMinPct);
     if (showSetup) {
       put("order", gain.orderCost, quickPct);
-      put("orderMin", gain.orderCost, lowest);
+      put("orderMin", gain.orderCost, quickMinPct);
     }
     set({ pkr: next.pkr, usd: next.usd });
   }
 
   // Profit as a pill: green at or above the studio minimum, red below it.
   const pctOf = (price: number | null, cost: number | null) => (price == null || cost == null || cost <= 0 ? null : profitPct(price, cost));
-  const pill = (pct: number | null) =>
+  const pill = (pct: number | null, short = false) =>
     pct == null ? null : (
       <span
         className={`inline-flex self-start rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums ${pct >= lowest ? "bg-ok-soft text-ok" : "bg-danger/10 text-danger"}`}
       >
-        {p.profitPct.replace("{pct}", String(pct))}
+        {short ? `${pct}%` : p.profitPct.replace("{pct}", String(pct))}
       </span>
     );
   const pcts = {
@@ -239,6 +252,19 @@ export function ServicePanel({
   const priceLow = [pcts.price, pcts.order].some((x) => x != null && x < lowest);
   const priceOk = !priceLow && [pcts.price, pcts.order].some((x) => x != null);
   const minLow = [pcts.min, pcts.orderMin].some((x) => x != null && x < lowest);
+
+  // The sample order in full: what it costs, what it sells for at Price and at Minimum, and the profit each time.
+  const unitPrice = parseMoney(form.pkr.price);
+  const unitMin = parseMoney(form.pkr.min);
+  const feePrice = showSetup ? parseMoney(form.pkr.order) : 0;
+  const feeMin = showSetup ? parseMoney(form.pkr.orderMin) : 0;
+  const orderOf = (unit: number | null, fee: number | null) => (unit == null || fee == null ? null : Math.round(sampleQty * unit + fee));
+  const total = { cost: sample?.cost ?? null, price: orderOf(unitPrice, feePrice), min: orderOf(unitMin, feeMin) };
+  const totalPcts = { price: pctOf(total.price, total.cost), min: pctOf(total.min, total.cost) };
+  const costShare = total.price && total.cost != null ? Math.min(100, Math.max(0, Math.round((total.cost / total.price) * 100))) : null;
+  const dash = "—";
+  const num = (n: number | null) => (n == null ? dash : Math.round(n).toLocaleString("en-US"));
+  const pillOrDash = (pct: number | null) => pill(pct, true) ?? <span className="text-muted">{dash}</span>;
 
   // One price cell: the PKR box, the USD it becomes (small, grey) and the profit pill.
   const cell = (field: keyof MoneyDraft, label: string, invalid: boolean) => {
@@ -390,90 +416,94 @@ export function ServicePanel({
             }
           >
             {form.workSteps.length > 0 ? (
-              <ul className="thin-scroll -mx-1 flex max-h-[26rem] flex-col overflow-y-auto overscroll-contain px-1">
-                {form.workSteps.map((ws, i) => {
-                  const task = ws.taskId ? tasks.find((x) => x.id === ws.taskId) : undefined;
-                  const once = ws.per === "order";
+              <div className="thin-scroll -mx-1 flex max-h-[30rem] flex-col gap-1 overflow-y-auto overscroll-contain px-1">
+                {(["order", "unit"] as const).map((per) => {
+                  const list = form.workSteps.map((ws, i) => ({ ws, i })).filter(({ ws }) => ws.per === per);
+                  if (list.length === 0) return null;
                   return (
-                    <li key={ws.taskId ?? `${ws.name}-${i}`} className="border-b border-line/60 last:border-b-0">
-                      <SwipeRow label={p.swipeRemove} onRemove={() => removeWork(i)}>
-                        <div className="flex min-h-14 items-center gap-3 py-2">
-                          <span className="flex min-w-0 flex-1 flex-col gap-1">
-                            <span className="font-semibold">{ws.name}</span>
-                            <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                              {task ? <span className="rounded-full bg-soft px-2 py-0.5 text-accent">{t.tasks.parts[task.part]}</span> : null}
-                              <span>{once ? g.setupOnce : g.every[form.unit]}</span>
-                            </span>
-                          </span>
-                          <span className="flex-none text-sm font-semibold whitespace-nowrap tabular-nums">{`${ws.hours} ${once ? "h" : g.hoursEach[form.unit]}`}</span>
-                          <span className="hidden md:inline-flex">
-                            <RemoveButton label={`${p.removeWorkStep} ${i + 1}`} onClick={() => removeWork(i)} />
-                          </span>
-                        </div>
-                      </SwipeRow>
-                    </li>
+                    <div key={per} className="flex flex-col">
+                      <h4 className="pt-2 pb-1 text-sm font-semibold text-muted">{per === "order" ? g.groupOnce : g.groupEvery[form.unit]}</h4>
+                      <ul>
+                        {list.map(({ ws, i }) => {
+                          const task = ws.taskId ? tasks.find((x) => x.id === ws.taskId) : undefined;
+                          const Icon = taskIcon(ws.name, task?.part);
+                          return (
+                            <li key={ws.taskId ?? `${ws.name}-${i}`} className="border-t border-line/60 first:border-t-0">
+                              <SwipeRow label={p.swipeRemove} onRemove={() => removeWork(i)}>
+                                <div className="flex min-h-16 items-center gap-1 py-1">
+                                  <button
+                                    type="button"
+                                    disabled={!task}
+                                    aria-haspopup="dialog"
+                                    aria-label={`${g.editStep}: ${ws.name}`}
+                                    className="-mx-2 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-soft/50 disabled:hover:bg-transparent"
+                                    onClick={() => setStepEdit(i)}
+                                  >
+                                    <span aria-hidden className="flex size-9 flex-none items-center justify-center rounded-[10px] bg-inset text-muted">
+                                      <Icon className="size-[18px]" />
+                                    </span>
+                                    <span className="flex min-w-0 flex-1 flex-col">
+                                      <span className="font-semibold">{ws.name}</span>
+                                      {task ? <span className="text-xs text-muted">{t.tasks.parts[task.part]}</span> : null}
+                                    </span>
+                                    <span className="flex-none text-sm font-semibold whitespace-nowrap tabular-nums">{`${ws.hours} ${per === "order" ? "h" : g.hoursEach[form.unit]}`}</span>
+                                  </button>
+                                  <span className="hidden md:inline-flex">
+                                    <RemoveButton label={`${p.removeWorkStep} ${i + 1}`} onClick={() => removeWork(i)} />
+                                  </span>
+                                </div>
+                              </SwipeRow>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
                   );
                 })}
-              </ul>
+              </div>
             ) : (
               <p className={`text-sm ${shown.workStep ? "font-bold text-accent" : "text-muted"}`}>{p.stepsNone}</p>
             )}
-            {form.workSteps.length > 0 ? <span className="-mt-2 text-xs text-muted md:hidden">{p.swipeHint}</span> : null}
+            {form.workSteps.length > 0 ? (
+              <span className="-mt-2 text-xs text-muted">
+                {g.tapHint}
+                <span className="md:hidden"> {p.swipeHint}</span>
+              </span>
+            ) : null}
             {fieldError("workStep")}
           </Card>
 
-          {/* Price: Quick fill in the header, then Price and Minimum per unit and for the setup. */}
-          <Card
-            title={p.prices}
-            action={
-              <div className="hidden items-center gap-2 sm:flex">
-                <span className="text-sm font-semibold">{g.quickFill}</span>
-                <label className="relative">
-                  <span className="sr-only">{g.quickProfit}</span>
-                  <input
-                    inputMode="decimal"
-                    className="field w-20 !rounded-xl !bg-card !pr-7 text-right tabular-nums"
-                    value={quick}
-                    onChange={(e) => setQuick(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        fillPrices();
-                      }
-                    }}
-                  />
-                  <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted">%</span>
+          {/* Price: Quick fill on one line, then Price and Minimum per unit and for the setup. */}
+          <Card title={p.prices}>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-line/60 pb-4">
+              <span className="mr-auto text-sm font-semibold">{g.quickFill}</span>
+              {([
+                [p.price, quick, setQuick],
+                [g.quickMinimum, quickMin, setQuickMin],
+              ] as const).map(([label, value, setValue]) => (
+                <label key={label} className="flex items-center gap-2 text-sm text-muted">
+                  {label}
+                  <span className="relative">
+                    <input
+                      inputMode="decimal"
+                      aria-label={`${g.quickFill}: ${label} %`}
+                      className="field w-[4.5rem] !rounded-xl !bg-card !pr-7 text-right tabular-nums"
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          fillPrices();
+                        }
+                      }}
+                    />
+                    <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted">%</span>
+                  </span>
                 </label>
-                <button type="button" className="btn btn-compact !rounded-[14px]" disabled={!canFill} onClick={fillPrices} title={g.quickHint.replace("{pct}", String(lowest))}>
-                  {g.fillPrices}
-                </button>
-              </div>
-            }
-          >
-            <div className="flex flex-col gap-2 rounded-xl bg-inset p-3 sm:hidden">
-              <b className="text-sm">{g.quickFill}</b>
-              <span className="text-xs text-muted">{g.quickHint.replace("{pct}", String(lowest))}</span>
-              <div className="flex items-center gap-2">
-                <label className="relative">
-                  <span className="sr-only">{g.quickProfit}</span>
-                  <input
-                    inputMode="decimal"
-                    className="field w-24 !rounded-xl !bg-card !pr-7 text-right tabular-nums"
-                    value={quick}
-                    onChange={(e) => setQuick(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        fillPrices();
-                      }
-                    }}
-                  />
-                  <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted">%</span>
-                </label>
-                <button type="button" className="btn btn-compact min-w-0 flex-1 !rounded-[14px]" disabled={!canFill} onClick={fillPrices}>
-                  {g.fillPrices}
-                </button>
-              </div>
+              ))}
+              <button type="button" className="btn btn-compact !rounded-[14px]" disabled={!canFill} onClick={fillPrices}>
+                {g.fillPrices}
+              </button>
             </div>
             <div className="grid grid-cols-2 items-start gap-x-3 gap-y-2 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)]">
               <span className="hidden sm:block" />
@@ -514,7 +544,7 @@ export function ServicePanel({
 
             {/* USD follows PKR; its own boxes only when the Owner wants to change it. */}
             <div className="flex items-center justify-between gap-2.5 text-sm">
-              <span className="min-w-0 flex-1 text-muted">{g.usdLine.replace("{pct}", String(costs.markup ?? 0))}</span>
+              <span className="min-w-0 flex-1 text-muted">{g.usdLine.replace("{pct}", String(costs.markup ?? 0))} · {g.quickRound}</span>
               <button type="button" className="min-h-9 flex-none font-semibold text-accent" aria-expanded={showUsd} onClick={() => setUsdOpen(!showUsd)}>
                 {showUsd ? p.usdHide : p.change}
               </button>
@@ -707,46 +737,53 @@ export function ServicePanel({
 
         {/* Summary: what one unit and an order cost, the profit checks, and Save. Stays in view on a computer. */}
         <aside className="flex flex-col gap-4 rounded-[20px] border border-line bg-card p-4 sm:p-5 lg:sticky lg:top-4">
-          <h3 className="text-base font-semibold">{g.summary}</h3>
-          <dl className="flex flex-col gap-3 text-sm tabular-nums">
-            {gain.unitHours > 0 ? (
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-muted">{g.oneUnit[form.unit]}</dt>
-                <dd className="text-base font-semibold">
-                  {gain.unitHours} h{gain.cost != null ? ` · ${rs(gain.cost)}` : ""}
-                </dd>
+          <h3 className="sr-only">{g.summary}</h3>
+          {sample ? (
+            <>
+              <div className="flex flex-col gap-1">
+                <span className="text-sm text-muted">{g.sampleOrder[form.unit]}</span>
+                <b className="text-3xl leading-tight tabular-nums">{total.price != null ? rs(total.price) : total.cost != null ? rs(total.cost) : dash}</b>
+                {total.price != null && totalPcts.price != null ? (
+                  <span className={`text-sm font-semibold ${totalPcts.price >= lowest ? "text-ok" : "text-danger"}`}>{p.profitPct.replace("{pct}", String(totalPcts.price))}</span>
+                ) : (
+                  <span className="text-sm text-muted">{g.sumNeedPrices}</span>
+                )}
               </div>
-            ) : null}
-            {showSetup && gain.orderHours > 0 ? (
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-muted">{g.everyOrder}</dt>
-                <dd className="text-base font-semibold">
-                  {gain.orderHours} h{gain.orderCost != null ? ` · ${rs(gain.orderCost)}` : ""}
-                </dd>
-              </div>
-            ) : null}
-            {sample ? (
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-muted">{g.sampleOrder[form.unit]}</dt>
-                <dd className="font-semibold">
-                  {g.sampleLine
-                    .replace("{hours}", String(sample.hours))
-                    .replace("{cost}", sample.cost == null ? "—" : rs(sample.cost))
-                    .replace("{days}", String(sample.days))}
-                </dd>
-              </div>
-            ) : (
-              <p className="text-muted">{p.noHours}</p>
-            )}
-          </dl>
-          {sample && gain.bufferPct > 0 ? <p className="-mt-1 text-xs text-muted">{g.revisionsNote.replace("{pct}", String(gain.bufferPct))}</p> : null}
+              {costShare != null && total.cost != null && total.price != null ? (
+                <>
+                  <div aria-hidden className="flex h-1.5 gap-[3px] overflow-hidden rounded-full">
+                    <span className="rounded-full bg-btn" style={{ width: `${costShare}%` }} />
+                    <span className={`flex-1 rounded-full ${total.price - total.cost >= 0 ? "bg-ok" : "bg-danger"}`} />
+                  </div>
+                  <div className="flex items-end justify-between tabular-nums">
+                    <span className="flex flex-col text-xs text-muted">
+                      {g.sumCost}
+                      <b className="text-xl text-text">{num(total.cost)}</b>
+                    </span>
+                    <span className="flex flex-col text-right text-xs text-muted">
+                      {g.sumProfit}
+                      <b className={`text-xl ${total.price - total.cost >= 0 ? "text-ok" : "text-danger"}`}>{num(total.price - total.cost)}</b>
+                    </span>
+                  </div>
+                </>
+              ) : null}
+              {total.min != null ? (
+                <div className="flex items-baseline justify-between gap-3 border-t border-line/60 pt-3 text-sm text-muted">
+                  {g.sumLowest}
+                  <b className="text-text tabular-nums">{`${rs(total.min)}${totalPcts.min != null ? ` · ${totalPcts.min}%` : ""}`}</b>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-muted">{p.noHours}</p>
+          )}
 
           {priceOk || priceLow || minLow ? (
-            <div className="flex flex-col gap-2 border-t border-line/60 pt-4 text-sm">
-              {priceOk ? (
-                <p className="flex items-start gap-2 text-ok">
+            <div className="flex flex-col gap-2 text-sm">
+              {priceOk && !minLow ? (
+                <p className="flex items-start gap-2 rounded-xl bg-ok-soft p-3 text-ok">
                   <Check aria-hidden className="mt-0.5 size-4 flex-none" />
-                  {g.checkOk.replace("{pct}", String(lowest))}
+                  {g.allOk.replace("{pct}", String(lowest))}
                 </p>
               ) : null}
               {priceLow ? (
@@ -762,6 +799,76 @@ export function ServicePanel({
                 </p>
               ) : null}
             </div>
+          ) : null}
+
+          {sample ? (
+            <>
+              <button
+                type="button"
+                aria-expanded={detailsOpen}
+                className="btn-ghost inline-flex min-h-11 items-center justify-center gap-2 !rounded-[14px]"
+                onClick={() => setDetailsOpen(!detailsOpen)}
+              >
+                {detailsOpen ? g.hideDetails : g.seeDetails}
+                <ChevronDown aria-hidden className={`size-4 transition-transform ${detailsOpen ? "rotate-180" : ""}`} />
+              </button>
+              {detailsOpen ? (
+                <div className="enter flex flex-col gap-2">
+                  <table className="w-full text-sm tabular-nums">
+                    <thead>
+                      <tr className="text-xs text-muted">
+                        <th className="py-1 text-left font-normal" />
+                        <th className="py-1 pl-3 text-right font-normal">{g.oneUnit[form.unit]}</th>
+                        {showSetup ? <th className="py-1 pl-3 text-right font-normal">{g.sumSetup}</th> : null}
+                        <th className="py-1 pl-3 text-right font-normal">{g.sampleOrder[form.unit]}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="[&_td]:border-t [&_td]:border-line/60 [&_td]:py-2 [&_td]:pl-3 [&_td]:text-right [&_td:first-child]:text-left [&_td:first-child]:text-muted">
+                      <tr>
+                        <td>{g.sumHours}</td>
+                        <td>{gain.unitHours}</td>
+                        {showSetup ? <td>{gain.orderHours}</td> : null}
+                        <td>{sample.hours}</td>
+                      </tr>
+                      <tr className="font-semibold">
+                        <td className="!font-normal">{g.sumCost}</td>
+                        <td>{num(gain.cost)}</td>
+                        {showSetup ? <td>{num(gain.orderCost)}</td> : null}
+                        <td>{num(total.cost)}</td>
+                      </tr>
+                      <tr>
+                        <td>{g.sumPrice}</td>
+                        <td>{num(unitPrice)}</td>
+                        {showSetup ? <td>{num(feePrice)}</td> : null}
+                        <td>{num(total.price)}</td>
+                      </tr>
+                      <tr>
+                        <td>{g.sumMin}</td>
+                        <td>{num(unitMin)}</td>
+                        {showSetup ? <td>{num(feeMin)}</td> : null}
+                        <td>{num(total.min)}</td>
+                      </tr>
+                      <tr>
+                        <td>{g.sumAtPrice}</td>
+                        <td>{pillOrDash(pcts.price)}</td>
+                        {showSetup ? <td>{pillOrDash(pcts.order)}</td> : null}
+                        <td>{pillOrDash(totalPcts.price)}</td>
+                      </tr>
+                      <tr>
+                        <td>{g.sumAtMin}</td>
+                        <td>{pillOrDash(pcts.min)}</td>
+                        {showSetup ? <td>{pillOrDash(pcts.orderMin)}</td> : null}
+                        <td>{pillOrDash(totalPcts.min)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p className="text-xs text-muted">
+                    {g.sampleLine.replace("{hours}", String(sample.hours)).replace("{cost}", sample.cost == null ? dash : rs(sample.cost)).replace("{days}", String(sample.days))}
+                    {gain.bufferPct > 0 ? ` · ${g.revisionsNote.replace("{pct}", String(gain.bufferPct))}` : ""}
+                  </p>
+                </div>
+              ) : null}
+            </>
           ) : null}
 
           <div role="status" className="empty:hidden">
@@ -821,6 +928,26 @@ export function ServicePanel({
           onClose={() => setPicker(false)}
           onAdd={(list) => set({ workSteps: [...form.workSteps, ...list.map(stepFromTask)].slice(0, 30) })}
         />
+      ) : null}
+      {stepEdit != null && form.workSteps[stepEdit]?.taskId && tasks.find((x) => x.id === form.workSteps[stepEdit]?.taskId) ? (
+        (() => {
+          const step = form.workSteps[stepEdit];
+          const task = tasks.find((x) => x.id === step.taskId)!;
+          return (
+            <TaskSheet
+              start={taskForm(task)}
+              locked={(usedIn?.(task.id) ?? 1) > 0}
+              usedIn={usedIn?.(task.id)}
+              onClose={() => setStepEdit(null)}
+              onSaved={(saved) => {
+                setStepEdit(null);
+                // The step follows the task right away; the rest of the page's edits stay as they are.
+                if (saved) set({ workSteps: form.workSteps.map((w) => (w.taskId === saved.id ? stepFromTask(saved) : w)) });
+                router.refresh();
+              }}
+            />
+          );
+        })()
       ) : null}
       {diffOpen ? (
         <DifficultyPanel

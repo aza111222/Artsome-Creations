@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
 import type { RateRow } from "@/lib/rates";
 import type { Costs } from "@/lib/service-form";
@@ -46,6 +46,12 @@ export function SettingsPage({
   const [openKey, setOpenKey] = useState<string | null>(null);
   // While a service is open in its full-page editor, the section title and Services | Tasks switch step aside.
   const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    const home = () => setView("services");
+    window.addEventListener("settings:services-home", home);
+    return () => window.removeEventListener("settings:services-home", home);
+  }, []);
 
   if (!rows || !settings || !methods || !shifts || !costs || !kharcha || !tasks)
     return (

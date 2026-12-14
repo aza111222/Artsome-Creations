@@ -4,6 +4,16 @@
 
 ---
 
+## 0000. 14 Dec (baad) — Edit service naya look (PR "Edit service modern look")
+
+Aza ke live test ke baad (uski sketch + "modern look" idea, board `design/edit-service-modern-board.html`):
+- **Summary chhota:** order ka bada total + profit %, cost vs profit bar, Our cost / Profit, "Lowest we accept", ek status line (ab asli profit; purana "15%+" hata). **See details** neeche khulta hai (box lamba hota hai), table: Hours / Our cost / Price / Minimum / profit at price / at minimum, har column ke liye (1 unit, Setup, sample order).
+- **Work steps:** "Once per order" aur "Every second/item/minute" groups, har step par icon, step par tap = task ka right panel (`TaskSheet`, ab `usedIn` warning "Used in N services"). Save par step form mein foran update; baqi page ke badlav bache rehte hain.
+- **Icons:** `src/lib/task-icons.ts` = work wali icon library (lucide se chuni hui); icon task ke naam/Part se default. Naya icon: import + `TASK_ICONS` mein ek line. **Baqi:** har task ka chuna hua icon save karna = online DB column `service_tasks.icon` (Aza ki ijazat chahiye) + task panel mein picker.
+- **Quick fill:** Price % aur Minimum % do box; rounding Rs 100 se Rs 10 (30% par 30%). Sirf Quick fill par; Set all to target waise.
+- **Sidebar "Services" click** service edit se list par wapas (`settings:services-home` event, `settings-nav.tsx`).
+- Screenshots: `scripts/ui-check/shot-edit-service-v2.mjs` (next dev ko `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake-key` ke saath chalana).
+
 ## 000. 14 Dec — PR #53 Edit service redesign (merged)
 
 Aza ki likhi spec (5 screens, har screen ke baad review) se bana. Data model, calculations, API calls wahi; sirf UI.
