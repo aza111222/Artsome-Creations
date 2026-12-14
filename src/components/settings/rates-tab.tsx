@@ -136,7 +136,7 @@ export function RatesTab({
     window.addEventListener("settings:services-home", home);
     return () => window.removeEventListener("settings:services-home", home);
   }, []);
-  const [target, setTarget] = useState<{ onlyRaise: boolean; setMinimum: boolean } | null>(null);
+  const [target, setTarget] = useState<{ onlyRaise: boolean; setMinimum: boolean; setPrice: boolean } | null>(null);
   useEffect(() => {
     if (!openKey) return;
     const row = rows.find((x) => x.key === openKey);
@@ -313,7 +313,7 @@ export function RatesTab({
   }
 
   // "Set all to target": plan the new prices; Apply only fills the list boxes, Save keeps them.
-  function targetPlan(opts: { onlyRaise: boolean; setMinimum: boolean }) {
+  function targetPlan(opts: { onlyRaise: boolean; setMinimum: boolean; setPrice: boolean }) {
     const inputs: TargetInput[] = rows.map((row) => ({
       key: row.key,
       unit: row.unit,
@@ -326,7 +326,7 @@ export function RatesTab({
   }
   function openTarget() {
     if (costs.perHour == null || costs.targetProfit == null) return toast(r.setTarget.needSetup);
-    setTarget({ onlyRaise: true, setMinimum: false });
+    setTarget({ onlyRaise: true, setMinimum: false, setPrice: true });
   }
   function applyTarget() {
     if (!target) return;
