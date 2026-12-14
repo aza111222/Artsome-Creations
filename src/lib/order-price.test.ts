@@ -69,6 +69,23 @@ describe("set all to target profit", () => {
     expect(plan.changes[0].unitMin).toBe(3950);
   });
 
+  it("sets only the minimum when the price is left alone", () => {
+    const plan = planTarget([gif], { ...base, setPrice: false, setMinimum: true });
+    // 3344 / 0.85 = 3934.1 -> 3950; the price stays at 5000.
+    expect(plan.changes[0]).toMatchObject({ unitLow: 5000, unitMin: 3950, from: 5000, to: 5000 });
+    expect(plan.changes[0].min).toMatchObject({ from: 4500, to: 3950, profitTo: 15 });
+  });
+
+  it("sets only the price when the minimum is left alone", () => {
+    const plan = planTarget([gif], { ...base, setMinimum: false });
+    expect(plan.changes[0].min).toBeNull();
+    expect(plan.changes[0].unitMin).toBe(4500);
+  });
+
+  it("changes nothing when both switches are off", () => {
+    expect(planTarget([gif], { ...base, setPrice: false, setMinimum: false }).changes).toHaveLength(0);
+  });
+
   it("skips services without a price or a cost", () => {
     const plan = planTarget(
       [

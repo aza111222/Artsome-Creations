@@ -47,7 +47,7 @@ export const sameFee = (a: Fee | null, b: Fee | null) => (a === null || b === nu
 
 export type TargetChange = {
   key: string;
-  /** Order price and profit now / after. */
+  /** Order price and profit now / after (equal when only the minimum moves). */
   from: number;
   to: number;
   profitFrom: number;
@@ -55,6 +55,8 @@ export type TargetChange = {
   /** New price and minimum per unit (what gets written into the list). */
   unitLow: number;
   unitMin: number;
+  /** The minimum of the standard order and its profit, now / after; null when the minimum does not move. */
+  min: { from: number; to: number; profitFrom: number; profitTo: number } | null;
   /** New PKR order fee, only when it moves (it comes down together with the price). */
   fee: { from: Fee; to: Fee } | null;
 };
@@ -97,15 +99,16 @@ function moveOrder(unit: number, fee: number, qty: number, want: number): { unit
 
 /**
  * Set every service to the target profit: the order price becomes the cost ÷ (1 − target), rounded up to the next Rs 50.
- * `onlyRaise` leaves prices that already earn the target alone.
- * `setMinimum` also moves the minimum to the lowest profit (never above the new price).
+ * `setPrice` (default on) moves the prices; `onlyRaise` leaves prices that already earn the target alone.
+ * `setMinimum` moves the minimum to the lowest profit, on its own or together with the price (never above the price).
  */
 export function planTarget(
   rows: TargetInput[],
-  opts: { target: number; lowest: number; onlyRaise: boolean; setMinimum: boolean },
+  opts: { target: number; lowest: number; onlyRaise: boolean; setMinimum: boolean; setPrice?: boolean },
 ): TargetPlan {
   const changes: TargetChange[] = [];
   const same: string[] = [];
+  const setPrice = opts.setPrice ?? true;
   for (const r of rows) {
     if (r.low == null || r.min == null || r.cost == null || r.cost <= 0) {
       same.push(r.key);
@@ -113,41 +116,51 @@ export function planTarget(
     }
     const qty = orderQty(r.unit);
     const now = orderPrice(r.low, r.fee.price, qty);
-    const exact = r.cost / (1 - opts.target / 100);
-    const want = suggestPrice(r.cost, opts.target, 50);
-    if (want == null || want === now || (opts.onlyRaise && now >= exact - 1e-9)) {
-      same.push(r.key);
-      continue;
+    let unitLow = r.low;
+    let feePrice = r.fee.price;
+    if (setPrice) {
+      const exact = r.cost / (1 - opts.target / 100);
+      const want = suggestPrice(r.cost, opts.target, 50);
+      if (want != null && want !== now && !(opts.onlyRaise && now >= exact - 1e-9)) {
+        const moved = moveOrder(r.low, r.fee.price, qty, want);
+        if (moved != null) {
+          unitLow = moved.unit;
+          feePrice = moved.fee;
+        }
+      }
     }
-    const moved = moveOrder(r.low, r.fee.price, qty, want);
-    if (moved == null) {
-      same.push(r.key);
-      continue;
-    }
-    const unitLow = moved.unit;
-    const feePrice = moved.fee;
+    const minNow = orderPrice(r.min, r.fee.min, qty);
     let unitMin = r.min;
     let feeMin = r.fee.min;
     if (opts.setMinimum) {
       const minWant = suggestPrice(r.cost, opts.lowest, 50);
-      const m = minWant == null ? null : moveOrder(r.min, r.fee.min, qty, minWant);
+      const m = minWant == null || minWant === minNow ? null : moveOrder(r.min, r.fee.min, qty, minWant);
       if (m != null) {
         unitMin = m.unit;
         feeMin = m.fee;
       }
     }
-    // The minimum never ends above the new price, per unit or in the fee.
+    // The minimum never ends above the price, per unit or in the fee.
     if (unitMin > unitLow) unitMin = unitLow;
     if (feeMin > feePrice) feeMin = feePrice;
+    const priceMoved = unitLow !== r.low || feePrice !== r.fee.price;
+    const minMoved = unitMin !== r.min || feeMin !== r.fee.min;
+    if (!priceMoved && !minMoved) {
+      same.push(r.key);
+      continue;
+    }
+    const to = orderPrice(unitLow, feePrice, qty);
+    const minTo = orderPrice(unitMin, feeMin, qty);
     const feeMoved = feePrice !== r.fee.price || feeMin !== r.fee.min;
     changes.push({
       key: r.key,
       from: now,
-      to: orderPrice(unitLow, feePrice, qty),
+      to,
       profitFrom: pct(now, r.cost),
-      profitTo: pct(orderPrice(unitLow, feePrice, qty), r.cost),
+      profitTo: pct(to, r.cost),
       unitLow,
       unitMin,
+      min: minMoved ? { from: minNow, to: minTo, profitFrom: pct(minNow, r.cost), profitTo: pct(minTo, r.cost) } : null,
       fee: feeMoved ? { from: { ...r.fee }, to: { price: feePrice, min: feeMin } } : null,
     });
   }

@@ -4,6 +4,8 @@
 
 ---
 
+## 000000000. 15 Dec — Set all to target: prices / minimums alag toggles (PR "Set target toggles")
+Ek button ("Set all to target"), preview dialog mein ab do alag switches: "Set prices to {target}%" (default on) aur "Set minimums to {lowest}%" (default off), plus "Only raise" (sirf price ke saath). Minimum akela bhi set ho sakta hai (price nahi badalti). `planTarget` mein `setPrice` option, `TargetChange.min`. Percent Pricing settings se. Minimum hamesha exact lowest par (kam bhi karta hai), kabhi price se oopar nahi.
 ## 00000000. 15 Dec — hover tips + Summary gap (PR "Info tips")
 - Naya `src/components/info-tip.tsx` (hover/focus/tap floating "?" card, list ko neeche nahi dhakelta). Tasks tab ka "?" ab isi se; Edit service Summary ke "Our cost" par bhi info icon (hours × studio hour, revisions samet).
 - Summary sticky ka upar ka gap kam (`lg:-top-6`, scroll area ka 32px padding).
