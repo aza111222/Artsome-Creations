@@ -71,14 +71,16 @@ export function DifficultyPanel({
     <dialog
       tabIndex={-1}
       ref={ref}
-      className="sheet !overflow-hidden"
-      style={{ width: "min(520px, 100vw)" }}
+      className="sheet sheet-wide !overflow-hidden"
       aria-labelledby="difficulty-title"
       onCancel={onDialogCancel}
       onClose={onClose}
       onClick={(event) => event.target === ref.current && closeDialog(ref.current)}
     >
       <div className="flex h-full flex-col">
+        <div aria-hidden className="flex flex-none justify-center pt-2.5 sm:hidden">
+          <span className="h-1 w-10 rounded-full bg-line" />
+        </div>
         <div className="flex items-start gap-3 border-b border-line/60 p-5">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 id="difficulty-title" className="text-xl">{g.diffTitle}</h2>

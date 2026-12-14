@@ -38,6 +38,7 @@ await page.waitForTimeout(1500);
 await btn.click();
 await page.waitForTimeout(1200);
 await page.screenshot({ path: shot("edit-top") });
+await page.screenshot({ path: shot("edit-fullpage"), fullPage: true });
 const scrollTo = async (sel) => { await page.locator(sel).last().scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(400); };
 await scrollTo("form section:nth-of-type(3)");
 await page.screenshot({ path: shot("edit-price") });

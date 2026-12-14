@@ -246,6 +246,7 @@ export function ServicePanel({
     const own = usdWant[field] != null && form.usd[field].trim() !== "" && dollars !== usdWant[field];
     return (
       <div className="flex min-w-0 flex-col gap-1.5">
+        <span aria-hidden className="text-xs text-muted sm:hidden">{label}</span>
         <label className="relative block">
           <span className="sr-only">{`PKR ${label}`}</span>
           <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">Rs</span>
@@ -324,14 +325,14 @@ export function ServicePanel({
           <Card
             title={g.basics}
             action={
-              <SlideGroup kind="pill" active={form.unit} className="inline-flex rounded-[10px] bg-line/50 p-[3px]" aria-label={p.sold}>
+              <SlideGroup kind="pill" active={form.unit} className="hidden rounded-[10px] bg-line/50 p-[3px] sm:inline-flex" aria-label={p.sold}>
                 {unitOptions.map((u) => (
                   <button
                     key={u}
                     type="button"
                     aria-pressed={form.unit === u}
                     onClick={() => set({ unit: u })}
-                    className={`inline-flex min-h-9 items-center rounded-lg px-3 text-sm whitespace-nowrap ${form.unit === u ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+                    className={`inline-flex min-h-9 flex-1 items-center justify-center rounded-lg px-3 text-sm whitespace-nowrap sm:flex-none ${form.unit === u ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
                   >
                     {p.units[u]}
                   </button>
@@ -339,6 +340,19 @@ export function ServicePanel({
               </SlideGroup>
             }
           >
+            <SlideGroup kind="pill" active={form.unit} className="flex rounded-[10px] bg-line/50 p-[3px] sm:hidden" aria-label={p.sold}>
+              {unitOptions.map((u) => (
+                  <button
+                    key={u}
+                    type="button"
+                    aria-pressed={form.unit === u}
+                    onClick={() => set({ unit: u })}
+                    className={`inline-flex min-h-9 flex-1 items-center justify-center rounded-lg px-3 text-sm whitespace-nowrap sm:flex-none ${form.unit === u ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+                  >
+                    {p.units[u]}
+                  </button>
+                ))}
+            </SlideGroup>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex min-w-0 flex-col gap-1.5">
                 <span className="text-sm text-muted">{p.name}</span>
@@ -412,7 +426,7 @@ export function ServicePanel({
           <Card
             title={p.prices}
             action={
-              <div className="flex items-center gap-2">
+              <div className="hidden items-center gap-2 sm:flex">
                 <span className="text-sm font-semibold">{g.quickFill}</span>
                 <label className="relative">
                   <span className="sr-only">{g.quickProfit}</span>
@@ -436,17 +450,42 @@ export function ServicePanel({
               </div>
             }
           >
-            <div className="grid grid-cols-[4.75rem_minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-2 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-3 gap-y-2">
-              <span />
-              <span className="text-xs text-muted">{p.price}</span>
-              <span className="text-xs text-muted">{p.min}</span>
-              <b className="pt-2.5 text-sm leading-tight">{g.priceRow[form.unit]}</b>
+            <div className="flex flex-col gap-2 rounded-xl bg-inset p-3 sm:hidden">
+              <b className="text-sm">{g.quickFill}</b>
+              <span className="text-xs text-muted">{g.quickHint.replace("{pct}", String(lowest))}</span>
+              <div className="flex items-center gap-2">
+                <label className="relative">
+                  <span className="sr-only">{g.quickProfit}</span>
+                  <input
+                    inputMode="decimal"
+                    className="field w-24 !rounded-xl !bg-card !pr-7 text-right tabular-nums"
+                    value={quick}
+                    onChange={(e) => setQuick(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        fillPrices();
+                      }
+                    }}
+                  />
+                  <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted">%</span>
+                </label>
+                <button type="button" className="btn btn-compact min-w-0 flex-1 !rounded-[14px]" disabled={!canFill} onClick={fillPrices}>
+                  {g.fillPrices}
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 items-start gap-x-3 gap-y-2 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)]">
+              <span className="hidden sm:block" />
+              <span className="hidden text-xs text-muted sm:block">{p.price}</span>
+              <span className="hidden text-xs text-muted sm:block">{p.min}</span>
+              <b className="col-span-2 text-sm leading-tight sm:col-span-1 sm:pt-2.5">{g.priceRow[form.unit]}</b>
               {cell("price", p.price, Boolean(shown.pkr))}
               {cell("min", p.min, Boolean(shown.pkr))}
               {showSetup ? (
                 <>
-                  <span aria-hidden className="col-span-3 my-1 border-t border-line/60" />
-                  <b className="pt-2.5 text-sm leading-tight">
+                  <span aria-hidden className="col-span-2 my-1 border-t border-line/60 sm:col-span-3" />
+                  <b className="col-span-2 text-sm leading-tight sm:col-span-1 sm:pt-2.5">
                     {g.setupRow}
                     <span className="block text-xs font-normal text-muted">{g.setupRowHint}</span>
                     {gain.fixedOrderHours === 0 ? (
@@ -481,13 +520,13 @@ export function ServicePanel({
               </button>
             </div>
             {showUsd ? (
-              <div className="grid grid-cols-[4.75rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-2 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-3 gap-y-2">
-                <b className="text-sm">USD</b>
+              <div className="grid grid-cols-2 items-center gap-x-3 gap-y-2 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)]">
+                <b className="col-span-2 text-sm sm:col-span-1">USD</b>
                 {usdBox("price", p.price, Boolean(shown.usd))}
                 {usdBox("min", p.min, Boolean(shown.usd))}
                 {showSetup ? (
                   <>
-                    <b className="text-sm leading-tight">USD {g.setupRow.toLowerCase()}</b>
+                    <b className="col-span-2 text-sm leading-tight sm:col-span-1">USD {g.setupRow.toLowerCase()}</b>
                     {usdBox("order", p.price, Boolean(shown.order))}
                     {usdBox("orderMin", p.min, Boolean(shown.order))}
                   </>
@@ -745,7 +784,7 @@ export function ServicePanel({
             {failed ? <p className="rounded-xl bg-soft p-3 text-sm font-semibold">{p.errors[failed]}</p> : null}
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-line/60 pt-4">
+          <div className="hidden flex-col gap-3 border-t border-line/60 pt-4 lg:flex">
             {dirty ? (
               <span className="inline-flex items-center gap-2 text-sm text-muted">
                 <span aria-hidden className="size-2 rounded-full bg-btn" />
@@ -762,6 +801,16 @@ export function ServicePanel({
             </div>
           </div>
         </aside>
+      </div>
+      {/* Phone and tablet: the Summary sits inline above, and Save stays in reach at the bottom. */}
+      <div className="sticky bottom-3 z-10 flex items-center gap-3 rounded-[20px] border border-line bg-card p-3 shadow-lg lg:hidden">
+        <span className="flex min-w-0 flex-1 flex-col text-sm tabular-nums">
+          <span className="truncate text-xs text-muted">{dirty ? g.unsaved : g.oneUnit[form.unit]}</span>
+          <b className="truncate">{gain.unitHours > 0 ? `${gain.unitHours} h${gain.cost != null ? ` · ${rs(gain.cost)}` : ""}` : "—"}</b>
+        </span>
+        <button type="submit" className="btn btn-compact flex-none !rounded-[14px]" disabled={busy} aria-busy={busy}>
+          {p.save}
+        </button>
       </div>
       {picker ? (
         <AddStepsPanel
