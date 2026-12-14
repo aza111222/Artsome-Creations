@@ -1,12 +1,12 @@
 "use client";
 
 import { shake, SlideGroup } from "@/lib/motion";
-import { ArrowLeft, Check, ChevronRight, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Plus, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { parseMoney } from "@/lib/rates";
 import { ARTIST_DAY_HOURS, profitPct, suggestPrice } from "@/lib/profit";
-import { basisFor, hoursText, TASK_PARTS, type Task } from "@/lib/tasks";
+import type { Task } from "@/lib/tasks";
 import {
   checkForm,
   examplesPayload,
@@ -26,6 +26,7 @@ import { RemoveButton } from "@/components/remove-button";
 import { SwipeRow } from "@/components/swipe-row";
 import { createClient } from "@/lib/supabase/client";
 import { DifficultyPanel } from "./difficulty-panel";
+import { AddStepsPanel } from "./add-steps-panel";
 
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
 const usd = (n: number) => `$${n.toLocaleString("en-US", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -79,8 +80,6 @@ export function ServicePanel({
   const [usdOpen, setUsdOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
   const [picker, setPicker] = useState(false);
-  const [pickQuery, setPickQuery] = useState("");
-  const [pickPart, setPickPart] = useState<(typeof TASK_PARTS)[number] | "all">("all");
   const lowest = costs.lowestProfit ?? 15;
   const [quick, setQuick] = useState(String(costs.targetProfit ?? 30));
 
@@ -140,10 +139,6 @@ export function ServicePanel({
           cost: costs.perHour != null ? Math.round(sampleQty * (gain.cost ?? 0) + (gain.orderCost ?? 0)) : null,
         }
       : null;
-  // One picker for every step: the service's own kind (every second / piece) and setup steps (once per order).
-  const pickable = tasks.filter((x) => (x.basis === "order" || x.basis === basisFor(form.unit)) && !form.workSteps.some((w) => w.taskId === x.id));
-  const needle = pickQuery.trim().toLowerCase();
-  const available = picker ? pickable.filter((x) => (pickPart === "all" || x.part === pickPart) && (!needle || x.name.toLowerCase().includes(needle))) : [];
   const pluralWord = p.unitPlural[form.unit];
   // Per minute is kept only for a service that already sells that way; new services pick second or piece.
   const unitOptions: Unit[] = form.unit === "minute" ? ["second", "each", "minute"] : ["second", "each"];
@@ -371,12 +366,8 @@ export function ServicePanel({
                 <button
                   type="button"
                   className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-accent"
-                  aria-expanded={picker}
-                  onClick={() => {
-                    setPicker(!picker);
-                    setPickQuery("");
-                    setPickPart("all");
-                  }}
+                  aria-haspopup="dialog"
+                  onClick={() => setPicker(true)}
                 >
                   <Plus aria-hidden className="size-4" />
                   {p.addStepBtn}
@@ -384,56 +375,6 @@ export function ServicePanel({
               ) : null
             }
           >
-            {picker ? (
-              <div className="enter flex flex-col gap-2 rounded-xl border border-line p-2.5">
-                <div className="flex items-center gap-2">
-                  <label className="relative min-w-0 flex-1">
-                    <span className="sr-only">{p.searchSteps}</span>
-                    <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                    <input autoFocus className="field w-full !pl-9" value={pickQuery} placeholder={p.searchSteps} onChange={(e) => setPickQuery(e.target.value)} />
-                  </label>
-                  <button type="button" className="btn-icon text-muted" aria-label={p.close} onClick={() => setPicker(false)}>
-                    <X aria-hidden className="size-4" />
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {(["all", ...TASK_PARTS] as const).map((part) => (
-                    <button
-                      key={part}
-                      type="button"
-                      aria-pressed={pickPart === part}
-                      className={`rounded-full border px-3 py-1 text-xs ${pickPart === part ? "border-accent/40 bg-soft font-semibold text-accent" : "border-line text-muted"}`}
-                      onClick={() => setPickPart(part)}
-                    >
-                      {part === "all" ? p.pickAll : t.tasks.parts[part]}
-                    </button>
-                  ))}
-                </div>
-                <div className="thin-scroll max-h-56 overflow-y-auto overscroll-contain">
-                  {available.length === 0 ? (
-                    <p className="p-2 text-sm text-muted">{pickable.length > 0 ? t.tasks.noMatch : tasks.length > 0 ? p.pickAllAdded : p.pickNone}</p>
-                  ) : (
-                    available.map((task) => (
-                      <button
-                        key={task.id}
-                        type="button"
-                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-soft"
-                        onClick={() => {
-                          set({ workSteps: [...form.workSteps, stepFromTask(task)] });
-                          setPicker(false);
-                        }}
-                      >
-                        <span className="min-w-0 truncate">
-                          {task.name}
-                          {task.basis === "order" ? <span className="ml-1.5 text-xs text-muted">{p.onceTag}</span> : null}
-                        </span>
-                        <span className="flex-none text-sm tabular-nums text-muted">{hoursText(task, t.tasks.hoursUnit)}</span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            ) : null}
             {form.workSteps.length > 0 ? (
               <ul className="thin-scroll -mx-1 flex max-h-[26rem] flex-col overflow-y-auto overscroll-contain px-1">
                 {form.workSteps.map((ws, i) => {
@@ -822,6 +763,16 @@ export function ServicePanel({
           </div>
         </aside>
       </div>
+      {picker ? (
+        <AddStepsPanel
+          tasks={tasks}
+          unit={form.unit}
+          serviceName={form.name.trim() || start.name || p.addTitle}
+          addedIds={new Set(form.workSteps.map((w) => w.taskId).filter((x): x is string => Boolean(x)))}
+          onClose={() => setPicker(false)}
+          onAdd={(list) => set({ workSteps: [...form.workSteps, ...list.map(stepFromTask)].slice(0, 30) })}
+        />
+      ) : null}
       {diffOpen ? (
         <DifficultyPanel
           examples={form.examples}

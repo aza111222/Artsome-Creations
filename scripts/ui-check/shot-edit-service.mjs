@@ -50,6 +50,16 @@ await scrollTo("form section:nth-of-type(3)");
 await page.screenshot({ path: shot("edit-filled") });
 await scrollTo("text=Show to new clients");
 await page.screenshot({ path: shot("edit-bottom") });
+// Add steps: right side panel, pick two.
+await scrollTo("form section:nth-of-type(2)");
+await page.getByRole("button", { name: /^(Add step|Step add karein)$/ }).first().click().catch(() => {});
+await page.waitForTimeout(700);
+const boxes = page.locator("dialog[open] input[type=checkbox]:not([disabled])");
+for (const i of [0, 1]) await boxes.nth(i).check({ force: true }).catch(() => {});
+await page.waitForTimeout(300);
+await page.screenshot({ path: shot("edit-addsteps") });
+await page.keyboard.press("Escape");
+await page.waitForTimeout(600);
 // Difficulty examples: right side panel.
 await page.getByRole("button", { name: /^Difficulty/ }).first().click().catch(() => {});
 await page.waitForTimeout(700);
