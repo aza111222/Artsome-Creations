@@ -25,6 +25,7 @@ import {
 import { RemoveButton } from "@/components/remove-button";
 import { SwipeRow } from "@/components/swipe-row";
 import { createClient } from "@/lib/supabase/client";
+import { DifficultyPanel } from "./difficulty-panel";
 
 const rs = (n: number) => `Rs ${Math.round(n).toLocaleString("en-US")}`;
 const usd = (n: number) => `$${n.toLocaleString("en-US", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -66,7 +67,7 @@ export function ServicePanel({
   const g = p.page;
   const ref = useRef<HTMLFormElement>(null);
   // Revision time is one studio number (Services page), not a field here.
-  const [first] = useState<ServiceForm>(() => ({ ...start, buffer: String(costs.revisionPct ?? start.buffer) }));
+  const [first, setFirst] = useState<ServiceForm>(() => ({ ...start, buffer: String(costs.revisionPct ?? start.buffer) }));
   const [form, setForm] = useState<ServiceForm>(first);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -174,7 +175,7 @@ export function ServicePanel({
       else {
         // Examples are saved only when they changed (and only after the service itself is saved).
         const now = JSON.stringify(examplesPayload(form.examples));
-        if (now !== JSON.stringify(examplesPayload(start.examples)) && typeof key === "string") {
+        if (now !== JSON.stringify(examplesPayload(first.examples)) && typeof key === "string") {
           const saved = await db.rpc("save_difficulty_examples", { p_service: key, p: examplesPayload(form.examples) });
           if (saved.error) return void (setFailed("unknown"), setBusy(false));
         }
@@ -282,7 +283,8 @@ export function ServicePanel({
   );
 
   const fieldError = (key: keyof typeof p.errors) => (shown[key as keyof typeof shown] ? <p className="text-sm font-bold text-accent">{p.errors[key]}</p> : null);
-  const written = examplesPayload(form.examples).reduce((n, e) => n + (["simple", "medium", "hard"] as const).filter((l) => e[l].trim()).length, 0);
+  // One example per level (Simple, Medium, Hard): kept under "overall"; an older Part example still counts.
+  const written = (["simple", "medium", "hard"] as const).filter((l) => (form.examples.overall[l] || form.examples.character[l] || form.examples.background[l]).trim()).length;
 
   // A folded row in the last card: title, a chip, and a chevron that turns when open.
   const foldRow = (title: string, chip: ReactNode, open: boolean, toggle: () => void, body: ReactNode) => (
@@ -555,41 +557,17 @@ export function ServicePanel({
 
           {/* Rare settings, folded: Difficulty examples, and packages / file types / visibility. */}
           <section className="rounded-[20px] border border-line bg-card px-4 sm:px-5">
-            {foldRow(
-              p.difficulty,
-              written === 0 ? (
-                <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-warn-text">{g.noExamples}</span>
-              ) : (
-                <span className="text-sm whitespace-nowrap text-muted">{g.examplesWritten.replace("{n}", String(written))}</span>
-              ),
-              diffOpen,
-              () => setDiffOpen(!diffOpen),
-              <>
-                {costs.difficultyMedium != null && costs.difficultyHard != null ? (
-                  <span className="text-xs text-muted">
-                    {p.difficultyHint.replace("{medium}", String(costs.difficultyMedium)).replace("{hard}", String(costs.difficultyHard))}
-                  </span>
-                ) : null}
-                {TASK_PARTS.map((part) => (
-                  <div key={part} className="flex flex-col gap-1.5">
-                    <b className="text-sm">{t.tasks.parts[part]}</b>
-                    {(["simple", "medium", "hard"] as const).map((level) => (
-                      <label key={level} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2">
-                        <span className="text-xs text-muted">{p.levels[level]}</span>
-                        <input
-                          className="field !rounded-xl !bg-card"
-                          maxLength={160}
-                          placeholder={p.examplePh}
-                          aria-label={`${t.tasks.parts[part]} ${p.levels[level]}`}
-                          value={form.examples[part][level]}
-                          onChange={(e) => set({ examples: { ...form.examples, [part]: { ...form.examples[part], [level]: e.target.value } } })}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                ))}
-              </>,
-            )}
+            <div>
+              <button type="button" className="flex min-h-14 w-full items-center gap-3 text-left" aria-haspopup="dialog" onClick={() => setDiffOpen(true)}>
+                <span className="min-w-0 flex-1 font-semibold">{p.difficulty}</span>
+                {written === 0 ? (
+                  <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-warn-text">{g.noExamples}</span>
+                ) : (
+                  <span className="text-sm whitespace-nowrap text-muted">{g.diffWritten.replace("{n}", String(written))}</span>
+                )}
+                <ChevronRight aria-hidden className="size-4 flex-none text-muted" />
+              </button>
+            </div>
             {foldRow(g.moreRow, null, showMore, () => setMore(!showMore), (
               <>
                 <fieldset className="flex flex-col gap-2">
@@ -823,6 +801,20 @@ export function ServicePanel({
           </div>
         </aside>
       </div>
+      {diffOpen ? (
+        <DifficultyPanel
+          examples={form.examples}
+          costs={costs}
+          serviceKey={form.key ?? null}
+          serviceName={form.name.trim() || start.name}
+          onClose={() => setDiffOpen(false)}
+          onSaved={(examples, stored) => {
+            set({ examples });
+            // Saved straight away: the page's own Save has nothing left to do for them.
+            if (stored) setFirst((f) => ({ ...f, examples }));
+          }}
+        />
+      ) : null}
     </form>
   );
 }

@@ -44,11 +44,15 @@ await page.screenshot({ path: shot("edit-price") });
 // Quick fill, open the folded rows, then a full shot again.
 const fill = page.getByRole("button", { name: /Fill prices|Price bharein/ });
 if (await fill.isEnabled().catch(() => false)) await fill.click();
-for (const name of [/^Difficulty/, /^Package discount/]) await page.getByRole("button", { name }).first().click().catch(() => {});
+await page.getByRole("button", { name: /^Package discount/ }).first().click().catch(() => {});
 await page.waitForTimeout(500);
 await scrollTo("form section:nth-of-type(3)");
 await page.screenshot({ path: shot("edit-filled") });
 await scrollTo("text=Show to new clients");
 await page.screenshot({ path: shot("edit-bottom") });
+// Difficulty examples: right side panel.
+await page.getByRole("button", { name: /^Difficulty/ }).first().click().catch(() => {});
+await page.waitForTimeout(700);
+await page.screenshot({ path: shot("edit-difficulty") });
 console.log(errors.length ? errors.join("\n") : "no page errors");
 await browser.close();
