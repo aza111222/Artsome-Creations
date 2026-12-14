@@ -54,7 +54,7 @@ async function Settings() {
     supabase.rpc("studio_hour_cost"),
     supabase.rpc("admin_list_users"),
     supabase.from("studio_numbers").select("key, value").in("key", ["team_hours_per_day", "target_profit_pct", "lowest_profit_pct", "revision_buffer_pct", "difficulty_medium_x", "difficulty_hard_x"]),
-    supabase.from("service_tasks").select("id, name, name_ur, part, basis, hours").order("sort"),
+    supabase.from("service_tasks").select("id, name, name_ur, part, basis, hours, icon").order("sort"),
     supabase.from("service_difficulty_examples").select("service_key, part, simple, medium, hard"),
   ]);
   if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || addons.error || costs.error || expenses.error || team.error || hourCost.error || taskRows.error || exampleRows.error)
@@ -122,6 +122,7 @@ async function Settings() {
     part: x.part as TaskPart,
     basis: x.basis as TaskBasis,
     hours: Number(x.hours),
+    icon: x.icon ?? null,
   }));
   const cost = (key: string) => {
     const v = costs.data.find((c) => c.key === key)?.value;

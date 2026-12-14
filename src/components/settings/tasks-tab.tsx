@@ -3,6 +3,7 @@
 import { ChevronRight, CircleHelp, Plus, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { isTaskIconKey, TASK_ICONS, taskIconKey, type TaskIconKey } from "@/lib/task-icons";
 import { useLanguage } from "@/lib/i18n";
 import {
   closeDialog,
@@ -512,7 +513,7 @@ export function TaskSheet({
       else
         onSaved(
           typeof data === "string" && payload.hours != null
-            ? { id: data, name: payload.name, nameUr: payload.name_ur, part: payload.part, basis: payload.basis, hours: payload.hours }
+            ? { id: data, name: payload.name, nameUr: payload.name_ur, part: payload.part, basis: payload.basis, hours: payload.hours, icon: payload.icon }
             : undefined,
         );
     } catch {
@@ -657,6 +658,28 @@ export function TaskSheet({
             </span>
           ) : null}
         </label>
+
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="mb-1.5 text-sm font-semibold">{k.icon}</legend>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(TASK_ICONS) as TaskIconKey[]).map((key) => {
+              const Icon = TASK_ICONS[key];
+              const on = (isTaskIconKey(form.icon) ? form.icon : taskIconKey(form.name, form.part)) === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={key}
+                  onClick={() => set({ icon: key })}
+                  className={`inline-flex size-11 items-center justify-center rounded-xl border ${on ? "border-btn bg-soft text-accent" : "border-line bg-card text-muted hover:bg-soft/50"}`}
+                >
+                  <Icon aria-hidden className="size-5" />
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
 
         {usedIn != null && usedIn > 0 ? (
           <p className="rounded-[10px] border border-warn-line bg-warn-soft p-3 text-sm text-warn-text">

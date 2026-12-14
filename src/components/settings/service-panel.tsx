@@ -426,7 +426,7 @@ export function ServicePanel({
                       <ul>
                         {list.map(({ ws, i }) => {
                           const task = ws.taskId ? tasks.find((x) => x.id === ws.taskId) : undefined;
-                          const Icon = taskIcon(ws.name, task?.part);
+                          const Icon = taskIcon(ws.name, task?.part, task?.icon);
                           return (
                             <li key={ws.taskId ?? `${ws.name}-${i}`} className="border-t border-line/60 first:border-t-0">
                               <SwipeRow label={p.swipeRemove} onRemove={() => removeWork(i)}>
