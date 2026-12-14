@@ -3,7 +3,7 @@
 import { ChevronRight, CircleHelp, Plus, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { isTaskIconKey, TASK_ICONS, taskIconKey, type TaskIconKey } from "@/lib/task-icons";
+import { isTaskIconKey, TASK_ICONS, taskIcon, taskIconKey, type TaskIconKey } from "@/lib/task-icons";
 import { useLanguage } from "@/lib/i18n";
 import {
   closeDialog,
@@ -238,10 +238,18 @@ export function TasksTab({
                       key={task.id}
                       className={`grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-0.5 border-b border-line px-4 py-3 last:border-b-0 ${COLS}`}
                     >
-                      <div className="min-w-0">
+                      <div className="flex min-w-0 items-center gap-3">
+                        {(() => {
+                          const Icon = taskIcon(task.name, task.part, task.icon);
+                          return (
+                            <span aria-hidden className="flex size-9 flex-none items-center justify-center rounded-[10px] bg-inset text-muted">
+                              <Icon className="size-[18px]" />
+                            </span>
+                          );
+                        })()}
                         <button
                           type="button"
-                          className="text-left font-bold hover:text-accent hover:underline"
+                          className="min-w-0 text-left font-bold hover:text-accent hover:underline"
                           onClick={() => setSheet(taskForm(task))}
                         >
                           {task.name}

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHelp, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
+import { CircleHelp, MoreHorizontal, Plus, Search, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -127,6 +127,8 @@ export function RatesTab({
       isBlank(drafts.PKR[row.key]),
   );
   const [panel, setPanel] = useState<ServiceForm | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "second" | "each" | "minute" | "hidden">("all");
   useEffect(() => onEditing?.(panel != null), [panel != null]); // eslint-disable-line react-hooks/exhaustive-deps
   // The "Services" menu item clicked while a service is open: back to the list.
   useEffect(() => {
@@ -148,6 +150,20 @@ export function RatesTab({
     row.label ??
     t.brief.services[row.key as keyof Dictionary["brief"]["services"]]?.name ??
     row.key;
+  // Search and filter chips: only chips that have services show (Hidden when one is hidden).
+  const word = query.trim().toLowerCase();
+  const byFilter = (row: RateRow, f: typeof filter) => (f === "all" ? true : f === "hidden" ? row.active === false : row.unit === f);
+  const matchesWord = (row: RateRow) => !word || [nameOf(row), row.nameUr ?? "", row.key].some((x) => x.toLowerCase().includes(word));
+  const searched = rows.filter(matchesWord);
+  const filters = (["all", "second", "each", "minute", "hidden"] as const)
+    .map((key) => ({
+      key,
+      count: searched.filter((row) => byFilter(row, key)).length,
+      label: key === "all" ? t.tasks.all : key === "hidden" ? r.hiddenChip : r.panel.units[key].charAt(0).toUpperCase() + r.panel.units[key].slice(1),
+      present: rows.some((row) => byFilter(row, key)),
+    }))
+    .filter((f) => f.present);
+  const shownRows = searched.filter((row) => byFilter(row, filter));
   // Saved elsewhere (panel, hide, delete): reload the page data and every service list.
   function reloadAll(text: string) {
     setMessage(null);
@@ -471,19 +487,6 @@ export function RatesTab({
     <div className="flex flex-col gap-4 pb-24">
       {/* The edit page takes the list's place; the list stays mounted so unsaved prices survive. */}
       <div className={panel ? "hidden" : "contents"}>
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <span className="md:hidden">
-          <ListHelp markup={costs.markup ?? 0} />
-        </span>
-        <button type="button" className="btn-ghost btn-compact" onClick={() => setTesting(true)}>
-          {r.testOrder}
-        </button>
-        <button type="button" className="btn btn-compact" onClick={() => setPanel(emptyForm())}>
-          <Plus aria-hidden className="size-4" />
-          {r.addService}
-        </button>
-      </div>
-
       <Collapse show={message !== null} gap={16}>
         <p role="alert" className="rounded-[10px] bg-soft p-3.5">
           {message ? r.errors[message.error] : null}
@@ -500,6 +503,43 @@ export function RatesTab({
         onSetTarget={openTarget}
       />
 
+      {/* Search, filters and the main buttons, right above the list they work on (same look as the Tasks tab). */}
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="md:hidden">
+          <ListHelp markup={costs.markup ?? 0} />
+        </span>
+        <label className="relative min-w-0 max-w-xs flex-1">
+          <span className="sr-only">{r.search}</span>
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+          <input className="field w-full !pl-9" value={query} placeholder={r.searchPh} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        <div role="group" aria-label={r.filter} className="flex flex-wrap gap-2">
+          {filters.map((f) => {
+            const on = filter === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setFilter(f.key)}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
+              >
+                {f.label}
+                <span className="font-normal tabular-nums opacity-70">{f.count}</span>
+              </button>
+            );
+          })}
+        </div>
+        <span className="flex-1" />
+        <button type="button" className="btn-ghost btn-compact" onClick={() => setTesting(true)}>
+          {r.testOrder}
+        </button>
+        <button type="button" className="btn btn-compact" onClick={() => setPanel(emptyForm())}>
+          <Plus aria-hidden className="size-4" />
+          {r.addService}
+        </button>
+      </div>
+
       <div className="rounded-[14px] border border-line bg-card">
         <div className={`hidden gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid ${COLS}`}>
           <span>{r.service}</span>
@@ -511,7 +551,7 @@ export function RatesTab({
           <ListHelp markup={costs.markup ?? 0} />
         </div>
         <ul ref={list}>
-          {rows.map((row) => {
+          {shownRows.map((row) => {
             const draft = drafts[view][row.key];
             const problem = checked.has(row.key) ? checkDraft(draft, view) : null;
             const bad = problem ? badFields(draft, view) : [];
@@ -597,6 +637,14 @@ export function RatesTab({
             );
           })}
         </ul>
+        {shownRows.length === 0 ? (
+          <p className="flex flex-wrap items-center gap-3 p-4 text-muted">
+            {r.noMatch}
+            <button type="button" className="font-semibold text-accent" onClick={() => (setQuery(""), setFilter("all"))}>
+              {r.clear}
+            </button>
+          </p>
+        ) : null}
       </div>
 
       <p className="text-sm leading-relaxed text-muted">{r.listNote.replace("{pct}", String(costs.markup ?? 0))}</p>

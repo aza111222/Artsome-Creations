@@ -4,6 +4,9 @@
 
 ---
 
+## 000000. 14 Dec (raat 2) — Services toolbar + Tasks icons (PR, merge Aza ke "haan" par)
+Services tab: Tasks jaisa toolbar (search, chips All / Per second / Per item / Per minute / Hidden jo maujood hon, counts search ke saath badalte hain, Test order + Add service right par) Pricing card ke neeche, list ke upar (`rates-tab.tsx`). Tasks tab: har row mein naam se pehle icon. Screenshot: `scripts/ui-check/shot-lists.mjs`. Aza ki baat: design asli app ke screenshot se milao (HTML mock-up app se alag lagta hai) — ab asli code ke screenshot dikhao.
+
 ## 00000. 14 Dec (raat) — Task icon save (PR "Task icons")
 `service_tasks.icon` (nullable, key from `src/lib/task-icons.ts`) **online lag chuka** (migration `task_icon`, Aza ki ijazat, file `20261214140000_task_icon.sql`); `save_task` ab `icon` leta hai. Task panel mein icon grid; step par chuna hua icon, warna naam/Part se default.
 
