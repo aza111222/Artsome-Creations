@@ -1043,6 +1043,8 @@ const urLatn: Dictionary = {
         seeDetails: "Tafseel dekhein",
         hideDetails: "Tafseel chhupayein",
         sumHours: "Hours",
+        costInfoLabel: "Kharcha kaise nikla",
+        costInfo: "Kaam ke hours (revisions +{pct}% samet) × studio hour ({rate}). Is size ke har order ke liye wohi.",
         sumCost: "Hamara kharcha",
         sumPrice: "Price",
         sumMin: "Minimum",

@@ -1041,6 +1041,8 @@ const en = {
         seeDetails: "See details",
         hideDetails: "Hide details",
         sumHours: "Hours",
+        costInfoLabel: "How the cost is worked out",
+        costInfo: "Work hours (with revisions +{pct}%) × the studio hour ({rate}). Same for every order of this size.",
         sumCost: "Our cost",
         sumPrice: "Price",
         sumMin: "Minimum",
