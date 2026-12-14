@@ -128,6 +128,12 @@ export function RatesTab({
   );
   const [panel, setPanel] = useState<ServiceForm | null>(null);
   useEffect(() => onEditing?.(panel != null), [panel != null]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The "Services" menu item clicked while a service is open: back to the list.
+  useEffect(() => {
+    const home = () => setPanel(null);
+    window.addEventListener("settings:services-home", home);
+    return () => window.removeEventListener("settings:services-home", home);
+  }, []);
   const [target, setTarget] = useState<{ onlyRaise: boolean; setMinimum: boolean } | null>(null);
   useEffect(() => {
     if (!openKey) return;
@@ -660,6 +666,7 @@ export function RatesTab({
           form={panel}
           costs={costs}
           tasks={tasks}
+          usedIn={(id) => rows.filter((row) => row.workSteps?.some((w) => w.taskId === id)).length}
           onClose={() => setPanel(null)}
           onSaved={() => {
             setPanel(null);

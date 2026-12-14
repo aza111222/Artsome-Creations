@@ -34,7 +34,11 @@ export function SettingsNav({
             key={key}
             href={href}
             aria-current={on ? "page" : undefined}
-            onClick={onNavigate}
+            onClick={() => {
+              onNavigate?.();
+              // Already on Services (maybe inside a service): go back to its list.
+              if (key === "services" && (pathname === href || pathname === "/settings")) window.dispatchEvent(new Event("settings:services-home"));
+            }}
             className={`nav-item flex-none !items-start py-2.5 ${start ? "md:bg-soft md:!text-accent" : ""}`}
           >
             <Icon aria-hidden className="mt-0.5 size-5 flex-none" />

@@ -16,6 +16,7 @@
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
+- (14 Dec baad) Edit service naya look: chhota Summary + See details, grouped steps + icons, step tap se task panel, Quick fill (price/minimum %), Services click wapas list (details `HANDOFF.md` 0000). Baqi: task icon save (DB column, ijazat), Aza ka live test.
 - (14 Dec) PR #53 merged: Edit service poora page + Add steps / Difficulty panels + phone (details `HANDOFF.md` section 000). Aza ka live test baqi. Agla: quote round (design board pehle).
 - (12 Dec) Task/branch: `claude/services-redesign-*` — Services/Costs/Test order redesign (board: "Artsome Services redesign board" artifact, Aza ne approve kiya).
 - Phase 1 ho gaya: DB (online, additive) `20261212100000_profit_settings.sql` (target profit %, lowest profit %, revision % studio-wide + `save_profit_settings`); Services list = Price | Minimum (USD chhota field ke andar) | Cost | Profit chip + min % | Package; strip mein Target profit + Revisions; PKR/USD toggle hat gaya; panel: summary (revisions line + sample order), Price + profit under boxes, "For 35% profit" suggestion, USD ek line + Change, add-ons UI hidden (data waisa hi); Costs page simple; Test order mein "Artists on it" (1/2/3); remove X = 28px circle on hover (44px tap) + Undo.
