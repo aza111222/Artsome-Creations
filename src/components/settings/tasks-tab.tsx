@@ -1,13 +1,13 @@
 "use client";
 
-import { ChevronRight, CircleHelp, Plus, Search, X } from "lucide-react";
+import { ChevronRight, Plus, Search, X } from "lucide-react";
+import { InfoTip } from "@/components/info-tip";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { isTaskIconKey, TASK_ICONS, taskIcon, taskIconKey, type TaskIconKey } from "@/lib/task-icons";
 import { useLanguage } from "@/lib/i18n";
 import {
   closeDialog,
-  Collapse,
   onDialogCancel,
   openDialog,
   shake,
@@ -52,7 +52,6 @@ export function TasksTab({
   const [, startRefresh] = useTransition();
   const [sheet, setSheet] = useState<TaskForm | null>(null);
   const [deleting, setDeleting] = useState<Task | null>(null);
-  const [help, setHelp] = useState(false);
   const [query, setQuery] = useState("");
   const [part, setPart] = useState<TaskPart | "all">("all");
   const [usedOpen, setUsedOpen] = useState<string | null>(null);
@@ -123,16 +122,9 @@ export function TasksTab({
   return (
     <div className="flex flex-col gap-4 pb-24">
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          aria-label={k.help}
-          aria-expanded={help}
-          title={k.help}
-          className="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted hover:text-text"
-          onClick={() => setHelp((v) => !v)}
-        >
-          <CircleHelp aria-hidden className="size-4" />
-        </button>
+        <InfoTip label={k.help} size={16} className="[&>button]:border [&>button]:border-line">
+          {k.intro.replace("{n}", String(SECONDS_TYPED))}
+        </InfoTip>
         <label className="relative min-w-0 max-w-xs flex-1">
           <span className="sr-only">{k.search}</span>
           <Search
@@ -174,11 +166,6 @@ export function TasksTab({
           {k.add}
         </button>
       </div>
-      <Collapse show={help} gap={0}>
-        <p className="max-w-prose text-muted">
-          {k.intro.replace("{n}", String(SECONDS_TYPED))}
-        </p>
-      </Collapse>
 
       {tasks.length === 0 ? (
         <p className="rounded-[14px] border border-line bg-card p-4 text-muted">
