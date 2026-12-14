@@ -4,6 +4,9 @@
 
 ---
 
+## 0000000. 14 Dec (raat 3) — Task delete fix (online DB, Aza ki ijazat)
+"Kaam · 4 h/item" delete nahi hota tha: uska ek step purani deleted service `other` ("Something else", deleted_at set) mein tha; app wo service nahi dikhati (UI "—"), par `delete_task` step ginta tha. Fix: `delete_task` deleted services ke steps saaf karke phir check karta hai (migration `20261214180000_delete_task_ignores_deleted_services.sql`, online lag chuki). Task khud Aza delete karegi.
+
 ## 000000. 14 Dec (raat 2) — Services toolbar + Tasks icons (PR, merge Aza ke "haan" par)
 Services tab: Tasks jaisa toolbar (search, chips All / Per second / Per item / Per minute / Hidden jo maujood hon, counts search ke saath badalte hain, Test order + Add service right par) Pricing card ke neeche, list ke upar (`rates-tab.tsx`). Tasks tab: har row mein naam se pehle icon. Screenshot: `scripts/ui-check/shot-lists.mjs`. Aza ki baat: design asli app ke screenshot se milao (HTML mock-up app se alag lagta hai) — ab asli code ke screenshot dikhao.
 
