@@ -4,6 +4,7 @@ import { filterUsers, userError, type UserRow } from "./users";
 
 const user = (display_name: string, roles: UserRow["roles"], status: UserRow["status"] = "active"): UserRow => ({
   id: display_name,
+  last_sign_in_at: null,
   display_name,
   email: `${display_name.toLowerCase()}@example.com`,
   status,
