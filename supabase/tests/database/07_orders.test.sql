@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(33);
+select plan(38);
 
 delete from public.user_roles where role_key in ('salesperson', 'pm');
 update public.service_rates set price_low = v.lo
@@ -139,6 +139,12 @@ set local role authenticated;
 select pg_temp.sign_in('a1');
 select throws_ok($$ select assign_pm((select v::uuid from t where k = 'order'), '00000000-0000-0000-0000-0000000000f1') $$, '22023', 'not_a_pm', 'only a PM can get a project');
 select lives_ok($$ select assign_pm((select v::uuid from t where k = 'order'), '00000000-0000-0000-0000-0000000000b2') $$, 'Owner gives it to the second PM');
+select lives_ok($$ select assign_pm((select v::uuid from t where k = 'order'), '00000000-0000-0000-0000-0000000000b1') $$, 'Owner changes the PM');
+select throws_ok($$ select assign_pm((select v::uuid from t where k = 'order'), '00000000-0000-0000-0000-0000000000b1') $$, '55000', 'pm_already_set', 'same PM again is refused');
+select lives_ok($$ select assign_pm((select v::uuid from t where k = 'order'), (select auth.uid())) $$, 'Owner takes the project himself');
+select is((select pm_id from public.orders where id = (select v::uuid from t where k = 'order')), (select auth.uid()), 'Owner leads it');
+select pg_temp.sign_in('d1');
+select throws_ok($$ select assign_pm((select v::uuid from t where k = 'order'), '00000000-0000-0000-0000-0000000000b1') $$, '42501', 'not_allowed', 'Salesperson cannot change the PM');
 
 select * from finish();
 rollback;
