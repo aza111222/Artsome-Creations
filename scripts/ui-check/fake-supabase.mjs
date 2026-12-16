@@ -229,6 +229,7 @@ const SCENES = {
   client_pay_pkr: () => (SCENES.client_sent(), makeOrder("awaiting_advance", null, "PKR")),
   client_checking_auto: () => (SCENES.client_sent(), makeOrder("checking", proof("submitted", null, { method: "Meezan Bank", auto: true, proof_path: null }), "PKR")),
   client_started_pkr: () => (SCENES.client_sent(), makeOrder("started", proof("received", null, { method: "Meezan Bank" }), "PKR")),
+  staff_order_pkr: () => ((role = "salesperson"), (state.brief = brief("confirmed")), savedQuote("sent", { client_total: 78, final_total: 78 }), makeOrder("checking", proof("submitted"), "PKR")),
   client_pay: () => (SCENES.client_sent(), makeOrder("awaiting_advance")),
   client_checking: () => (SCENES.client_sent(), makeOrder("checking", proof("submitted"))),
   client_rejected: () => (SCENES.client_sent(), makeOrder("advance_rejected", proof("rejected", "Only USD 30 arrived. Please send the rest."))),
