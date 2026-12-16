@@ -1,7 +1,7 @@
 "use client";
 
 import { SlideGroup } from "@/lib/motion";
-import { Check, LayoutGrid, List, PanelRightClose, Search, TriangleAlert, Clock } from "lucide-react";
+import { Check, LayoutGrid, List, PanelRightClose, Plus, Search, TriangleAlert, Clock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
@@ -25,6 +25,7 @@ import {
   type Stage,
   type Tab,
 } from "@/lib/leads";
+import { NewLeadPanel } from "@/components/leads/new-lead-panel";
 import { RegionBox } from "@/components/chat/region-box";
 import { useLanguage } from "@/lib/i18n";
 import { PREFERENCE_KEYS, usePreference, writePreference } from "@/lib/preferences";
@@ -65,6 +66,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
   const [tab, setTab] = useState<Tab>("needs_me");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const now = useSyncExternalStore(subscribeMinute, minuteNow, () => null);
   const view = usePreference(PREFERENCE_KEYS.leadsView) === "cards" ? "cards" : "list";
   const opener = useRef<HTMLElement | null>(null);
@@ -72,7 +74,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
   useEffect(() => {
     if (user.role !== "salesperson" && user.role !== "sales_lead") router.replace("/dashboard");
   }, [user.role, router]);
-  useCompactMenu(openId !== null);
+  useCompactMenu(openId !== null || adding);
 
   const open = leads?.find((lead) => lead.id === openId) ?? null;
   const visible = useMemo(
@@ -94,6 +96,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
 
   const select = (lead: Lead, element: HTMLElement) => {
     opener.current = element;
+    setAdding(false);
     setOpenId(lead.id);
   };
   const close = () => {
@@ -105,7 +108,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
 
   return (
     <div className="flex h-full gap-6">
-      <div className={`flex min-w-0 flex-1 flex-col gap-4 ${open ? "max-md:hidden" : ""}`}>
+      <div className={`flex min-w-0 flex-1 flex-col gap-4 ${open || adding ? "max-md:hidden" : ""}`}>
         <div className="flex flex-wrap items-center gap-3">
           <SlideGroup kind="pill" active={view} role="group" aria-label={l.view} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
             {(["cards", "list"] as const).map((name) => {
@@ -125,7 +128,11 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
               );
             })}
           </SlideGroup>
-          <label className="relative ml-auto min-w-0 flex-1 sm:max-w-64">
+          <button type="button" className="btn btn-compact order-last ml-auto inline-flex items-center gap-1.5 sm:order-none sm:ml-0" onClick={() => { setOpenId(null); setAdding(true); }}>
+            <Plus aria-hidden className="size-4" />
+            {l.newLead.button}
+          </button>
+          <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-64">
             <span className="sr-only">{l.search}</span>
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
             <input className="field !min-h-10 !pl-9" type="search" value={query} placeholder={l.search} onChange={(e) => setQuery(e.target.value)} />
@@ -157,7 +164,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
             <>
               <p className="mb-3 text-sm text-muted">{l.sortNote}</p>
               {view === "list" ? (
-                <ListView leads={visible} now={now} openId={openId} onSelect={select} narrow={open !== null} />
+                <ListView leads={visible} now={now} openId={openId} onSelect={select} narrow={open !== null || adding} />
               ) : (
                 <CardsView leads={visible} now={now} openId={openId} onSelect={select} />
               )}
@@ -166,7 +173,17 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
         </div>
       </div>
 
-      {open ? <Drawer key={open.id} lead={open} now={now} onClose={close} onChange={patch} /> : null}
+      {adding ? (
+        <NewLeadPanel
+          onClose={() => setAdding(false)}
+          onAdded={() => {
+            setAdding(false);
+            setTab("all");
+            router.refresh();
+          }}
+        />
+      ) : null}
+      {open && !adding ? <Drawer key={open.id} lead={open} now={now} onClose={close} onChange={patch} /> : null}
     </div>
   );
 }
@@ -276,7 +293,7 @@ function ListView({ leads, now, openId, onSelect, narrow }: ViewProps & { narrow
                 <Avatar name={lead.contact_name} size={34} />
                 <span className="min-w-0">
                   <b className="block truncate">{lead.contact_name}</b>
-                  <span className="text-sm text-muted">{l.sourceNames[lead.source]}</span>
+                  <span className="text-sm text-muted">{lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
                 </span>
               </span>
               <span className={`truncate text-muted ${hide}`}>{names(lead) || "-"}</span>
@@ -310,7 +327,7 @@ function CardsView({ leads, now, openId, onSelect }: ViewProps) {
               <Avatar name={lead.contact_name} size={40} />
               <span className="mr-auto min-w-0">
                 <b className="block truncate text-base">{lead.contact_name}</b>
-                <span className="text-sm text-muted">{l.sourceNames[lead.source]}</span>
+                <span className="text-sm text-muted">{lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
               </span>
               <span className="text-sm"><StageLabel stage={lead.stage} /></span>
             </span>
@@ -418,6 +435,13 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
         region={{ currency: lead.currency ?? "USD", region_request: lead.region_request ?? null, region_request_note: lead.region_request_note ?? null, region_decision_note: lead.region_decision_note ?? null }}
         onChanged={() => window.location.reload()}
       />
+
+      {lead.lead_source ? (
+        <Section title={l.newLead.sourceLabel}>
+          <span>{l.leadSources[lead.lead_source]}</span>
+          {lead.lead_note ? <span className="text-muted">{lead.lead_note}</span> : null}
+        </Section>
+      ) : null}
 
       <Section title={d.brief}>
         {b ? (

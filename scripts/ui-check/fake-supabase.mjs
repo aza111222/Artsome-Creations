@@ -336,7 +336,7 @@ const tables = () => ({
     },
     {
       id: "55555555-5555-4555-8555-555555555555", client_id: null, contact_name: "Bilal Ahmed", contact_email: "bilal@example.com", contact_phone: null,
-      source: "brief", stage: "new", assigned_to: USER, stage_changed_at: "2026-12-03T08:00:00Z", lost_reason: null, next_step: null, next_step_at: null,
+      source: "manual", lead_source: "linkedin", lead_note: "Saw our reel on LinkedIn, wants a logo GIF.", stage: "new", assigned_to: USER, stage_changed_at: "2026-12-03T08:00:00Z", lost_reason: null, next_step: null, next_step_at: null,
       respond_by: "2026-12-04T20:00:00Z", created_at: "2026-12-03T08:00:00Z",
       lead_briefs: { project_name: "Fox logo GIF", services: ["gif"], length_seconds: 5, wanted_by: null, budget_usd: 60, estimate_low: 50, estimate_high: 90 },
       quotes: [],
@@ -464,6 +464,7 @@ function rpc(name, a) {
   if (name === "decide_region_request") return Object.assign(region, a.p_approve ? { currency: region.region_request, region_request: null } : { region_request: null, region_decision_note: a.p_note }), null;
   if (name === "mark_paid_abroad") return null;
   if (name === "save_order_fees") return null;
+  if (name === "create_manual_lead") return "66666666-6666-4666-8666-666666666666";
   if (name === "save_service") {
     const key = a.p.key ?? a.p.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
     const row = extraServices.find((x) => x.key === key);

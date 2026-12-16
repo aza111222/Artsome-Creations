@@ -3,9 +3,12 @@ import type { Dictionary } from "@/lib/i18n/en";
 export const STAGES = ["new", "contacted", "interested", "invited", "won", "lost"] as const;
 export type Stage = (typeof STAGES)[number];
 
+export const LEAD_SOURCES = ["direct", "linkedin", "reddit", "email", "other_platform"] as const;
+export type LeadSource = (typeof LEAD_SOURCES)[number];
+
 /** What the page asks the database for. Row level security decides which leads come back. */
 export const LEAD_COLUMNS =
-  "id, contact_name, contact_email, contact_phone, source, currency, region_request, region_request_note, region_decision_note, stage, stage_changed_at, lost_reason, next_step, next_step_at, respond_by, created_at, lead_briefs(project_name, services, length_seconds, wanted_by, budget_usd, estimate_low, estimate_high), quotes(status)";
+  "id, contact_name, contact_email, contact_phone, source, lead_source, lead_note, currency, region_request, region_request_note, region_decision_note, stage, stage_changed_at, lost_reason, next_step, next_step_at, respond_by, created_at, lead_briefs(project_name, services, length_seconds, wanted_by, budget_usd, estimate_low, estimate_high), quotes(status)";
 
 type BriefRow = {
   project_name: string;
@@ -22,7 +25,10 @@ export type LeadRow = {
   contact_name: string;
   contact_email: string | null;
   contact_phone: string | null;
-  source: "brief" | "quote_request" | "chat" | "invite";
+  source: "brief" | "quote_request" | "chat" | "invite" | "manual";
+  /** Where the lead came from (set on leads added by hand). */
+  lead_source?: LeadSource | null;
+  lead_note?: string | null;
   /** Price list: PKR for Pakistan, USD for the rest. */
   currency?: "PKR" | "USD";
   /** A Salesperson asked for the other price list; the Sale Lead or Owner answers. */
@@ -122,6 +128,7 @@ export const actionError = (error: { code?: string; message?: string }): keyof E
   if (text.includes("lead_closed")) return "closed";
   if (text.includes("lead_not_found")) return "gone";
   if (text.includes("invalid_follow_up")) return "followUp";
+  if (text.includes("invalid_lead")) return "invalidLead";
   if (text.includes("not_allowed") || error.code === "42501") return "notAllowed";
   return "unknown";
 };
