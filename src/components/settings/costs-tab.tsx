@@ -148,7 +148,7 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             {c.addCost}
           </button>
         </div>
-        {expenses.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{c.noCosts}</p> : null}
+        {expenses.length === 0 ? <p className="rounded-[14px] border border-line bg-card px-5 py-4 text-muted">{c.noCosts}</p> : null}
         <ul className="-mx-2 flex flex-col">
           {expenses.map((e) => {
             const Icon = KIND_ICON[e.kind];
@@ -192,7 +192,7 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             {c.addPerson}
           </button>
         </div>
-        {team.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{c.noTeam}</p> : null}
+        {team.length === 0 ? <p className="rounded-[14px] border border-line bg-card px-5 py-4 text-muted">{c.noTeam}</p> : null}
         <ul className="-mx-2 flex flex-col">
           {team.map((m) => {
             const ended = contractEnded(m.contract_until);

@@ -79,7 +79,7 @@ export function ShiftsTab({ shifts, cost }: { shifts: Shift[]; cost: HourCost })
 
       <section className="flex flex-col gap-2.5">
         <h3 className="text-lg">{s.title}</h3>
-        {shifts.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{s.empty}</p> : null}
+        {shifts.length === 0 ? <p className="rounded-[14px] border border-line bg-card px-5 py-4 text-muted">{s.empty}</p> : null}
         <ul className="-mx-2 flex flex-col">
           {shifts.map((x) => {
             const night = x.start >= 12 || x.start + x.hours > 24;
