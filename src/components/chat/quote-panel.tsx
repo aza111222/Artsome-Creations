@@ -3,6 +3,7 @@
 import { Check, Clock, Minus, Plus, Send, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { OrderSteps, useOrder } from "@/components/chat/client-order";
+import { OwnerLead } from "@/components/chat/owner-lead";
 import { QuoteApproval, type ApprovalRow } from "@/components/chat/quote-approval";
 import { REGION_COLUMNS, RegionBox, type LeadRegion } from "@/components/chat/region-box";
 import { useCurrentUser } from "@/components/current-user";
@@ -303,7 +304,7 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill, refreshKey =
     </p>
   ) : null;
 
-  if (saved?.status === "accepted") return <StaffOrder leadId={leadId} refreshKey={refreshKey} />;
+  if (saved?.status === "accepted") return <StaffOrder leadId={leadId} refreshKey={refreshKey} isOwner={role === "owner"} />;
 
   if (decides && saved)
     return <QuoteApproval saved={saved} rows={data.rows} units={units} maxPct={numbers.maxPct} isOwner={role === "owner"} reload={reload} />;
@@ -1127,7 +1128,7 @@ function Stepper({ label, value, min, max, less, more, onChange }: { label: stri
 }
 
 /** After the client accepts: where the order stands, for the Salesperson, Sale Lead and Owner. */
-function StaffOrder({ leadId, refreshKey = 0 }: { leadId: string; refreshKey?: number }) {
+function StaffOrder({ leadId, refreshKey = 0, isOwner = false }: { leadId: string; refreshKey?: number; isOwner?: boolean }) {
   const { t } = useLanguage();
   const o = t.staffOrder;
   const { order, reload } = useOrder(leadId, true);
@@ -1140,7 +1141,10 @@ function StaffOrder({ leadId, refreshKey = 0 }: { leadId: string; refreshKey?: n
   return (
     <div className="flex flex-col gap-4">
       <OrderSteps step={step} />
-      <p className="rounded-xl bg-soft px-4 py-3 text-sm">{o.status[order.status].replace("{name}", order.pm_name ?? "")}</p>
+      <p className="rounded-xl bg-soft px-4 py-3 text-sm">
+        {order.status === "started" && !order.pm_name ? o.status.startedNoPm : o.status[order.status].replace("{name}", order.pm_name ?? "")}
+      </p>
+      {isOwner && order.status === "started" ? <OwnerLead orderId={order.id} leadName={order.pm_name} onChanged={reload} /> : null}
       <p className="flex justify-between text-sm">
         <span className="text-muted">{o.code}</span>
         <b>{order.code}</b>
