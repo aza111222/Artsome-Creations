@@ -49,7 +49,7 @@ const STAGE_DOT: Record<Stage, string> = {
   new: "bg-[currentColor]",
   contacted: "bg-muted",
   interested: "bg-btn",
-  invited: "bg-[#d89a00]",
+  invited: "bg-warn-text",
   won: "bg-[#1d6b47]",
   lost: "border border-muted",
 };
@@ -263,8 +263,8 @@ function Money({ lead }: { lead: Lead }) {
       <span className="flex flex-wrap items-center gap-x-2">
         {b?.budget_usd ? <b>{money(b.budget_usd, lead.currency)}</b> : <span className="text-muted">{l.noBudget}</span>}
         {belowEstimate(lead) ? (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#8a5a00] dark:text-[#e0b04a]">
-            <span aria-hidden className="size-1.5 rounded-full bg-[#d89a00]" />
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-warn-text">
+            <span aria-hidden className="size-1.5 rounded-full bg-warn-text" />
             {l.below}
           </span>
         ) : null}
@@ -482,8 +482,8 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
             {range(b.estimate_low, b.estimate_high, lead.currency) ? ` · ${l.estimate.replace("{range}", range(b.estimate_low, b.estimate_high, lead.currency)!)}` : ""}
           </span>
           {belowEstimate(lead) ? (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#8a5a00] dark:text-[#e0b04a]">
-              <span aria-hidden className="size-1.5 rounded-full bg-[#d89a00]" />
+            <span className="inline-flex items-center gap-1.5 font-semibold text-warn-text">
+              <span aria-hidden className="size-1.5 rounded-full bg-warn-text" />
               {l.belowLong}
             </span>
           ) : null}

@@ -112,7 +112,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
             />
 
             {shown.length === 0 ? (
-              <div className="rounded-[14px] border border-dashed border-line p-5">
+              <div className="rounded-[14px] border border-line bg-card p-5">
                 <p className="font-bold">{u.noMatch}</p>
                 <p className="text-muted">{u.noMatchHint}</p>
               </div>

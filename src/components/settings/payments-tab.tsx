@@ -67,7 +67,7 @@ export function PaymentsTab({ methods }: { methods: MethodRow[] }) {
       </Collapse>
 
       <section className="flex flex-col gap-2.5">
-        {methods.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{s.noMethods}</p> : null}
+        {methods.length === 0 ? <p className="rounded-[14px] border border-line bg-card px-5 py-4 text-muted">{s.noMethods}</p> : null}
         {methods.map((m) => (
           <div key={m.id} className={`flex items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 ${m.enabled ? "" : "opacity-60"}`}>
             <span aria-hidden className="flex size-9 flex-none items-center justify-center rounded-lg bg-soft text-xs font-bold text-accent">

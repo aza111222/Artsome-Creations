@@ -286,8 +286,8 @@ function Summary({ brief, side, currency }: { brief: ChatBrief | null; side: "st
         <span>{brief?.budget_usd != null ? p.clientBudget.replace("{cur}", currency === "PKR" ? "Rs" : "USD").replace("{n}", Number(brief.budget_usd).toLocaleString("en-US")) : <span className="text-muted">{p.noBudget}</span>}</span>
         {estimate ? <span className="text-muted">{p.estimate.replace("{range}", estimate)}</span> : null}
         {below ? (
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#8a5a00] dark:text-[#e0b04a]">
-            <span aria-hidden className="size-1.5 rounded-full bg-[#d89a00]" />
+          <span className="inline-flex items-center gap-1.5 font-semibold text-warn-text">
+            <span aria-hidden className="size-1.5 rounded-full bg-warn-text" />
             {p.below}
           </span>
         ) : null}
