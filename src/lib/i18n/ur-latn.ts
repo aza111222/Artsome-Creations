@@ -49,6 +49,8 @@ const urLatn: Dictionary = {
     confirmButton: "Email confirm karein",
     resetLinkTitle: "Naya password chunein",
     resetLinkBody: "Aage barhne ke liye button dabayen.",
+    inviteLinkTitle: "Artsome Creations mein khush aamdeed",
+    inviteLinkBody: "Apna password chunne ke liye button dabayen.",
     continue: "Aage barhein",
     newPasswordTitle: "Naya password",
     newPassword: "Naya password",

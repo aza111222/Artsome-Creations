@@ -12,13 +12,14 @@ import { AuthPage, BackToSignIn, Notice } from "./auth-parts";
  * Opened from an email link. The link is only used after a button press,
  * because some mail apps open links by themselves to scan them.
  */
-export function ConfirmEmail({ tokenHash, type }: { tokenHash: string; type: "email" | "recovery" | "email_change" | null }) {
+export function ConfirmEmail({ tokenHash, type }: { tokenHash: string; type: "email" | "recovery" | "invite" | "email_change" | null }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [error, setError] = useState<AuthMessage | null>(tokenHash && type ? null : "linkInvalid");
   const [busy, setBusy] = useState(false);
   const a = t.account;
-  const reset = type === "recovery";
+  const invite = type === "invite";
+  const reset = type === "recovery" || invite;
 
   async function confirm() {
     if (!type || busy) return;
@@ -36,8 +37,8 @@ export function ConfirmEmail({ tokenHash, type }: { tokenHash: string; type: "em
   return (
     <AuthPage
       icon={reset ? KeyRound : MailCheck}
-      title={reset ? a.resetLinkTitle : a.confirmTitle}
-      intro={<p>{reset ? a.resetLinkBody : a.confirmBody}</p>}
+      title={invite ? a.inviteLinkTitle : reset ? a.resetLinkTitle : a.confirmTitle}
+      intro={<p>{invite ? a.inviteLinkBody : reset ? a.resetLinkBody : a.confirmBody}</p>}
     >
       <Notice>{error ? t.authErrors[error] : null}</Notice>
       <button type="button" className="btn disabled:opacity-60" onClick={confirm} disabled={busy || !tokenHash || !type}>

@@ -219,7 +219,18 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
                 else toast(u.detailsSaved);
                 if (!error) startRefresh(() => router.refresh());
               }}
-              onReset={() => change(() => createClient().auth.resetPasswordForEmail(selected.email), selected.last_sign_in_at ? "resetSent" : "inviteSent")}
+              onReset={() =>
+                selected.last_sign_in_at
+                  ? change(() => createClient().auth.resetPasswordForEmail(selected.email), "resetSent")
+                  : change(async () => {
+                      const response = await fetch("/api/users/resend-invite", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email: selected.email }),
+                      });
+                      return { error: response.ok ? null : { message: "unknown" } };
+                    }, "inviteSent")
+              }
             />
           ) : null}
         </div>

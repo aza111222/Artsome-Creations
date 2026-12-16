@@ -47,6 +47,8 @@ const en = {
     confirmButton: "Confirm email",
     resetLinkTitle: "Choose a new password",
     resetLinkBody: "Press the button to continue.",
+    inviteLinkTitle: "Welcome to Artsome Creations",
+    inviteLinkBody: "Press the button to choose your password.",
     continue: "Continue",
     newPasswordTitle: "New password",
     newPassword: "New password",
