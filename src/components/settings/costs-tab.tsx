@@ -3,6 +3,7 @@
 import { AppWindow, ChevronDown, Home, Info, Minus, Monitor, Plus, Receipt, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { InfoTip as PageTip } from "@/components/info-tip";
 import { useLanguage } from "@/lib/i18n";
 import { openDialog, closeDialog, Collapse, onDialogCancel, Roll, toast } from "@/lib/motion";
 import { contractEnded, monthDays, monthlyRs, rs, type Expense, type ExpenseKind, type Every, type HourCost, type Member, type PayType } from "@/lib/costs";
@@ -55,7 +56,9 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <p className="max-w-prose text-muted">{c.intro}</p>
+      <div className="flex items-center gap-3">
+        <PageTip label={t.common.aboutPage}>{c.intro}</PageTip>
+      </div>
 
       {/* The answer first: one number, then how it was made. */}
       <section className="flex flex-col gap-4 rounded-[14px] border border-line bg-card p-5">
@@ -138,7 +141,13 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <h3 className="text-lg">{c.costsTitle}</h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-lg">{c.costsTitle}</h3>
+          <button type="button" className="btn-ghost btn-compact" onClick={() => setSheet({ type: "cost", row: null })}>
+            <Plus aria-hidden className="size-4" />
+            {c.addCost}
+          </button>
+        </div>
         {expenses.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{c.noCosts}</p> : null}
         <ul className="-mx-2 flex flex-col">
           {expenses.map((e) => {
@@ -167,11 +176,7 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             );
           })}
         </ul>
-        <div className="flex items-center justify-between gap-3">
-          <button type="button" className="btn-ghost btn-compact" onClick={() => setSheet({ type: "cost", row: null })}>
-            <Plus aria-hidden className="size-4" />
-            {c.addCost}
-          </button>
+        <div className="flex items-center justify-end gap-3">
           <span className="tabular-nums">
             <span className="text-muted">{c.total}</span>{" "}
             <b><Flash value={cost.costs}>{rs(cost.costs)}</Flash></b>
@@ -180,7 +185,13 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <h3 className="text-lg">{c.teamTitle}</h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-lg">{c.teamTitle}</h3>
+          <button type="button" className="btn-ghost btn-compact" onClick={() => setSheet({ type: "person", row: null })}>
+            <Plus aria-hidden className="size-4" />
+            {c.addPerson}
+          </button>
+        </div>
         {team.length === 0 ? <p className="rounded-[14px] border border-dashed border-line px-5 py-4 text-muted">{c.noTeam}</p> : null}
         <ul className="-mx-2 flex flex-col">
           {team.map((m) => {
@@ -222,11 +233,7 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
             );
           })}
         </ul>
-        <div className="flex items-center justify-between gap-3">
-          <button type="button" className="btn-ghost btn-compact" onClick={() => setSheet({ type: "person", row: null })}>
-            <Plus aria-hidden className="size-4" />
-            {c.addPerson}
-          </button>
+        <div className="flex items-center justify-end gap-3">
           <span className="tabular-nums">
             <span className="text-muted">{c.total}</span>{" "}
             <b><Flash value={pay}>{rs(pay)}</Flash></b>

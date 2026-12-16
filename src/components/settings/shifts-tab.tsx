@@ -3,6 +3,7 @@
 import { Moon, Plus, Sun, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { InfoTip } from "@/components/info-tip";
 import { useLanguage } from "@/lib/i18n";
 import { openDialog, closeDialog, onDialogCancel, Roll, toast } from "@/lib/motion";
 import { clock, shiftEnd } from "@/lib/order";
@@ -43,7 +44,15 @@ export function ShiftsTab({ shifts, cost }: { shifts: Shift[]; cost: HourCost })
 
   return (
     <div className="flex max-w-2xl flex-col gap-5">
-      <p className="max-w-prose text-muted">{s.intro}</p>
+      {/* Same top row as the other settings lists: "?" on the left, the main button on the right. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <InfoTip label={t.common.aboutPage}>{s.intro}</InfoTip>
+        <span className="flex-1" />
+        <button type="button" className="btn btn-compact" onClick={() => setSheet({ row: null })}>
+          <Plus aria-hidden className="size-4" />
+          {s.add}
+        </button>
+      </div>
 
       {/* The answer first: when the studio is open, worked out from the shifts below. One line a shift. */}
       <section className="flex flex-col gap-2 rounded-[14px] border border-line bg-card p-5">
@@ -94,10 +103,6 @@ export function ShiftsTab({ shifts, cost }: { shifts: Shift[]; cost: HourCost })
             );
           })}
         </ul>
-        <button type="button" className="btn-ghost btn-compact self-start" onClick={() => setSheet({ row: null })}>
-          <Plus aria-hidden className="size-4" />
-          {s.add}
-        </button>
       </section>
 
       <p className="text-sm text-muted">{s.peopleHint}</p>

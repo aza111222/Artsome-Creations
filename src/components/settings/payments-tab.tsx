@@ -3,6 +3,7 @@
 import { Minus, Pencil, Plus, QrCode, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { InfoTip } from "@/components/info-tip";
 import { useLanguage } from "@/lib/i18n";
 import { openDialog, closeDialog, Collapse, d, gsap, onDialogCancel, Roll, toast, useGSAP } from "@/lib/motion";
 import type { Currency, MethodKind } from "@/lib/order";
@@ -53,7 +54,14 @@ export function PaymentsTab({ methods }: { methods: MethodRow[] }) {
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <p className="max-w-prose text-muted">{s.paymentsIntro}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <InfoTip label={t.common.aboutPage}>{s.paymentsIntro}</InfoTip>
+        <span className="flex-1" />
+        <button type="button" className="btn btn-compact" onClick={() => setEditing("new")}>
+          <Plus aria-hidden className="size-4" />
+          {s.addMethod}
+        </button>
+      </div>
       <Collapse show={message !== null} gap={24}>
         <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message}</p>
       </Collapse>
@@ -91,10 +99,6 @@ export function PaymentsTab({ methods }: { methods: MethodRow[] }) {
             </button>
           </div>
         ))}
-        <button type="button" className="btn-ghost self-start" onClick={() => setEditing("new")}>
-          <Plus aria-hidden className="size-4" />
-          {s.addMethod}
-        </button>
       </section>
 
       <div className="flex flex-col gap-1 rounded-[14px] bg-inset px-5 py-4 text-sm">
