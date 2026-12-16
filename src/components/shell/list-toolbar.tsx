@@ -34,27 +34,42 @@ export function ListToolbar<K extends string>({
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
         <input className="field w-full !pl-9" type="search" value={search.value} placeholder={search.placeholder} onChange={(e) => search.onChange(e.target.value)} />
       </label>
-      {chips && onPick ? (
-        <div role="group" aria-label={chipsLabel} className="flex flex-wrap gap-2">
-          {chips.map((chip) => {
-            const on = active === chip.key;
-            return (
-              <button
-                key={chip.key}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onPick(chip.key)}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
-              >
-                {chip.label}
-                <span className="font-normal tabular-nums opacity-70">{chip.count}</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      {chips && onPick ? <FilterChips chips={chips} active={active} onPick={onPick} label={chipsLabel} /> : null}
       <span className="flex-1" />
       {children}
+    </div>
+  );
+}
+
+/** The round filter chips (selected = dark, with counts). Also used on their own, e.g. the Leads stages. */
+export function FilterChips<K extends string>({
+  chips,
+  active,
+  onPick,
+  label,
+}: {
+  chips: ToolbarChip<K>[];
+  active?: K;
+  onPick: (key: K) => void;
+  label?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {chips.map((chip) => {
+        const on = active === chip.key;
+        return (
+          <button
+            key={chip.key}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onPick(chip.key)}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
+          >
+            {chip.label}
+            <span className="font-normal tabular-nums opacity-70">{chip.count}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
