@@ -28,7 +28,17 @@ export async function POST(request: NextRequest) {
   const { email, name, roles } = parsed.value;
 
   const key = serviceKey();
-  if (!key) return fail("notSetUp", 503);
+  if (!key) {
+    // Names only (never values), to see which settings this Worker really has.
+    let names: string[] = [];
+    try {
+      names = Object.keys(getCloudflareContext().env as Record<string, unknown>).filter((k) => /SUPABASE|SERVICE/i.test(k));
+    } catch {
+      // Not on Cloudflare.
+    }
+    console.error("invite: service key missing; matching setting names:", names.join(",") || "(none)");
+    return NextResponse.json({ error: "notSetUp", seen: names }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
 
   // The caller's own session. Only an active Owner or Admin gets past this.
   const supabase = await createClient();
