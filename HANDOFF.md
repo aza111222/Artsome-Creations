@@ -2,6 +2,10 @@
 
 > Last session: 14-15 Dec 2026 (Edit service naya look, icons, Services toolbar, set target switches; PRs #54-#59 merged) · pehle: 14 Dec (Edit service redesign, PR #53, 5 screens) · pehle: 13 Dec 2026 (Pricing settings card, order-price list, Set all to target; PRs #47, #48, #50 merged) · pehle: 12 Dec (PR #45) · branch `main` · working tree clean, sab push ho chuka.
 
+
+## 0000000. 16 Dec — Users page "New user" (PR "New user button")
+Owner/Admin Users page par "New user" dabaye: naam, email, roles (kai) -> sheet `new-user-panel.tsx`. Server route `src/app/api/users/invite/route.ts`: pehle `admin_list_users` se check (sirf active Owner/Admin), phir Supabase admin se account (email confirmed, bina password), phir purana `admin_set_user_roles` (Owner role / last-Owner rules wahi), phir `/auth/v1/recover` se "password chuno" email (Forgot password wala link). **Koi DB migration nahi.** Zaroori: Cloudflare secret `SUPABASE_SERVICE_ROLE_KEY` (Workers > artsome-creations > Settings > Variables and Secrets > Add > Secret). Bina is ke form "not set up" error deta hai. Shots: `scripts/ui-check/shot-new-user.mjs`. Test: `src/lib/invite.test.ts`. Baqi: email ka lafz abhi "reset password" wala hai (Supabase template alag "invite" lafz ke liye Aza dashboard mein badal sakti hai).
+
 ---
 
 ## START HERE — 15-16 Dec ka summary (PR #54 se #63, sab merged)
