@@ -1,7 +1,7 @@
 "use client";
 
 import { SlideGroup } from "@/lib/motion";
-import { Check, LayoutGrid, List, PanelRightClose, Plus, TriangleAlert, Clock } from "lucide-react";
+import { Check, LayoutGrid, List, Plus, TriangleAlert, Clock, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
@@ -29,7 +29,8 @@ import {
   type Stage,
   type Tab,
 } from "@/lib/leads";
-import { ListToolbar } from "@/components/shell/list-toolbar";
+import { FilterChips, ListToolbar } from "@/components/shell/list-toolbar";
+import { SideSheet } from "@/components/shell/side-sheet";
 import { NewLeadPanel } from "@/components/leads/new-lead-panel";
 import { RegionBox } from "@/components/chat/region-box";
 import { useLanguage } from "@/lib/i18n";
@@ -113,8 +114,8 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
   const empty = query.trim() ? l.empty.search : tab === "needs_me" ? l.empty.needs_me : tab === "all" ? l.empty.all : l.empty.other;
 
   return (
-    <div className="flex h-full gap-6">
-      <div className={`flex min-w-0 flex-1 flex-col gap-4 ${open || adding ? "max-md:hidden" : ""}`}>
+    <div className="mx-auto flex h-full max-w-5xl gap-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         {/* Same layout as Services: the view switch on top left, then the shared toolbar. */}
           <SlideGroup kind="pill" active={view} role="group" aria-label={l.view} className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
   {(["cards", "list"] as const).map((name) => {
@@ -147,22 +148,14 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
           </button>
         </ListToolbar>
 
-        <div role="tablist" aria-label={l.tabsLabel} className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
-          {TABS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={tab === name}
-              onClick={() => setTab(name)}
-              className={`-mb-px min-h-11 flex-none border-b-2 px-3 whitespace-nowrap ${tab === name ? "border-btn font-bold" : "border-transparent text-muted"}`}
-            >
-              {l.tabs[name]} <span className="font-medium text-muted">{countTab(leads, name, now)}</span>
-            </button>
-          ))}
-        </div>
+        <FilterChips
+          chips={TABS.map((name) => ({ key: name, label: l.tabs[name], count: countTab(leads, name, now) }))}
+          active={tab}
+          onPick={setTab}
+          label={l.tabsLabel}
+        />
 
-        <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto pb-4">
           {visible.length === 0 ? (
             <div className="flex flex-col items-center gap-1 py-16 text-center">
               <p className="font-semibold">{empty[0]}</p>
@@ -172,7 +165,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
             <>
               <p className="mb-3 text-sm text-muted">{l.sortNote}</p>
               {view === "list" ? (
-                <ListView leads={visible} now={now} openId={openId} onSelect={select} narrow={open !== null || adding} />
+                <ListView leads={visible} now={now} openId={openId} onSelect={select} narrow={false} />
               ) : (
                 <CardsView leads={visible} now={now} openId={openId} onSelect={select} />
               )}
@@ -384,12 +377,6 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
   useEffect(() => {
     heading.current?.focus();
   }, []);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   async function run(kind: "follow" | "lost", call: () => PromiseLike<{ error: { code?: string; message?: string } | null }>, done: () => void) {
     if (busy) return;
     if (!navigator.onLine) return setError("offline");
@@ -422,15 +409,17 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
   };
 
   return (
-    <aside aria-label={d.label} className="enter flex w-full flex-none flex-col gap-4 overflow-y-auto max-md:fixed max-md:inset-0 max-md:z-20 max-md:bg-card max-md:p-4 md:w-[380px] md:rounded-[14px] md:border md:border-line md:bg-card md:p-5">
+    <SideSheet label={d.label} onClosed={onClose}>
+      {(close) => (
+        <>
       <div className="flex items-center gap-3">
         <Avatar name={lead.contact_name} size={44} />
         <div className="mr-auto min-w-0">
           <h2 ref={heading} tabIndex={-1} className="truncate text-xl outline-none">{lead.contact_name}</h2>
           <p className="truncate text-sm text-muted">{[lead.contact_email, lead.contact_phone].filter(Boolean).join(" · ")}</p>
         </div>
-        <button type="button" className="btn-icon" onClick={onClose} aria-label={d.collapse} title={d.collapse}>
-          <PanelRightClose aria-hidden className="size-5" />
+        <button type="button" className="btn-icon" onClick={close} aria-label={d.collapse} title={d.collapse}>
+          <X aria-hidden className="size-5" />
         </button>
       </div>
 
@@ -540,7 +529,9 @@ function Drawer({ lead, now, onClose, onChange }: DrawerProps) {
           </div>
         </>
       ) : null}
-    </aside>
+        </>
+      )}
+    </SideSheet>
   );
 }
 

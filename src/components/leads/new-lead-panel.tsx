@@ -1,8 +1,9 @@
 "use client";
 
-import { PanelRightClose, TriangleAlert } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LEAD_SOURCES, actionError, type LeadSource } from "@/lib/leads";
+import { SideSheet } from "@/components/shell/side-sheet";
 import { useLanguage } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 
@@ -27,11 +28,6 @@ export function NewLeadPanel({ onClose, onAdded }: { onClose: () => void; onAdde
   useEffect(() => {
     heading.current?.focus();
   }, []);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const mail = email.trim();
   const tel = phone.trim();
@@ -71,11 +67,13 @@ export function NewLeadPanel({ onClose, onAdded }: { onClose: () => void; onAdde
     tried && text ? <span className="text-sm font-bold text-accent">{text}</span> : null;
 
   return (
-    <aside aria-label={n.title} className="enter flex w-full flex-none flex-col gap-4 overflow-y-auto max-md:fixed max-md:inset-0 max-md:z-20 max-md:bg-card max-md:p-4 md:w-[380px] md:rounded-[14px] md:border md:border-line md:bg-card md:p-5">
+    <SideSheet label={n.title} onClosed={onClose}>
+      {(close) => (
+        <>
       <div className="flex items-center gap-3">
         <h2 ref={heading} tabIndex={-1} className="mr-auto text-xl outline-none">{n.title}</h2>
-        <button type="button" className="btn-icon" onClick={onClose} aria-label={n.collapse} title={n.collapse}>
-          <PanelRightClose aria-hidden className="size-5" />
+        <button type="button" className="btn-icon" onClick={close} aria-label={n.collapse} title={n.collapse}>
+          <X aria-hidden className="size-5" />
         </button>
       </div>
 
@@ -135,9 +133,11 @@ export function NewLeadPanel({ onClose, onAdded }: { onClose: () => void; onAdde
 
         <div className="mt-auto flex gap-2 pt-2">
           <button type="submit" className="btn disabled:opacity-60" disabled={busy}>{busy ? n.saving : n.save}</button>
-          <button type="button" className="btn-ghost" onClick={onClose}>{n.cancel}</button>
+          <button type="button" className="btn-ghost" onClick={close}>{n.cancel}</button>
         </div>
       </form>
-    </aside>
+        </>
+      )}
+    </SideSheet>
   );
 }

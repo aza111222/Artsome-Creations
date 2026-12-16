@@ -34,12 +34,12 @@ await page.getByRole("button", { name: /^(New lead|Nayi lead)$/ }).first().click
 await page.waitForTimeout(700);
 const name = `${OUT}/new-lead${TAG}`;
 await page.screenshot({ path: `${name}-empty.png` });
-await page.locator("aside button[type=submit]").click();
+await page.locator("dialog button[type=submit]").click();
 await page.waitForTimeout(500);
 await page.screenshot({ path: `${name}-errors.png` });
 await page.locator("aside input").first().fill("Hamza Ali");
 await page.locator("aside input[type=email]").fill("hamza@example.com");
-await page.locator("aside button[aria-pressed]").nth(2).click();
+await page.locator("dialog button[aria-pressed]").nth(2).click();
 await page.locator("aside textarea").fill("Wants a stream overlay pack.");
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${name}-filled.png` });
