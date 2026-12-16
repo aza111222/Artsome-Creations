@@ -1,6 +1,7 @@
 const en = {
   brand: "Artsome Creations",
   common: {
+    aboutPage: "About this page",
     switchLanguage: "Switch to Roman Urdu",
     switchTheme: "Switch dark or light mode",
     skipToContent: "Skip to content",

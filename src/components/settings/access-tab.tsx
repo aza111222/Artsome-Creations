@@ -2,6 +2,7 @@
 
 import { Collapse, toast } from "@/lib/motion";
 import { useState } from "react";
+import { InfoTip } from "@/components/info-tip";
 import { useLanguage } from "@/lib/i18n";
 import { SETTING_KEYS, type SettingKey } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/client";
@@ -37,7 +38,9 @@ export function AccessTab({ settings }: { settings: Record<SettingKey, boolean> 
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-prose text-muted">{s.accessIntro}</p>
+      <div className="flex items-center gap-3">
+        <InfoTip label={t.common.aboutPage}>{s.accessIntro}</InfoTip>
+      </div>
       <Collapse show={message !== null && "error" in message} gap={16}>
         <p role="alert" className="rounded-[10px] bg-soft p-3.5">{message && "error" in message ? s.errors[message.error] : null}</p>
       </Collapse>
