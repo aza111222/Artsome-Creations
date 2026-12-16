@@ -131,7 +131,6 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       {/* Same layout as Services and Leads: title and view switch first, then the shared toolbar (search on the left), tabs under it. */}
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="mr-1 hidden text-xl md:block">{p.title}</h2>
         {tab === "submitted" ? (
           <SlideGroup kind="pill" active={mode} role="group" aria-label={p.viewLabel} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
             {(["list", "check"] as const).map((m) => {
