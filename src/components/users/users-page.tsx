@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { useCurrentUser } from "@/components/current-user";
@@ -12,6 +13,8 @@ import { filterUsers, userError, type UserFilter, type UserRow } from "@/lib/use
 import { AccessTable } from "./access-table";
 import { ListToolbar } from "@/components/shell/list-toolbar";
 import { UserPanel } from "./user-panel";
+import { NewUserPanel } from "./new-user-panel";
+import { canManageUsers } from "@/lib/roles";
 import { openDialog, closeDialog, Collapse, onDialogCancel, SlideGroup, toast } from "@/lib/motion";
 
 type Message =
@@ -30,6 +33,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
   const [filter, setFilter] = useState<UserFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [turningOff, setTurningOff] = useState<UserRow | null>(null);
+  const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [sending, setSending] = useState(false);
   const [refreshing, startRefresh] = useTransition();
@@ -109,7 +113,14 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
               active={filter}
               onPick={setFilter}
               chipsLabel={u.filters}
-            />
+            >
+              {canManageUsers(me.role) ? (
+                <button type="button" className="btn btn-compact" onClick={() => { setSelectedId(null); setAdding(true); }}>
+                  <Plus aria-hidden className="size-4" />
+                  {u.newUser.button}
+                </button>
+              ) : null}
+            </ListToolbar>
 
             {shown.length === 0 ? (
               <div className="rounded-[14px] border border-line bg-card p-5">
@@ -181,6 +192,17 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
               </div>
             )}
           </div>
+
+          {adding ? (
+            <NewUserPanel
+              onClose={() => setAdding(false)}
+              onAdded={(mailSent) => {
+                setAdding(false);
+                toast(mailSent ? u.newUser.added : u.newUser.addedNoMail);
+                startRefresh(() => router.refresh());
+              }}
+            />
+          ) : null}
 
           {selected ? (
             <UserPanel
