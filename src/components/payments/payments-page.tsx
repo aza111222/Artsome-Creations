@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, ExternalLink, List, Search, SquareStack, TriangleAlert, X } from "lucide-react";
+import { ListToolbar } from "@/components/shell/list-toolbar";
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, ExternalLink, List, SquareStack, TriangleAlert, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { cash, minutesText, type Currency } from "@/lib/order";
@@ -128,7 +129,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
   const toCheck = lists.submitted?.length ?? 0;
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      {/* Same toolbar as the Leads page: view toggle and search on top, tabs under it. */}
+      {/* Same layout as Services and Leads: title and view switch first, then the shared toolbar (search on the left), tabs under it. */}
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="mr-1 hidden text-xl md:block">{p.title}</h2>
         {tab === "submitted" ? (
@@ -151,12 +152,8 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
             })}
           </SlideGroup>
         ) : null}
-        <label className="relative ml-auto min-w-0 basis-full sm:basis-64">
-          <span className="sr-only">{p.search}</span>
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-          <input className="field !min-h-10 !pl-9" type="search" value={query} placeholder={p.search} onChange={(e) => setQuery(e.target.value)} />
-        </label>
       </div>
+      <ListToolbar search={{ value: query, onChange: setQuery, placeholder: p.search }} />
       <SlideGroup kind="line" active={tab} role="tablist" aria-label={p.title} className="flex gap-7 overflow-x-auto border-b border-line">
         {tabs.map((x) => (
           <button
