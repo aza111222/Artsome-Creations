@@ -1,7 +1,7 @@
 "use client";
 
 import { SlideGroup } from "@/lib/motion";
-import { Check, LayoutGrid, List, PanelRightClose, Plus, Search, TriangleAlert, Clock } from "lucide-react";
+import { Check, LayoutGrid, List, PanelRightClose, Plus, TriangleAlert, Clock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
@@ -14,7 +14,10 @@ import {
   countTab,
   daysIn,
   filterLeads,
+  inOrigin,
   inTab,
+  originOf,
+  ORIGINS,
   isUrgent,
   money,
   nextStep,
@@ -22,9 +25,11 @@ import {
   shortDate,
   sortLeads,
   type Lead,
+  type Origin,
   type Stage,
   type Tab,
 } from "@/lib/leads";
+import { ListToolbar } from "@/components/shell/list-toolbar";
 import { NewLeadPanel } from "@/components/leads/new-lead-panel";
 import { RegionBox } from "@/components/chat/region-box";
 import { useLanguage } from "@/lib/i18n";
@@ -67,6 +72,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [origin, setOrigin] = useState<Origin>("all");
   const now = useSyncExternalStore(subscribeMinute, minuteNow, () => null);
   const view = usePreference(PREFERENCE_KEYS.leadsView) === "cards" ? "cards" : "list";
   const opener = useRef<HTMLElement | null>(null);
@@ -78,8 +84,8 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
 
   const open = leads?.find((lead) => lead.id === openId) ?? null;
   const visible = useMemo(
-    () => (leads && now !== null ? sortLeads(filterLeads(leads.filter((lead) => inTab(lead, tab, now)), query), now) : []),
-    [leads, tab, query, now],
+    () => (leads && now !== null ? sortLeads(filterLeads(leads.filter((lead) => inTab(lead, tab, now) && inOrigin(lead, origin)), query), now) : []),
+    [leads, tab, query, origin, now],
   );
 
   if (user.role !== "salesperson" && user.role !== "sales_lead") return null;
@@ -109,35 +115,37 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
   return (
     <div className="flex h-full gap-6">
       <div className={`flex min-w-0 flex-1 flex-col gap-4 ${open || adding ? "max-md:hidden" : ""}`}>
-        <div className="flex flex-wrap items-center gap-3">
-          <SlideGroup kind="pill" active={view} role="group" aria-label={l.view} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
-            {(["cards", "list"] as const).map((name) => {
-              const Icon = name === "cards" ? LayoutGrid : List;
-              const on = view === name;
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => writePreference(PREFERENCE_KEYS.leadsView, name)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm ${on ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
-                >
-                  <Icon aria-hidden className="size-4" />
-                  {l[name]}
-                </button>
-              );
-            })}
-          </SlideGroup>
-          <button type="button" className="btn btn-compact order-last ml-auto inline-flex items-center gap-1.5 sm:order-none sm:ml-0" onClick={() => { setOpenId(null); setAdding(true); }}>
+        {/* Same layout as Services: the view switch on top left, then the shared toolbar. */}
+          <SlideGroup kind="pill" active={view} role="group" aria-label={l.view} className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
+  {(["cards", "list"] as const).map((name) => {
+    const Icon = name === "cards" ? LayoutGrid : List;
+    const on = view === name;
+    return (
+      <button
+        key={name}
+        type="button"
+        aria-pressed={on}
+        onClick={() => writePreference(PREFERENCE_KEYS.leadsView, name)}
+        className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm ${on ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+      >
+        <Icon aria-hidden className="size-4" />
+        {l[name]}
+      </button>
+    );
+  })}
+</SlideGroup>
+        <ListToolbar
+          search={{ value: query, onChange: setQuery, placeholder: l.search }}
+          chips={ORIGINS.map((key) => ({ key, label: l.origins[key], count: leads.filter((lead) => inTab(lead, tab, now) && inOrigin(lead, key)).length }))}
+          active={origin}
+          onPick={setOrigin}
+          chipsLabel={l.originLabel}
+        >
+          <button type="button" className="btn btn-compact" onClick={() => { setOpenId(null); setAdding(true); }}>
             <Plus aria-hidden className="size-4" />
             {l.newLead.button}
           </button>
-          <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-64">
-            <span className="sr-only">{l.search}</span>
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-            <input className="field !min-h-10 !pl-9" type="search" value={query} placeholder={l.search} onChange={(e) => setQuery(e.target.value)} />
-          </label>
-        </div>
+        </ListToolbar>
 
         <div role="tablist" aria-label={l.tabsLabel} className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
           {TABS.map((name) => (
@@ -189,6 +197,17 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
 }
 
 type ViewProps = { leads: Lead[]; now: number; openId: string | null; onSelect: (lead: Lead, element: HTMLElement) => void };
+
+/** Small pill: did the team add this lead, or did the client come by themselves. */
+function OriginTag({ lead }: { lead: Lead }) {
+  const { t } = useLanguage();
+  const team = originOf(lead) === "team";
+  return (
+    <span className={`mr-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${team ? "bg-inset text-muted" : "bg-soft text-accent"}`}>
+      {t.leads.originTag[originOf(lead)]}
+    </span>
+  );
+}
 
 function Avatar({ name, size }: { name: string; size: number }) {
   return (
@@ -293,7 +312,7 @@ function ListView({ leads, now, openId, onSelect, narrow }: ViewProps & { narrow
                 <Avatar name={lead.contact_name} size={34} />
                 <span className="min-w-0">
                   <b className="block truncate">{lead.contact_name}</b>
-                  <span className="text-sm text-muted">{lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
+                  <span className="text-sm text-muted"><OriginTag lead={lead} /> {lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
                 </span>
               </span>
               <span className={`truncate text-muted ${hide}`}>{names(lead) || "-"}</span>
@@ -327,7 +346,7 @@ function CardsView({ leads, now, openId, onSelect }: ViewProps) {
               <Avatar name={lead.contact_name} size={40} />
               <span className="mr-auto min-w-0">
                 <b className="block truncate text-base">{lead.contact_name}</b>
-                <span className="text-sm text-muted">{lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
+                <span className="text-sm text-muted"><OriginTag lead={lead} /> {lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
               </span>
               <span className="text-sm"><StageLabel stage={lead.stage} /></span>
             </span>

@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight, Plus, Search, X } from "lucide-react";
+import { ListToolbar } from "@/components/shell/list-toolbar";
+import { ChevronRight, Plus, X } from "lucide-react";
 import { InfoTip } from "@/components/info-tip";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -121,42 +122,22 @@ export function TasksTab({
 
   return (
     <div className="flex flex-col gap-4 pb-24">
-      <div className="flex flex-wrap items-center gap-3">
-        <InfoTip label={k.help} size={16} className="[&>button]:border [&>button]:border-line">
-          {k.intro.replace("{n}", String(SECONDS_TYPED))}
-        </InfoTip>
-        <label className="relative min-w-0 max-w-xs flex-1">
-          <span className="sr-only">{k.search}</span>
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-          />
-          <input
-            className="field w-full !pl-9"
-            value={query}
-            placeholder={k.searchPh}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <div role="group" aria-label={k.part} className="flex flex-wrap gap-2">
-          {(["all", ...TASK_PARTS] as const).map((p) => {
-            const n = p === "all" ? matches.length : countOf(p);
-            const on = part === p;
-            return (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setPart(p)}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
-              >
-                {p === "all" ? k.all : k.parts[p]}
-                <span className="font-normal tabular-nums opacity-70">{n}</span>
-              </button>
-            );
-          })}
-        </div>
-        <span className="flex-1" />
+      <ListToolbar
+        search={{ value: query, onChange: setQuery, placeholder: k.searchPh, label: k.search }}
+        chips={(["all", ...TASK_PARTS] as const).map((p) => ({
+          key: p,
+          label: p === "all" ? k.all : k.parts[p],
+          count: p === "all" ? matches.length : countOf(p),
+        }))}
+        active={part}
+        onPick={setPart}
+        chipsLabel={k.part}
+        lead={
+          <InfoTip label={k.help} size={16} className="[&>button]:border [&>button]:border-line">
+            {k.intro.replace("{n}", String(SECONDS_TYPED))}
+          </InfoTip>
+        }
+      >
         <button
           type="button"
           className="btn btn-compact"
@@ -165,7 +146,7 @@ export function TasksTab({
           <Plus aria-hidden className="size-4" />
           {k.add}
         </button>
-      </div>
+      </ListToolbar>
 
       {tasks.length === 0 ? (
         <p className="rounded-[14px] border border-line bg-card p-4 text-muted">

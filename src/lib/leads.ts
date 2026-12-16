@@ -58,6 +58,12 @@ export const normalize = (row: LeadRow): Lead => {
   };
 };
 
+/** Who started the lead: the team added it by hand, or the client came through the app. */
+export const ORIGINS = ["all", "team", "client"] as const;
+export type Origin = (typeof ORIGINS)[number];
+export const originOf = (lead: Lead): "team" | "client" => (lead.source === "manual" ? "team" : "client");
+export const inOrigin = (lead: Lead, origin: Origin) => origin === "all" || originOf(lead) === origin;
+
 export const isOpen = (lead: Lead) => lead.stage !== "won" && lead.stage !== "lost";
 
 const DAY = 86_400_000;
