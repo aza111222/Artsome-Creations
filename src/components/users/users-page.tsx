@@ -75,7 +75,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
     change(() => createClient().rpc("admin_set_user_roles", { p_user: user.id, p_roles: roles }), "saved");
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <SlideGroup kind="line" active={tab} className="flex gap-7 border-b border-line">
         {(["users", "access"] as const).map((item) => (
           <button

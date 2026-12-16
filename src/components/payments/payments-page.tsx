@@ -128,7 +128,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
   const tabs: Tab[] = ["submitted", "received", "rejected"];
   const toCheck = lists.submitted?.length ?? 0;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+    <div className="mx-auto flex max-w-5xl flex-col gap-4">
       {/* Same layout as Services and Leads: title and view switch first, then the shared toolbar (search on the left), tabs under it. */}
       <div className="flex flex-wrap items-center gap-3">
         {tab === "submitted" ? (
