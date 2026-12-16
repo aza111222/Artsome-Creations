@@ -1,7 +1,7 @@
 # STATUS — roz ka haal (70 lines se kam)
 
 <!-- progress:auto -->
-**Progress:** Task 8/9 (89%) · Plan 0/6 (0%)
+**Progress:** Task 8/9 (89%) · Plan 1/6 (17%)
 <!-- /progress:auto -->
 
 > Percent checkboxes se compute hota hai. Manually change mat karo.
@@ -10,12 +10,13 @@
 ## Plan (tarteeb; kaam khatam hote hi `[x]`)
 - [ ] 1. 6b-3 ka asal accounts se online test
 - [ ] 2. 6b-3 baqi: "Send to sales" + brief reference images
-- [ ] 3. 6b-4: "New lead" form
+- [x] 3. 6b-4: "New lead" form + lead source (invite link baqi)
 - [ ] 4. 6b-5: Sale Lead team page
 - [ ] 5. 6b-6: Reports
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
+- (16 Dec) 6b-4: New lead form + lead source PR (DB online `new_lead_source`). Details `HANDOFF.md` 00000000000000. Baqi: invite link.
 - (16 Dec) Quote round: live refresh PR (client + salesperson panels), details `HANDOFF.md` 000000000000. Baqi: PM chunne ki screen (Owner), purane DB tests, add-on price rule (Aza).
 - (15 Dec) Session band: PR #54-#59 merged. Agla qadam: Aza ka live feedback, phir quote round (design pehle). Details `HANDOFF.md` "START HERE".
 - (14 Dec baad) Edit service naya look: chhota Summary + See details, grouped steps + icons, step tap se task panel, Quick fill (price/minimum %), Services click wapas list (details `HANDOFF.md` 0000). Baqi: task icon save (DB column, ijazat), Aza ka live test.
