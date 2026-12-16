@@ -14,7 +14,10 @@ import {
   countTab,
   daysIn,
   filterLeads,
+  inOrigin,
   inTab,
+  originOf,
+  ORIGINS,
   isUrgent,
   money,
   nextStep,
@@ -22,6 +25,7 @@ import {
   shortDate,
   sortLeads,
   type Lead,
+  type Origin,
   type Stage,
   type Tab,
 } from "@/lib/leads";
@@ -67,6 +71,7 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [origin, setOrigin] = useState<Origin>("all");
   const now = useSyncExternalStore(subscribeMinute, minuteNow, () => null);
   const view = usePreference(PREFERENCE_KEYS.leadsView) === "cards" ? "cards" : "list";
   const opener = useRef<HTMLElement | null>(null);
@@ -78,8 +83,8 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
 
   const open = leads?.find((lead) => lead.id === openId) ?? null;
   const visible = useMemo(
-    () => (leads && now !== null ? sortLeads(filterLeads(leads.filter((lead) => inTab(lead, tab, now)), query), now) : []),
-    [leads, tab, query, now],
+    () => (leads && now !== null ? sortLeads(filterLeads(leads.filter((lead) => inTab(lead, tab, now) && inOrigin(lead, origin)), query), now) : []),
+    [leads, tab, query, origin, now],
   );
 
   if (user.role !== "salesperson" && user.role !== "sales_lead") return null;
@@ -109,7 +114,32 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
   return (
     <div className="flex h-full gap-6">
       <div className={`flex min-w-0 flex-1 flex-col gap-4 ${open || adding ? "max-md:hidden" : ""}`}>
+        {/* Same toolbar as Services and Tasks: search and chips on the left, actions on the right. */}
         <div className="flex flex-wrap items-center gap-3">
+          <label className="relative min-w-0 max-w-xs flex-1 max-sm:max-w-none max-sm:basis-full">
+            <span className="sr-only">{l.search}</span>
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+            <input className="field w-full !pl-9" type="search" value={query} placeholder={l.search} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <div role="group" aria-label={l.originLabel} className="flex flex-wrap gap-2">
+            {ORIGINS.map((key) => {
+              const on = origin === key;
+              const count = leads.filter((lead) => inTab(lead, tab, now) && inOrigin(lead, key)).length;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setOrigin(key)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
+                >
+                  {l.origins[key]}
+                  <span className="font-normal tabular-nums opacity-70">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="flex-1" />
           <SlideGroup kind="pill" active={view} role="group" aria-label={l.view} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
             {(["cards", "list"] as const).map((name) => {
               const Icon = name === "cards" ? LayoutGrid : List;
@@ -128,15 +158,10 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
               );
             })}
           </SlideGroup>
-          <button type="button" className="btn btn-compact order-last ml-auto inline-flex items-center gap-1.5 sm:order-none sm:ml-0" onClick={() => { setOpenId(null); setAdding(true); }}>
+          <button type="button" className="btn btn-compact" onClick={() => { setOpenId(null); setAdding(true); }}>
             <Plus aria-hidden className="size-4" />
             {l.newLead.button}
           </button>
-          <label className="relative min-w-0 flex-1 sm:ml-auto sm:max-w-64">
-            <span className="sr-only">{l.search}</span>
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-            <input className="field !min-h-10 !pl-9" type="search" value={query} placeholder={l.search} onChange={(e) => setQuery(e.target.value)} />
-          </label>
         </div>
 
         <div role="tablist" aria-label={l.tabsLabel} className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
@@ -189,6 +214,17 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
 }
 
 type ViewProps = { leads: Lead[]; now: number; openId: string | null; onSelect: (lead: Lead, element: HTMLElement) => void };
+
+/** Small pill: did the team add this lead, or did the client come by themselves. */
+function OriginTag({ lead }: { lead: Lead }) {
+  const { t } = useLanguage();
+  const team = originOf(lead) === "team";
+  return (
+    <span className={`mr-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${team ? "bg-inset text-muted" : "bg-soft text-accent"}`}>
+      {t.leads.originTag[originOf(lead)]}
+    </span>
+  );
+}
 
 function Avatar({ name, size }: { name: string; size: number }) {
   return (
@@ -293,7 +329,7 @@ function ListView({ leads, now, openId, onSelect, narrow }: ViewProps & { narrow
                 <Avatar name={lead.contact_name} size={34} />
                 <span className="min-w-0">
                   <b className="block truncate">{lead.contact_name}</b>
-                  <span className="text-sm text-muted">{lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
+                  <span className="text-sm text-muted"><OriginTag lead={lead} /> {lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
                 </span>
               </span>
               <span className={`truncate text-muted ${hide}`}>{names(lead) || "-"}</span>
@@ -327,7 +363,7 @@ function CardsView({ leads, now, openId, onSelect }: ViewProps) {
               <Avatar name={lead.contact_name} size={40} />
               <span className="mr-auto min-w-0">
                 <b className="block truncate text-base">{lead.contact_name}</b>
-                <span className="text-sm text-muted">{lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
+                <span className="text-sm text-muted"><OriginTag lead={lead} /> {lead.lead_source ? l.leadSources[lead.lead_source] : l.sourceNames[lead.source]}</span>
               </span>
               <span className="text-sm"><StageLabel stage={lead.stage} /></span>
             </span>
