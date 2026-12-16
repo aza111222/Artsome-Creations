@@ -38,6 +38,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Task } from "@/lib/tasks";
 import { PricingSettings } from "./pricing-settings";
 import { ServicePanel } from "./service-panel";
+import { UsdUpdatePanel, type UsdChange } from "./usd-update-panel";
 import { SetTargetDialog } from "./set-target-dialog";
 import { TestOrderPanel } from "./test-order-panel";
 import { openDialog,
@@ -219,7 +220,7 @@ export function RatesTab({
   // USD list from the PKR list: + the abroad %, at the dollar rate. Fills the boxes; the Owner still checks and saves.
   const canFill = costs.usdRate != null && costs.markup != null;
   const rolling = useRef<ReturnType<typeof rollNumbers>>(undefined);
-  function fillUsd() {
+  function fillUsd(only?: string[]) {
     // Targets for every row that has PKR prices; the numbers then roll from the old USD to the new one.
     const keys: string[] = [];
     const from: number[] = [];
@@ -227,6 +228,7 @@ export function RatesTab({
     // The USD order fee follows the PKR order fee the same way.
     const feeUsd: Record<string, Fee> = {};
     for (const row of rows) {
+      if (only && !only.includes(row.key)) continue;
       const pf = fees[row.key]?.pkr;
       const fp = pf ? toUsd(pf.price, costs) : null;
       const fm = pf ? toUsd(pf.min, costs) : null;
@@ -296,6 +298,32 @@ export function RatesTab({
       const want = toUsd(parseMoney(pkr[f]), costs);
       return want != null && parseMoney(drafts.USD[row.key][f]) !== want;
     });
+  });
+  // The "Update USD prices" panel: what each stale service would become (standard order, fee included, like the list).
+  const [usdOpen, setUsdOpen] = useState(false);
+  function openUsd() {
+    if (!canFill) return toast(r.fill.notSet);
+    setUsdOpen(true);
+  }
+  const usdChanges: UsdChange[] = staleUsd.flatMap((row) => {
+    const pkr = drafts.PKR[row.key];
+    const f = fees[row.key];
+    const q = orderQty(row.unit);
+    const wantFee = { price: (f?.pkr && toUsd(f.pkr.price, costs)) ?? f?.usd?.price ?? 0, min: (f?.pkr && toUsd(f.pkr.min, costs)) ?? f?.usd?.min ?? 0 };
+    const nowFee = f?.usd ?? { price: 0, min: 0 };
+    const wl = toUsd(parseMoney(pkr.low), costs);
+    const wm = toUsd(parseMoney(pkr.min), costs);
+    if (wl == null || wm == null) return [];
+    const nowL = parseMoney(drafts.USD[row.key].low) ?? 0;
+    const nowM = parseMoney(drafts.USD[row.key].min) ?? 0;
+    return [
+      {
+        key: row.key,
+        name: nameOf(row),
+        price: { from: orderPrice(nowL, nowFee.price, q), to: orderPrice(wl, wantFee.price, q) },
+        min: { from: orderPrice(nowM, nowFee.min, q), to: orderPrice(wm, wantFee.min, q) },
+      },
+    ];
   });
   // USD follows PKR (+ abroad %) while it matches that rule; a USD typed by hand in the panel stays as it is.
   function edit(key: string, field: Field, value: string) {
@@ -499,9 +527,18 @@ export function RatesTab({
         onSaved={() => reloadAll(r.cost.saved)}
         staleUsd={staleUsd.length}
         busy={busy}
-        onFillUsd={() => (canFill ? fillUsd() : toast(r.fill.notSet))}
+        onFillUsd={openUsd}
         onSetTarget={openTarget}
       />
+
+      {usdOpen ? (
+        <UsdUpdatePanel
+          changes={usdChanges}
+          onUpdate={(key) => fillUsd([key])}
+          onUpdateAll={(keys) => fillUsd(keys)}
+          onClose={() => setUsdOpen(false)}
+        />
+      ) : null}
 
       {/* Search, filters and the main buttons, right above the list they work on (same look as the Tasks tab). */}
       <div className="flex flex-wrap items-center gap-3">

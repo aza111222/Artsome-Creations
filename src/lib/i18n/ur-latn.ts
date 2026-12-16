@@ -985,6 +985,18 @@ const urLatn: Dictionary = {
         failed: "Save nahi hua: {what}. Baqi sab save ho gaya.",
       },
     },
+    usdPanel: {
+      title: "USD prices update karein",
+      intro: "{n} services ki USD price ab PKR + bahar ke % se match nahi karti.",
+      none: "Saari USD prices PKR se match karti hain.",
+      price: "Price",
+      min: "Minimum",
+      update: "Update",
+      updated: "Ho gayi",
+      updateAll: "Sab update karein ({n})",
+      close: "Band karein",
+      note: "Update sirf list ke boxes bharta hai. Rakhne ke liye wahan Save dabayein.",
+    },
     fill: {
       rule: "USD = PKR + {pct}%, Rs {rate} fi dollar, poore dollar tak upar round.",
       button: "PKR se USD bharein",

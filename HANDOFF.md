@@ -4,6 +4,8 @@
 
 ---
 
+## 00000000000. 16 Dec — Update USD prices panel (PR "USD update panel")
+"Update USD prices" ab right side panel kholta hai (`usd-update-panel.tsx`): har stale service ka Price/Minimum $ purana → naya, har line par Update, neeche "Update all". Sirf list ke boxes bharta hai (fillUsd(only keys)); Save list bar se. DB change nahi.
 ## 0000000000. 16 Dec — Minimum % edit + refresh Services par wapas (PR "Min % and refresh")
 - Pricing settings Edit sheet mein ab **Minimum profit %** (Target ke baraber, 0 se target tak). Card mein bhi chip. DB change nahi (`save_profit_settings` pehle se `lowest` leta tha).
 - **Root cause (refresh bug):** bare `router.refresh()` Suspense fallback dikha deta tha, `SettingsPage` remount hota aur `view` state "services" par reset. Fix: sab settings files mein `startTransition(() => router.refresh())`; plus Services/Tasks choice `sessionStorage` (`artsome.settings.view`) mein yaad.
