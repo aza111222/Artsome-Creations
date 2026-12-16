@@ -98,6 +98,7 @@ const en = {
     tabUsers: "All users",
     tabAccess: "Role access",
     search: "Search name or email",
+    filters: "Filter users",
     all: "All",
     staff: "Staff",
     clients: "Clients",

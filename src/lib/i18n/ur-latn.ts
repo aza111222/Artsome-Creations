@@ -100,6 +100,7 @@ const urLatn: Dictionary = {
     tabUsers: "Sab users",
     tabAccess: "Role ki ijazat",
     search: "Naam ya email dhoondein",
+    filters: "Users filter karein",
     all: "Sab",
     staff: "Staff",
     clients: "Clients",

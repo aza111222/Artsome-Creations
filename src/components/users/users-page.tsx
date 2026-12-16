@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { NO_DETAILS, type Details } from "@/lib/profile";
 import { filterUsers, userError, type UserFilter, type UserRow } from "@/lib/users";
 import { AccessTable } from "./access-table";
+import { ListToolbar } from "@/components/shell/list-toolbar";
 import { UserPanel } from "./user-panel";
 import { openDialog, closeDialog, Collapse, onDialogCancel, SlideGroup, toast } from "@/lib/motion";
 
@@ -73,8 +74,6 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
   const saveRoles = (user: UserRow, roles: Role[]) =>
     change(() => createClient().rpc("admin_set_user_roles", { p_user: user.id, p_roles: roles }), "saved");
 
-  const chip = "min-h-11 rounded-full border border-line px-4 font-semibold aria-pressed:border-soft aria-pressed:bg-soft aria-pressed:text-accent";
-
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <SlideGroup kind="line" active={tab} className="flex gap-7 border-b border-line">
@@ -104,23 +103,13 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
         <div className="flex flex-col gap-5">
           {/* The open person shows in a side sheet over the list. */}
           <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <input
-                type="search"
-                className="field flex-[1_1_220px] !bg-card"
-                placeholder={u.search}
-                aria-label={u.search}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              <div className="flex flex-wrap gap-1.5">
-                {FILTERS.map((item) => (
-                  <button key={item} type="button" className={chip} aria-pressed={filter === item} onClick={() => setFilter(item)}>
-                    {u[item]}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <ListToolbar
+              search={{ value: search, onChange: setSearch, placeholder: u.search }}
+              chips={FILTERS.map((key) => ({ key, label: u[key], count: filterUsers(users, search, key).length }))}
+              active={filter}
+              onPick={setFilter}
+              chipsLabel={u.filters}
+            />
 
             {shown.length === 0 ? (
               <div className="rounded-[14px] border border-dashed border-line p-5">

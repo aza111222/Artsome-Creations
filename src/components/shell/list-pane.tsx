@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useState } from "react";
 import { ConversationList } from "@/components/chat/conversation-list";
 import { SettingsNav } from "@/components/settings/settings-nav";
@@ -25,26 +26,29 @@ function SearchList({ kind }: { kind: keyof typeof FILTERS }) {
 
   return (
     <aside aria-label={searchLabel} className="enter flex h-full w-full flex-col gap-3 overflow-y-auto p-3 md:w-[299px]">
-      <input
-        type="search"
-        name="search"
-        autoComplete="off"
-        className="field"
-        aria-label={searchLabel}
-        placeholder={searchLabel}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
+      <label className="relative block">
+        <span className="sr-only">{searchLabel}</span>
+        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+        <input
+          type="search"
+          name="search"
+          autoComplete="off"
+          className="field w-full !pl-9"
+          placeholder={searchLabel}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </label>
       {kind === "messages" ? <ConversationList query={query} /> : null}
       {FILTERS[kind].length ? (
-      <div role="group" aria-label={t.lists.filters} className="flex flex-wrap gap-1">
+      <div role="group" aria-label={t.lists.filters} className="flex flex-wrap gap-2">
         {FILTERS[kind].map((name) => (
           <button
             key={name}
             type="button"
             aria-pressed={filter === name}
             onClick={() => setFilter(name)}
-            className="min-h-11 rounded-full px-3.5 text-sm font-semibold text-muted transition-colors hover:text-text aria-pressed:bg-soft aria-pressed:text-accent"
+            className="inline-flex min-h-9 items-center rounded-full bg-inset px-3.5 text-sm font-semibold text-muted transition-colors hover:text-text aria-pressed:bg-text aria-pressed:text-card"
           >
             {t.lists[name]}
           </button>
