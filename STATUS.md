@@ -16,6 +16,7 @@
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
+- (16 Dec) Quote round: live refresh PR (client + salesperson panels), details `HANDOFF.md` 000000000000. Baqi: PM chunne ki screen (Owner), purane DB tests, add-on price rule (Aza).
 - (15 Dec) Session band: PR #54-#59 merged. Agla qadam: Aza ka live feedback, phir quote round (design pehle). Details `HANDOFF.md` "START HERE".
 - (14 Dec baad) Edit service naya look: chhota Summary + See details, grouped steps + icons, step tap se task panel, Quick fill (price/minimum %), Services click wapas list (details `HANDOFF.md` 0000). Baqi: task icon save (DB column, ijazat), Aza ka live test.
 - (14 Dec) PR #53 merged: Edit service poora page + Add steps / Difficulty panels + phone (details `HANDOFF.md` section 000). Aza ka live test baqi. Agla: quote round (design board pehle).

@@ -37,11 +37,13 @@ type Props = {
   order?: OrderData | null;
   onOrderChange?: () => Promise<void>;
   focusQuote?: number;
+  /** Goes up when a live line (quote accepted, advance received...) arrives, so the Quote tab reads again. */
+  refreshKey?: number;
   className?: string;
 };
 
 /** Staff build and send the brief here. The client reads it and confirms or asks for changes. */
-export function BriefPanel({ leadId, side, region = null, brief, items, editable, onClose, act, onChanged, error, leadOpen, sent = null, order = null, onOrderChange, focusQuote = 0, className = "" }: Props) {
+export function BriefPanel({ leadId, side, region = null, brief, items, editable, onClose, act, onChanged, error, leadOpen, sent = null, order = null, onOrderChange, focusQuote = 0, refreshKey = 0, className = "" }: Props) {
   const { t } = useLanguage();
   const p = t.chat.brief;
   const [editing, setEditing] = useState(false);
@@ -110,7 +112,7 @@ export function BriefPanel({ leadId, side, region = null, brief, items, editable
       {side === "client" && !clientQuote ? <p className="-mt-3 text-sm text-muted">{p.clientIntro}</p> : null}
 
       {quote ? (
-        <QuotePanel leadId={leadId} brief={brief} leadOpen={leadOpen} onPill={setPill} />
+        <QuotePanel leadId={leadId} brief={brief} leadOpen={leadOpen} onPill={setPill} refreshKey={refreshKey} />
       ) : clientOrder ? (
         <div className="flex flex-col gap-5">
           <ClientOrder order={clientOrder} reload={onOrderChange ?? (async () => {})} />

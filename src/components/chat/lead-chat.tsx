@@ -67,6 +67,8 @@ export function LeadChat(props: LeadChatProps) {
   const refreshOrder = useCallback(async () => {
     await Promise.all([reloadQuote(), reloadOrder()]);
   }, [reloadQuote, reloadOrder]);
+  // Counts live system lines (quote sent or accepted, advance received...), so open panels read the database again.
+  const [liveTick, setLiveTick] = useState(0);
   const [focusQuote, setFocusQuote] = useState(0);
   const viewQuote = () => {
     openPanel(true);
@@ -118,19 +120,25 @@ export function LeadChat(props: LeadChatProps) {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "lead_messages", filter: `lead_id=eq.${leadId}` }, (payload) => {
         const row = payload.new as Message;
         setMessages((current) => mergeMessages(current, [row]));
-        if (row.kind !== "text") void refreshBrief();
+        if (row.kind !== "text") {
+          void refreshBrief();
+          setLiveTick((n) => n + 1);
+          if (side === "client") void refreshOrder();
+        }
       })
       .subscribe();
     const onFocus = () => {
       void refreshMessages();
       void refreshBrief();
+      setLiveTick((n) => n + 1);
+      if (side === "client") void refreshOrder();
     };
     window.addEventListener("focus", onFocus);
     return () => {
       window.removeEventListener("focus", onFocus);
       void supabase.removeChannel(channel);
     };
-  }, [leadId, refreshBrief, refreshMessages]);
+  }, [leadId, side, refreshBrief, refreshMessages, refreshOrder]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
@@ -325,6 +333,7 @@ export function LeadChat(props: LeadChatProps) {
             await refreshMessages();
           }}
           focusQuote={focusQuote}
+          refreshKey={liveTick}
         />
       ) : null}
 

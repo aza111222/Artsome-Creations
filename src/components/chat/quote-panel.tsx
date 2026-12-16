@@ -9,7 +9,7 @@ import { useCurrentUser } from "@/components/current-user";
 import type { ChatBrief } from "@/lib/chat";
 import { useLanguage } from "@/lib/i18n";
 import { CurrencyContext, useCur, useMoney } from "@/lib/money";
-import type { Currency } from "@/lib/order";
+import { cash, type Currency } from "@/lib/order";
 import {
   DISCOUNT_REASONS,
   QUOTE_COLUMNS,
@@ -48,7 +48,7 @@ type Loaded = { currency: Currency; region: LeadRegion; saved: SavedQuote | null
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Salesperson's quote, as a short checklist. Numbers always come from the database (preview_quote). */
-export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string; brief: ChatBrief | null; leadOpen: boolean; onPill: (text: string | null) => void }) {
+export function QuotePanel({ leadId, brief, leadOpen, onPill, refreshKey = 0 }: { leadId: string; brief: ChatBrief | null; leadOpen: boolean; onPill: (text: string | null) => void; refreshKey?: number }) {
   const { t } = useLanguage();
   const q = t.quote;
   const [loaded, setLoaded] = useState<Loaded | "loading" | "error">("loading");
@@ -112,7 +112,7 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
     // Loading from the database is the effect's job; state is set when the answer arrives.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-  }, [load, brief?.status]);
+  }, [load, brief?.status, refreshKey]);
 
   if (loaded === "loading") return <p className="py-10 text-center text-muted" role="status">{q.loading}</p>;
   if (loaded === "error")
@@ -130,13 +130,13 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill }: { leadId: string
           <RegionBox leadId={leadId} region={loaded.region} onChanged={load} />
         </div>
       ) : null}
-      <QuoteBody key={`${loaded.saved?.id ?? "new"}-${loaded.saved?.status ?? ""}`} leadId={leadId} brief={brief} leadOpen={leadOpen} data={loaded} reload={load} onPill={onPill} />
+      <QuoteBody key={`${loaded.saved?.id ?? "new"}-${loaded.saved?.status ?? ""}`} leadId={leadId} brief={brief} leadOpen={leadOpen} data={loaded} reload={load} onPill={onPill} refreshKey={refreshKey} />
       </CatalogContext.Provider>
     </CurrencyContext.Provider>
   );
 }
 
-function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: string; brief: ChatBrief | null; leadOpen: boolean; data: Loaded; reload: () => Promise<void>; onPill: (text: string | null) => void }) {
+function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill, refreshKey = 0 }: { refreshKey?: number; leadId: string; brief: ChatBrief | null; leadOpen: boolean; data: Loaded; reload: () => Promise<void>; onPill: (text: string | null) => void }) {
   const money = useMoney();
   const { t } = useLanguage();
   const q = t.quote;
@@ -303,7 +303,7 @@ function QuoteBody({ leadId, brief, leadOpen, data, reload, onPill }: { leadId: 
     </p>
   ) : null;
 
-  if (saved?.status === "accepted") return <StaffOrder leadId={leadId} />;
+  if (saved?.status === "accepted") return <StaffOrder leadId={leadId} refreshKey={refreshKey} />;
 
   if (decides && saved)
     return <QuoteApproval saved={saved} rows={data.rows} units={units} maxPct={numbers.maxPct} isOwner={role === "owner"} reload={reload} />;
@@ -1127,11 +1127,14 @@ function Stepper({ label, value, min, max, less, more, onChange }: { label: stri
 }
 
 /** After the client accepts: where the order stands, for the Salesperson, Sale Lead and Owner. */
-function StaffOrder({ leadId }: { leadId: string }) {
-  const money = useMoney();
+function StaffOrder({ leadId, refreshKey = 0 }: { leadId: string; refreshKey?: number }) {
   const { t } = useLanguage();
   const o = t.staffOrder;
-  const { order } = useOrder(leadId, true);
+  const { order, reload } = useOrder(leadId, true);
+  useEffect(() => {
+    // A live line arrived (advance received, project started): read the order again.
+    if (refreshKey > 0) void reload();
+  }, [refreshKey, reload]);
   if (!order) return <p className="py-10 text-center text-muted" role="status">{t.quote.loading}</p>;
   const step = order.status === "started" ? 4 : 2;
   return (
@@ -1144,11 +1147,11 @@ function StaffOrder({ leadId }: { leadId: string }) {
       </p>
       <p className="flex justify-between text-sm">
         <span className="text-muted">{t.order.total}</span>
-        <b className="tabular-nums">{money(Number(order.total))}</b>
+        <b className="tabular-nums">{cash(Number(order.total), order.currency)}</b>
       </p>
       <p className="flex justify-between text-sm">
         <span className="text-muted">{t.order.advance.replace("{pct}", String(Number(order.advance_pct)))}</span>
-        <b className="tabular-nums">{money(Number(order.advance_amount))}</b>
+        <b className="tabular-nums">{cash(Number(order.advance_amount), order.currency)}</b>
       </p>
       {order.status === "advance_rejected" && order.payment?.note ? (
         <div className="rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-text">
