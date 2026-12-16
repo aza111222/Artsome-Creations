@@ -18,7 +18,7 @@ import { canManageUsers } from "@/lib/roles";
 import { openDialog, closeDialog, Collapse, onDialogCancel, SlideGroup, toast } from "@/lib/motion";
 
 type Message =
-  | { ok: "saved" | "detailsSaved" | "resetSent" | "turnedOff" | "turnedOn" }
+  | { ok: "saved" | "detailsSaved" | "resetSent" | "inviteSent" | "turnedOff" | "turnedOn" }
   | { error: keyof Dictionary["users"]["errors"] }
   | null;
 
@@ -47,7 +47,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
   const selected = users.find((user) => user.id === selectedId);
 
   /** Runs one change, shows the result and reloads the list from the database. */
-  async function change(request: () => PromiseLike<{ error: { message?: string } | null }>, ok: "saved" | "resetSent" | "turnedOff" | "turnedOn") {
+  async function change(request: () => PromiseLike<{ error: { message?: string } | null }>, ok: "saved" | "resetSent" | "inviteSent" | "turnedOff" | "turnedOn") {
     if (busy) return;
     setSending(true);
     setMessage(null);
@@ -219,7 +219,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
                 else toast(u.detailsSaved);
                 if (!error) startRefresh(() => router.refresh());
               }}
-              onReset={() => change(() => createClient().auth.resetPasswordForEmail(selected.email), "resetSent")}
+              onReset={() => change(() => createClient().auth.resetPasswordForEmail(selected.email), selected.last_sign_in_at ? "resetSent" : "inviteSent")}
             />
           ) : null}
         </div>

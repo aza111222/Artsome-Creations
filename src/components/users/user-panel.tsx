@@ -37,6 +37,9 @@ export function UserPanel({
   error = null,
 }: Props) {
   const sheet = useRef<HTMLDialogElement>(null);
+  /** Supabase allows one email a minute per person. */
+  const [cooling, setCooling] = useState(false);
+  const invite = !user.last_sign_in_at;
   useEffect(() => {
     const dialog = sheet.current;
     openDialog(dialog);
@@ -187,14 +190,18 @@ export function UserPanel({
 
         <div className="flex flex-col gap-2 border-t border-line pt-4">
           <h4 className="font-bold">{u.password}</h4>
-          <p className="text-sm text-muted">{u.resetHint}</p>
+          <p className="text-sm text-muted">{invite ? u.inviteHint : u.resetHint}</p>
           <button
             type="button"
             className="btn-ghost disabled:opacity-50"
-            onClick={onReset}
-            disabled={busy || user.status !== "active"}
+            onClick={() => {
+              onReset();
+              setCooling(true);
+              window.setTimeout(() => setCooling(false), 60_000);
+            }}
+            disabled={busy || cooling || user.status !== "active"}
           >
-            {u.resetSend}
+            {invite ? u.inviteSend : u.resetSend}
           </button>
         </div>
       </div>

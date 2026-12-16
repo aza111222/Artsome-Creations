@@ -8,6 +8,7 @@ export type UserRow = {
   status: "active" | "disabled";
   created_at: string;
   roles: Role[];
+  last_sign_in_at: string | null;
 };
 
 export type UserFilter = "all" | "staff" | "clients" | "off";

@@ -479,8 +479,8 @@ function rpc(name, a) {
   if (name === "add_service_output") return (serviceOutputs[a.p_key] = [...(serviceOutputs[a.p_key] ?? []), a.p_text]), null;
   if (name === "admin_list_users")
     return [
-      { id: "00000000-0000-0000-0000-0000000000a1", display_name: "Sara", email: "sara@example.com", status: "active", created_at: "2026-12-02T10:00:00Z", roles: ["owner"] },
-      { id: "u2", display_name: "Bilal Ahmed", email: "bilal@example.com", status: "active", created_at: "2026-12-03T10:00:00Z", roles: ["salesperson"] },
+      { id: "00000000-0000-0000-0000-0000000000a1", display_name: "Sara", email: "sara@example.com", status: "active", last_sign_in_at: "2026-12-04T10:00:00Z", created_at: "2026-12-02T10:00:00Z", roles: ["owner"] },
+      { id: "u2", display_name: "Bilal Ahmed", email: "bilal@example.com", status: "active", last_sign_in_at: "2026-12-04T10:00:00Z", created_at: "2026-12-03T10:00:00Z", roles: ["salesperson"] },
       { id: "u3", display_name: "Hina Khan", email: "hina@example.com", status: "active", created_at: "2026-12-03T11:00:00Z", roles: ["pm", "artist"] },
       { id: "u4", display_name: "Client One", email: "client@example.com", status: "disabled", created_at: "2026-12-04T10:00:00Z", roles: ["client"] },
     ];
