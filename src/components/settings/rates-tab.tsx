@@ -1,6 +1,7 @@
 "use client";
 
-import { CircleHelp, MoreHorizontal, Plus, Search, TriangleAlert } from "lucide-react";
+import { ListToolbar } from "@/components/shell/list-toolbar";
+import { CircleHelp, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -541,33 +542,18 @@ export function RatesTab({
       ) : null}
 
       {/* Search, filters and the main buttons, right above the list they work on (same look as the Tasks tab). */}
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="md:hidden">
-          <ListHelp markup={costs.markup ?? 0} />
-        </span>
-        <label className="relative min-w-0 max-w-xs flex-1">
-          <span className="sr-only">{r.search}</span>
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-          <input className="field w-full !pl-9" value={query} placeholder={r.searchPh} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-        <div role="group" aria-label={r.filter} className="flex flex-wrap gap-2">
-          {filters.map((f) => {
-            const on = filter === f.key;
-            return (
-              <button
-                key={f.key}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setFilter(f.key)}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
-              >
-                {f.label}
-                <span className="font-normal tabular-nums opacity-70">{f.count}</span>
-              </button>
-            );
-          })}
-        </div>
-        <span className="flex-1" />
+      <ListToolbar
+        search={{ value: query, onChange: setQuery, placeholder: r.searchPh, label: r.search }}
+        chips={filters}
+        active={filter}
+        onPick={setFilter}
+        chipsLabel={r.filter}
+        lead={
+          <span className="md:hidden">
+            <ListHelp markup={costs.markup ?? 0} />
+          </span>
+        }
+      >
         <button type="button" className="btn-ghost btn-compact" onClick={() => setTesting(true)}>
           {r.testOrder}
         </button>
@@ -575,7 +561,7 @@ export function RatesTab({
           <Plus aria-hidden className="size-4" />
           {r.addService}
         </button>
-      </div>
+      </ListToolbar>
 
       <div className="rounded-[14px] border border-line bg-card">
         <div className={`hidden gap-3 border-b border-line px-4 py-3 text-sm text-muted md:grid ${COLS}`}>

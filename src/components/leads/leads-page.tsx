@@ -1,7 +1,7 @@
 "use client";
 
 import { SlideGroup } from "@/lib/motion";
-import { Check, LayoutGrid, List, PanelRightClose, Plus, Search, TriangleAlert, Clock } from "lucide-react";
+import { Check, LayoutGrid, List, PanelRightClose, Plus, TriangleAlert, Clock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
@@ -29,6 +29,7 @@ import {
   type Stage,
   type Tab,
 } from "@/lib/leads";
+import { ListToolbar } from "@/components/shell/list-toolbar";
 import { NewLeadPanel } from "@/components/leads/new-lead-panel";
 import { RegionBox } from "@/components/chat/region-box";
 import { useLanguage } from "@/lib/i18n";
@@ -114,55 +115,37 @@ export function LeadsPage({ leads: loaded }: { leads: Lead[] | null }) {
   return (
     <div className="flex h-full gap-6">
       <div className={`flex min-w-0 flex-1 flex-col gap-4 ${open || adding ? "max-md:hidden" : ""}`}>
-        {/* Same toolbar as Services and Tasks: search and chips on the left, actions on the right. */}
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="relative min-w-0 max-w-xs flex-1 max-sm:max-w-none max-sm:basis-full">
-            <span className="sr-only">{l.search}</span>
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-            <input className="field w-full !pl-9" type="search" value={query} placeholder={l.search} onChange={(e) => setQuery(e.target.value)} />
-          </label>
-          <div role="group" aria-label={l.originLabel} className="flex flex-wrap gap-2">
-            {ORIGINS.map((key) => {
-              const on = origin === key;
-              const count = leads.filter((lead) => inTab(lead, tab, now) && inOrigin(lead, key)).length;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setOrigin(key)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
-                >
-                  {l.origins[key]}
-                  <span className="font-normal tabular-nums opacity-70">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-          <span className="flex-1" />
-          <SlideGroup kind="pill" active={view} role="group" aria-label={l.view} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
-            {(["cards", "list"] as const).map((name) => {
-              const Icon = name === "cards" ? LayoutGrid : List;
-              const on = view === name;
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => writePreference(PREFERENCE_KEYS.leadsView, name)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm ${on ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
-                >
-                  <Icon aria-hidden className="size-4" />
-                  {l[name]}
-                </button>
-              );
-            })}
-          </SlideGroup>
+        {/* Same layout as Services: the view switch on top left, then the shared toolbar. */}
+          <SlideGroup kind="pill" active={view} role="group" aria-label={l.view} className="inline-flex self-start rounded-[10px] bg-line/50 p-[3px]">
+  {(["cards", "list"] as const).map((name) => {
+    const Icon = name === "cards" ? LayoutGrid : List;
+    const on = view === name;
+    return (
+      <button
+        key={name}
+        type="button"
+        aria-pressed={on}
+        onClick={() => writePreference(PREFERENCE_KEYS.leadsView, name)}
+        className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm ${on ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+      >
+        <Icon aria-hidden className="size-4" />
+        {l[name]}
+      </button>
+    );
+  })}
+</SlideGroup>
+        <ListToolbar
+          search={{ value: query, onChange: setQuery, placeholder: l.search }}
+          chips={ORIGINS.map((key) => ({ key, label: l.origins[key], count: leads.filter((lead) => inTab(lead, tab, now) && inOrigin(lead, key)).length }))}
+          active={origin}
+          onPick={setOrigin}
+          chipsLabel={l.originLabel}
+        >
           <button type="button" className="btn btn-compact" onClick={() => { setOpenId(null); setAdding(true); }}>
             <Plus aria-hidden className="size-4" />
             {l.newLead.button}
           </button>
-        </div>
+        </ListToolbar>
 
         <div role="tablist" aria-label={l.tabsLabel} className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
           {TABS.map((name) => (
