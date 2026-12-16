@@ -2,7 +2,7 @@
 
 import { Minus, Pencil, Plus, QrCode, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { startTransition, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { openDialog, closeDialog, Collapse, d, gsap, onDialogCancel, Roll, toast, useGSAP } from "@/lib/motion";
 import type { Currency, MethodKind } from "@/lib/order";
@@ -48,7 +48,7 @@ export function PaymentsTab({ methods }: { methods: MethodRow[] }) {
     });
     setBusy(null);
     if (error) setMessage(s.methodErrors.unknown);
-    else router.refresh();
+    else startTransition(() => router.refresh());
   }
 
   return (
@@ -111,7 +111,7 @@ export function PaymentsTab({ methods }: { methods: MethodRow[] }) {
             setEditing(null);
             setMessage(null);
             toast(text);
-            router.refresh();
+            startTransition(() => router.refresh());
           }}
           onCancel={() => setEditing(null)}
         />

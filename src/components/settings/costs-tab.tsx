@@ -2,7 +2,7 @@
 
 import { AppWindow, ChevronDown, Home, Info, Minus, Monitor, Plus, Receipt, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { openDialog, closeDialog, Collapse, onDialogCancel, Roll, toast } from "@/lib/motion";
 import { contractEnded, monthDays, monthlyRs, rs, type Expense, type ExpenseKind, type Every, type HourCost, type Member, type PayType } from "@/lib/costs";
@@ -32,7 +32,7 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
   const done = (text: string) => {
     setSheet(null);
     toast(text);
-    router.refresh();
+    startTransition(() => router.refresh());
   };
   // Productivity: the four non-productive hours (typed for now), opened from the card.
   const [nonprodOpen, setNonprodOpen] = useState(false);
@@ -50,7 +50,7 @@ export function CostsTab({ expenses, team, cost, staff, shifts }: { expenses: Ex
     const { error } = await createClient().rpc("save_productivity", { p: values });
     setSavingNonprod(false);
     toast(error ? c.nonprodBad : c.nonprodSaved);
-    if (!error) router.refresh();
+    if (!error) startTransition(() => router.refresh());
   }
 
   return (

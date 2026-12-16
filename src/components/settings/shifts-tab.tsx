@@ -2,7 +2,7 @@
 
 import { Moon, Plus, Sun, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { openDialog, closeDialog, onDialogCancel, Roll, toast } from "@/lib/motion";
 import { clock, shiftEnd } from "@/lib/order";
@@ -36,7 +36,7 @@ export function ShiftsTab({ shifts, cost }: { shifts: Shift[]; cost: HourCost })
   const done = (text: string) => {
     setSheet(null);
     toast(text);
-    router.refresh();
+    startTransition(() => router.refresh());
   };
   const openHours = Math.round(((officeMinutesWeek(shifts) / 60) * 52) / 12);
   const days = officeDays(shifts);
