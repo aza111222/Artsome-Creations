@@ -41,7 +41,20 @@ export function SettingsPage({
   // Numbers count up once, only when the page opens on Services.
   const [opened, setOpened] = useState(section !== "services");
   // Services and Tasks share the Services section; the choice stays when the page reloads its data.
-  const [view, setView] = useState<"services" | "tasks">("services");
+  const [view, setViewState] = useState<"services" | "tasks">("services");
+  // Also kept for the browser tab: a refresh that remounts the page (even an automatic one) brings you back to the same tab.
+  const setView = (v: "services" | "tasks") => {
+    setViewState(v);
+    try {
+      window.sessionStorage.setItem("artsome.settings.view", v);
+    } catch {}
+  };
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after mount (the server render has no storage)
+      if (window.sessionStorage.getItem("artsome.settings.view") === "tasks") setViewState("tasks");
+    } catch {}
+  }, []);
   // A service picked from the Tasks tab: go to Services and open its panel.
   const [openKey, setOpenKey] = useState<string | null>(null);
   // While a service is open in its full-page editor, the section title and Services | Tasks switch step aside.

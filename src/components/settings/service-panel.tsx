@@ -3,7 +3,7 @@
 import { shake, SlideGroup } from "@/lib/motion";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Plus, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { parseMoney } from "@/lib/rates";
 import { ARTIST_DAY_HOURS, profitPct, suggestPrice } from "@/lib/profit";
@@ -949,7 +949,7 @@ export function ServicePanel({
                 setStepEdit(null);
                 // The step follows the task right away; the rest of the page's edits stay as they are.
                 if (saved) set({ workSteps: form.workSteps.map((w) => (w.taskId === saved.id ? stepFromTask(saved) : w)) });
-                router.refresh();
+                startTransition(() => router.refresh());
               }}
             />
           );

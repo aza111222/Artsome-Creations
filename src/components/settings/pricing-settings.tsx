@@ -97,6 +97,7 @@ export function PricingSettings({
 
       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
         <span className="mr-1 text-muted">{p.adjust}</span>
+        <Chip label={p.lowest} value={costs.lowestProfit == null ? null : `${costs.lowestProfit}%`} none={c.notSet} />
         <Chip label={p.abroad} value={costs.markup == null ? null : `+${costs.markup}%`} none={c.notSet} />
         <Chip label={p.revisions} value={costs.revisionPct == null ? null : `+${costs.revisionPct}%`} none={c.notSet} />
         <Chip label={t.rates.panel.levels.medium} value={costs.difficultyMedium == null ? null : `×${costs.difficultyMedium}`} none={c.notSet} />
@@ -126,7 +127,7 @@ function Chip({ label, value, none }: { label: string; value: string | null; non
   );
 }
 
-type Key = "rate" | "abroad" | "target" | "revisions" | "medium" | "hard";
+type Key = "rate" | "abroad" | "target" | "lowest" | "revisions" | "medium" | "hard";
 
 /** Side sheet: every pricing number in two tidy groups. Saves one by one and says which one failed. */
 function PricingSheet({ costs, onClose, onSaved }: { costs: Costs; onClose: () => void; onSaved: () => void }) {
@@ -139,6 +140,7 @@ function PricingSheet({ costs, onClose, onSaved }: { costs: Costs; onClose: () =
     rate: text(costs.usdRate),
     abroad: text(costs.markup),
     target: text(costs.targetProfit),
+    lowest: text(costs.lowestProfit),
     revisions: text(costs.revisionPct),
     medium: text(costs.difficultyMedium),
     hard: text(costs.difficultyHard),
@@ -163,6 +165,7 @@ function PricingSheet({ costs, onClose, onSaved }: { costs: Costs; onClose: () =
     const rate = read(v.rate);
     const abroad = read(v.abroad);
     const target = read(v.target);
+    const lowest = read(v.lowest);
     const revisions = read(v.revisions);
     const medium = read(v.medium);
     const hard = read(v.hard);
@@ -171,6 +174,7 @@ function PricingSheet({ costs, onClose, onSaved }: { costs: Costs; onClose: () =
     if (v.rate.trim() && (rate === null || rate <= 0)) bad.rate = true;
     if (v.abroad.trim() && (abroad === null || abroad <= 0 || abroad > 500)) bad.abroad = true;
     if (target === null || target < 1 || target > 80) bad.target = true;
+    if (lowest === null || lowest < 0 || (target !== null && lowest > target)) bad.lowest = true;
     if (revisions === null || revisions > 100) bad.revisions = true;
     if (medium === null || medium <= 1 || medium > 5) bad.medium = true;
     if (hard === null || medium === null || hard <= medium || hard > 5) bad.hard = true;
@@ -184,7 +188,7 @@ function PricingSheet({ costs, onClose, onSaved }: { costs: Costs; onClose: () =
     const steps: { label: string; run: () => PromiseLike<{ error: unknown }> }[] = [
       { label: p.usdRate, run: () => db.rpc("save_studio_costs", { p_cost: costs.manualPerHour ?? null, p_rate: rate }) },
       { label: p.abroad, run: () => db.rpc("save_abroad_markup", { p_pct: abroad }) },
-      { label: `${p.target}, ${p.revisions}`, run: () => db.rpc("save_profit_settings", { p: { target, lowest: Math.min(costs.lowestProfit ?? 15, target!), revision: revisions } }) },
+      { label: `${p.target}, ${p.lowest}, ${p.revisions}`, run: () => db.rpc("save_profit_settings", { p: { target, lowest, revision: revisions } }) },
       { label: `${p.medium}, ${p.hard}`, run: () => db.rpc("save_difficulty_settings", { p: { medium, hard } }) },
     ];
     const failedLabels: string[] = [];
@@ -291,7 +295,8 @@ function PricingSheet({ costs, onClose, onSaved }: { costs: Costs; onClose: () =
               </span>
             </div>
             {field("rate", p.usdRate, p.usdRateHint, p.errors.rate, { prefix: "Rs", suffix: "/ $1" })}
-            {field("target", p.target, p.targetHint, p.errors.target, { suffix: "%", wide: true })}
+            {field("target", p.target, p.targetHint, p.errors.target, { suffix: "%" })}
+            {field("lowest", p.lowest, p.lowestHint, p.errors.lowest, { suffix: "%" })}
           </div>
         </fieldset>
 

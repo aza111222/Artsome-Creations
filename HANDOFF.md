@@ -4,12 +4,17 @@
 
 ---
 
-## START HERE — 15 Dec ka summary (PR #54 se #59, sab merged)
+## START HERE — 15-16 Dec ka summary (PR #54 se #63, sab merged)
 Aza ke live test ke baad: Edit service compact Summary + See details, grouped steps + icons, step tap = task panel (`TaskSheet`), Quick fill Price % / Minimum %, Services menu click = list, task icons (online DB `service_tasks.icon`), Services tab par search + chips, Tasks tab par icons, `delete_task` fix (online), hover `InfoTip`, "Set all to target" mein prices / minimums ke alag switches. Details neeche sections 000000000 se 0000 tak.
 **Agla (Aza ka order):** 1) uska live test aur feedback (PR 59 ka asar deploy ke baad dekhna). 2) **Quote round**: per-order price + add-ons quote mein, salesperson ko cost/minimum na dikhe, purane quotes na badlein; add-on price rule (service ka apna add-on price recommended) Aza se tay karwao. 3) Phone design screen 5 (agar baqi). 4) Typos "Frmae"/"Aimation" Aza khud Tasks tab se theek karegi. 5) Mockup images Aza bhejegi (pehle link nahi khulta tha).
 **Aza ke rules:** Roman Urdu mein chhote jawab; PEHLE poora page design (asli app ke screenshot jaisa, HTML mock-up nahi chalta; ya asli code ka screenshot), uske "haan" par code; merge sirf "merge kardo/han krdo" par; online DB badalne se pehle decision card; har screen text Roman Urdu toggle mein bhi fit ho; hours sirf Tasks tab mein.
 Screenshots: `scripts/ui-check/shot-edit-service-v2.mjs`, `shot-lists.mjs` (next dev ko `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fake-key` ke saath, `fake-supabase.mjs` chalao).
 
+## 00000000000. 16 Dec — Update USD prices panel (PR "USD update panel")
+"Update USD prices" ab right side panel kholta hai (`usd-update-panel.tsx`): har stale service ka Price/Minimum $ purana → naya, har line par Update, neeche "Update all". Sirf list ke boxes bharta hai (fillUsd(only keys)); Save list bar se. DB change nahi.
+## 0000000000. 16 Dec — Minimum % edit + refresh Services par wapas (PR "Min % and refresh")
+- Pricing settings Edit sheet mein ab **Minimum profit %** (Target ke baraber, 0 se target tak). Card mein bhi chip. DB change nahi (`save_profit_settings` pehle se `lowest` leta tha).
+- **Root cause (refresh bug):** bare `router.refresh()` Suspense fallback dikha deta tha, `SettingsPage` remount hota aur `view` state "services" par reset. Fix: sab settings files mein `startTransition(() => router.refresh())`; plus Services/Tasks choice `sessionStorage` (`artsome.settings.view`) mein yaad.
 ## 000000000. 15 Dec — Set all to target: prices / minimums alag toggles (PR "Set target toggles")
 Ek button ("Set all to target"), preview dialog mein ab do alag switches: "Set prices to {target}%" (default on) aur "Set minimums to {lowest}%" (default off), plus "Only raise" (sirf price ke saath). Minimum akela bhi set ho sakta hai (price nahi badalti). `planTarget` mein `setPrice` option, `TargetChange.min`. Percent Pricing settings se. Minimum hamesha exact lowest par (kam bhi karta hai), kabhi price se oopar nahi.
 ## 00000000. 15 Dec — hover tips + Summary gap (PR "Info tips")
