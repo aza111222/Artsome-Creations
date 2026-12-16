@@ -983,6 +983,18 @@ const en = {
         failed: "Could not save: {what}. Everything else was saved.",
       },
     },
+    usdPanel: {
+      title: "Update USD prices",
+      intro: "{n} services have a USD price that no longer matches PKR + the abroad %.",
+      none: "All USD prices already match PKR.",
+      price: "Price",
+      min: "Minimum",
+      update: "Update",
+      updated: "Updated",
+      updateAll: "Update all ({n})",
+      close: "Close",
+      note: "Update only fills the boxes in the list. Press Save there to keep them.",
+    },
     fill: {
       rule: "USD = PKR + {pct}% at Rs {rate} a dollar, rounded up to a whole dollar.",
       button: "Fill USD from PKR",
