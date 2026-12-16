@@ -2,7 +2,7 @@
 
 import { Check, Plus, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { closeDialog, onDialogCancel, openDialog } from "@/lib/motion";
 import { useLanguage } from "@/lib/i18n";
 import { basisFor, emptyTask, hoursText, TASK_PARTS, type Task, type TaskPart } from "@/lib/tasks";
@@ -173,7 +173,7 @@ export function AddStepsPanel({
               setMade((list) => [...list, saved]);
               if (!blocked(saved)) setPicked((list) => [...list, saved.id]);
             }
-            router.refresh();
+            startTransition(() => router.refresh());
           }}
         />
       ) : null}

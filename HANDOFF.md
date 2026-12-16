@@ -4,6 +4,9 @@
 
 ---
 
+## 0000000000. 16 Dec — Minimum % edit + refresh Services par wapas (PR "Min % and refresh")
+- Pricing settings Edit sheet mein ab **Minimum profit %** (Target ke baraber, 0 se target tak). Card mein bhi chip. DB change nahi (`save_profit_settings` pehle se `lowest` leta tha).
+- **Root cause (refresh bug):** bare `router.refresh()` Suspense fallback dikha deta tha, `SettingsPage` remount hota aur `view` state "services" par reset. Fix: sab settings files mein `startTransition(() => router.refresh())`; plus Services/Tasks choice `sessionStorage` (`artsome.settings.view`) mein yaad.
 ## 000000000. 15 Dec — Set all to target: prices / minimums alag toggles (PR "Set target toggles")
 Ek button ("Set all to target"), preview dialog mein ab do alag switches: "Set prices to {target}%" (default on) aur "Set minimums to {lowest}%" (default off), plus "Only raise" (sirf price ke saath). Minimum akela bhi set ho sakta hai (price nahi badalti). `planTarget` mein `setPrice` option, `TargetChange.min`. Percent Pricing settings se. Minimum hamesha exact lowest par (kam bhi karta hai), kabhi price se oopar nahi.
 ## 00000000. 15 Dec — hover tips + Summary gap (PR "Info tips")
