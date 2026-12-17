@@ -87,7 +87,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
             key={item}
             type="button"
             aria-pressed={tab === item}
-            className="-mb-px min-h-11 border-b-2 border-transparent font-bold text-muted aria-pressed:border-btn aria-pressed:text-accent"
+            className="-mb-px min-h-11 border-b-2 border-transparent font-bold text-muted aria-pressed:border-btn aria-pressed:text-btn"
             onClick={() => {
               setTab(item);
               setMessage(null);
@@ -165,7 +165,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
                           <td className="hidden px-2 py-2 sm:table-cell">
                             <span className="flex flex-wrap gap-1.5">
                               {user.roles.map((role) => (
-                                <span key={role} className="rounded-full bg-text px-2.5 py-0.5 text-xs font-semibold text-card">{t.roles[role]}</span>
+                                <span key={role} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${role === "owner" ? "bg-soft text-accent" : "bg-line/40 text-text"}`}>{t.roles[role]}</span>
                               ))}
                             </span>
                           </td>
