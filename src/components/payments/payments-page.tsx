@@ -153,7 +153,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
         </SlideGroup>
       </div>
       <ListToolbar search={{ value: query, onChange: setQuery, placeholder: p.search }} />
-      <SlideGroup kind="line" active={tab} role="tablist" aria-label={p.title} className="flex gap-7 overflow-x-auto border-b border-line">
+      <SlideGroup kind="line" active={tab} role="tablist" aria-label={p.title} className="flex gap-7 overflow-x-auto overflow-y-hidden border-b border-line">
         {tabs.map((x) => (
           <button
             key={x}
@@ -173,7 +173,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
       </SlideGroup>
 
       {list && list.length > 0 ? (
-        <div className="-mt-1 flex items-center gap-2 overflow-x-auto pb-0.5" role="group" aria-label={p.filters}>
+        <div className="-mt-1 flex items-center gap-2 overflow-x-auto overflow-y-hidden pb-0.5" role="group" aria-label={p.filters}>
           <button type="button" className={chip} aria-pressed={!activeMethod} onClick={() => setMethod(null)}>
             {p.allMethods} {inScope.length}
           </button>
