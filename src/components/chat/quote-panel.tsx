@@ -801,7 +801,7 @@ function BudgetCard(props: {
             key={key}
             type="button"
             aria-expanded={tool === key}
-            className={`min-h-9 rounded-full border bg-card px-3 text-[13px] font-semibold transition-colors ${tool === key ? "border-btn bg-btn text-on" : "border-line hover:border-muted"}`}
+            className={`min-h-9 rounded-full border px-3 text-[13px] font-semibold transition-colors ${tool === key ? "border-chip-line bg-chip text-chip-text" : "border-line bg-card hover:border-muted"}`}
             onClick={() => setTool(tool === key ? null : key)}
           >
             {key === "match" ? q.matchBudget : q.makeSmaller}
@@ -991,7 +991,7 @@ function DifficultyAndExtras({ service, difficulty, extras, onDifficulty, onExtr
                   type="button"
                   role="radio"
                   aria-checked={level === l}
-                  className={`min-h-9 rounded-md text-sm transition-colors duration-200 ${level === l ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+                  className={`min-h-9 rounded-md text-sm transition-colors duration-200 ${level === l ? "bg-chip font-semibold text-chip-text" : "text-muted"}`}
                   onClick={() => {
                     const next = { ...difficulty };
                     if (l === "simple") delete next[part];

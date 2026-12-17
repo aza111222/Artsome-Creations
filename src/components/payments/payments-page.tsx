@@ -104,7 +104,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
   }, [inScope, activeMethod, sort]);
   const filtering = Boolean(query.trim() || activeMethod || onlyLate || (tab !== "submitted" && range !== "all"));
   const chip =
-    "min-h-9 rounded-full border border-line px-3.5 text-sm font-semibold whitespace-nowrap text-muted aria-pressed:border-btn aria-pressed:bg-btn aria-pressed:text-on";
+    "min-h-9 rounded-full border border-line px-3.5 text-sm font-semibold whitespace-nowrap text-muted aria-pressed:border-text aria-pressed:bg-text aria-pressed:text-card";
 
   async function decide(ids: string[], received: boolean, note?: string) {
     if (busy || ids.length === 0) return false;

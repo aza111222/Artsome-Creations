@@ -93,7 +93,7 @@ export function AddStepsPanel({
                 key={key}
                 type="button"
                 aria-pressed={part === key}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors ${part === key ? "bg-btn text-on" : "bg-inset text-muted hover:text-text"}`}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors ${part === key ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
                 onClick={() => setPart(key)}
               >
                 {key === "all" ? p.pickAll : t.tasks.parts[key]}

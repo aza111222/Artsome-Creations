@@ -165,7 +165,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
                           <td className="hidden px-2 py-2 sm:table-cell">
                             <span className="flex flex-wrap gap-1.5">
                               {user.roles.map((role) => (
-                                <span key={role} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${role === "owner" ? "bg-btn text-on" : "bg-line/40 text-text"}`}>{t.roles[role]}</span>
+                                <span key={role} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${role === "owner" ? "bg-chip text-chip-text" : "bg-line/40 text-text"}`}>{t.roles[role]}</span>
                               ))}
                             </span>
                           </td>

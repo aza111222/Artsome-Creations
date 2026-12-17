@@ -63,7 +63,7 @@ export function FilterChips<K extends string>({
             type="button"
             aria-pressed={on}
             onClick={() => onPick(chip.key)}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-btn text-on" : "bg-inset text-muted hover:text-text"}`}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${on ? "bg-text text-card" : "bg-inset text-muted hover:text-text"}`}
           >
             {chip.label}
             <span className="font-normal tabular-nums opacity-70">{chip.count}</span>

@@ -39,7 +39,7 @@ export function SettingsNav({
               // Already on Services (maybe inside a service): go back to its list.
               if (key === "services" && (pathname === href || pathname === "/settings")) window.dispatchEvent(new Event("settings:services-home"));
             }}
-            className={`nav-item flex-none !items-start py-2.5 ${start ? "md:bg-soft md:!text-accent" : ""}`}
+            className={`nav-item flex-none !items-start py-2.5 ${start ? "md:bg-soft md:!text-btn" : ""}`}
           >
             <Icon aria-hidden className="mt-0.5 size-5 flex-none" />
             <span className="flex min-w-0 flex-col">

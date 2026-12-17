@@ -87,7 +87,7 @@ export function BriefPanel({ leadId, side, region = null, brief, items, editable
                 type="button"
                 role="tab"
                 aria-selected={tab === key}
-                className={`font-display text-xl font-semibold transition-colors duration-200 ${tab === key ? "" : "text-muted hover:text-text"}`}
+                className={`font-display text-xl font-semibold transition-colors duration-200 ${tab === key ? "text-btn" : "text-muted hover:text-text"}`}
                 onClick={() => setTab(key)}
               >
                 {key === "brief" ? t.quote.briefTab : side === "client" && order ? t.order.tab : t.quote.tab}
