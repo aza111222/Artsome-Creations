@@ -12,10 +12,10 @@
   --on: #ffffff;
   --soft: #fbeadf;
   --accent: #b23b0a;
-  /* Selected chip (not list filters). VARIANT A: light orange. */
-  --chip: color-mix(in srgb, var(--btn) 20%, var(--card));
-  --chip-text: var(--accent);
-  --chip-line: color-mix(in srgb, var(--btn) 60%, transparent);
+  /* Selected chip (not list filters). Owner chose full orange (same as the New user button). */
+  --chip: var(--btn);
+  --chip-text: var(--on);
+  --chip-line: var(--btn);
   /* Gentle "look at this" yellow (budget gap). Not an error. */
   --warn-soft: #fdf6e4;
   --warn-line: #f1e2b8;
