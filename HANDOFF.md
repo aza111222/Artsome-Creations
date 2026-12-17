@@ -3,6 +3,10 @@
 > Last session: 14-15 Dec 2026 (Edit service naya look, icons, Services toolbar, set target switches; PRs #54-#59 merged) · pehle: 14 Dec (Edit service redesign, PR #53, 5 screens) · pehle: 13 Dec 2026 (Pricing settings card, order-price list, Set all to target; PRs #47, #48, #50 merged) · pehle: 12 Dec (PR #45) · branch `main` · working tree clean, sab push ho chuka.
 
 
+## 00000000. 17 Dec — Users tab login status (PR "Users login status")
+All users mein naya **Login** column (`login-status.tsx`): hara dot "Logged in" + aakhri login date, orange dot "Invite pending" + "Invited <date>" (`last_sign_in_at` null). Naya chip "Invite pending" (sirf active accounts; band account Off mein). Side sheet mein bhi wahi status. DB change nahi (`last_sign_in_at` pehle se aata hai). Board: /mnt/project-files/design/users-login-status-board.html. Shots: `shot-users-lists.mjs`.
+**BACKLOG (abhi code nahi, Aza ki baat):** naya user phone, address, city khud bharega (New user form mein ye fields nahi). Jab wo sab bhar de to company ko yaqeen ho ke banda verify hai, KYC/identity verification jaisi (baad mein shayad add hogi). Tay karna baqi: kaun si fields, kaunsa verified status/badge.
+
 ## 0000000. 16 Dec — Users page "New user" (PR "New user button")
 Owner/Admin Users page par "New user" dabaye: naam, email, roles (kai) -> sheet `new-user-panel.tsx`. Server route `src/app/api/users/invite/route.ts`: pehle `admin_list_users` se check (sirf active Owner/Admin), phir Supabase admin se account (email confirmed, bina password), phir purana `admin_set_user_roles` (Owner role / last-Owner rules wahi), phir `/auth/v1/recover` se "password chuno" email (Forgot password wala link). **Koi DB migration nahi.** Zaroori: Cloudflare secret `SUPABASE_SERVICE_ROLE_KEY` (Workers > artsome-creations > Settings > Variables and Secrets > Add > Secret). Bina is ke form "not set up" error deta hai. Shots: `scripts/ui-check/shot-new-user.mjs`. Test: `src/lib/invite.test.ts`. Baqi: email ka lafz abhi "reset password" wala hai (Supabase template alag "invite" lafz ke liye Aza dashboard mein badal sakti hai).
 
