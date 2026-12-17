@@ -49,7 +49,7 @@ export function RoleSwitcher() {
           <button
             key={item}
             type="button"
-            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left font-semibold hover:bg-soft aria-pressed:bg-soft aria-pressed:text-accent"
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left font-semibold hover:bg-soft aria-pressed:bg-soft aria-pressed:text-btn"
             aria-pressed={item === role}
             disabled={busy}
             onClick={() => choose(item)}
