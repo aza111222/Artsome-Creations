@@ -164,7 +164,7 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
               setTab(x);
               setSelected(new Set());
             }}
-            className="-mb-px min-h-11 border-b-2 border-transparent font-bold whitespace-nowrap text-muted aria-selected:border-btn aria-selected:text-accent"
+            className="-mb-px min-h-11 border-b-2 border-transparent font-bold whitespace-nowrap text-muted aria-selected:border-btn aria-selected:text-btn"
           >
             {p.tabs[x]}
             {x === "submitted" && toCheck ? <span className="ml-1.5 font-normal">{toCheck}</span> : null}
