@@ -29,7 +29,7 @@ page.on("pageerror", (e) => errors.push(String(e)));
 await fetch(`${FAKE}/__scene/${process.env.SHOT_SCENE ?? "accountant"}`, { method: "POST" }).catch(() => {});
 await page.goto(BASE + "/payments", { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(6000);
-const box = async () => JSON.stringify(await page.evaluate(() => { const g = document.querySelector('[role="group"]'); const m = document.querySelector("main"); return { toggleTop: g && Math.round(g.getBoundingClientRect().top), scroll: m.scrollTop }; }));
+const box = async () => JSON.stringify(await page.evaluate(() => { const g = document.querySelector('[role="group"]'); const m = document.querySelector("main"); const tl = document.querySelector('[role="tablist"]'); return { tabScrollbar: tl.scrollHeight > tl.clientHeight, tablistTop: Math.round(tl.getBoundingClientRect().top), toggleTop: g && Math.round(g.getBoundingClientRect().top), scroll: m.scrollTop }; }));
 await page.screenshot({ path: `${OUT}/payments${process.env.SHOT_TAG ?? ""}.png` });
 console.log("to check", await box());
 await page.getByRole("tab").nth(1).click();
