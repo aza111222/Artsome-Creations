@@ -275,7 +275,7 @@ function Pills<T extends string>({ label, items, value, onChange }: { label: str
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
       {items.map((x) => (
         <button key={x.key} type="button" role="radio" aria-checked={value === x.key} onClick={() => onChange(x.key)}
-          className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ${value === x.key ? "border-text bg-text text-card" : "border-line hover:border-muted"}`}>
+          className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ${value === x.key ? "border-btn bg-btn text-on" : "border-line hover:border-muted"}`}>
           {x.text}
         </button>
       ))}

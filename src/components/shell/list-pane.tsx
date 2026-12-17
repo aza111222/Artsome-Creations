@@ -48,7 +48,7 @@ function SearchList({ kind }: { kind: keyof typeof FILTERS }) {
             type="button"
             aria-pressed={filter === name}
             onClick={() => setFilter(name)}
-            className="inline-flex min-h-9 items-center rounded-full bg-inset px-3.5 text-sm font-semibold text-muted transition-colors hover:text-text aria-pressed:bg-text aria-pressed:text-card"
+            className="inline-flex min-h-9 items-center rounded-full bg-inset px-3.5 text-sm font-semibold text-muted transition-colors hover:text-text aria-pressed:bg-btn aria-pressed:text-on"
           >
             {t.lists[name]}
           </button>
