@@ -12,6 +12,7 @@ import { NO_DETAILS, type Details } from "@/lib/profile";
 import { filterUsers, userError, type UserFilter, type UserRow } from "@/lib/users";
 import { AccessTable } from "./access-table";
 import { ListToolbar } from "@/components/shell/list-toolbar";
+import { LoginStatus } from "./login-status";
 import { UserPanel } from "./user-panel";
 import { NewUserPanel } from "./new-user-panel";
 import { canManageUsers } from "@/lib/roles";
@@ -22,7 +23,7 @@ type Message =
   | { error: keyof Dictionary["users"]["errors"] }
   | null;
 
-const FILTERS: UserFilter[] = ["all", "staff", "clients", "off"];
+const FILTERS: UserFilter[] = ["all", "staff", "clients", "pending", "off"];
 
 export function UsersPage({ users, details }: { users: UserRow[] | null; details: Record<string, Details> }) {
   const { t } = useLanguage();
@@ -134,6 +135,7 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
                     <tr className="text-left text-sm text-muted">
                       <th scope="col" className="px-4 py-3">{u.name}</th>
                       <th scope="col" className="hidden w-[34%] px-2 py-3 sm:table-cell">{u.roles}</th>
+                      <th scope="col" className="w-[150px] px-2 py-3">{u.login}</th>
                       <th scope="col" className="w-[116px] px-2 py-3">{u.account}</th>
                     </tr>
                   </thead>
@@ -166,6 +168,9 @@ export function UsersPage({ users, details }: { users: UserRow[] | null; details
                                 <span key={role} className="rounded-md border border-line bg-bg px-2 py-0.5 text-xs font-bold">{t.roles[role]}</span>
                               ))}
                             </span>
+                          </td>
+                          <td className="px-2 py-2">
+                            <LoginStatus user={user} />
                           </td>
                           <td className="px-2 py-2">
                             <span className="flex items-center gap-1">

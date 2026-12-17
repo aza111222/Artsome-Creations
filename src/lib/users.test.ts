@@ -43,3 +43,14 @@ describe("user list", () => {
     expect(userError({ message: "boom" })).toBe("unknown");
   });
 });
+
+describe("login status", () => {
+  it("lists people who never signed in under Invite pending, not turned off ones", () => {
+    const rows = [
+      { ...user("Sara", ["pm"]), last_sign_in_at: "2026-12-10T00:00:00Z" },
+      user("Bilal", ["client"]),
+      user("Hina", ["accountant"], "disabled"),
+    ];
+    expect(filterUsers(rows, "", "pending").map((row) => row.display_name)).toEqual(["Bilal"]);
+  });
+});

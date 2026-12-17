@@ -9,6 +9,7 @@ import { DetailsForm } from "@/components/profile/details-form";
 import type { Details } from "@/lib/profile";
 import { ROLES, type Role } from "@/lib/roles";
 import type { UserRow } from "@/lib/users";
+import { LoginStatus } from "./login-status";
 
 type Props = {
   user: UserRow;
@@ -86,6 +87,7 @@ export function UserPanel({
                 timeZone: "Asia/Karachi",
               })}
             </p>
+            <LoginStatus user={user} />
           </div>
           <button
             type="button"
