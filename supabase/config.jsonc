@@ -297,6 +297,10 @@
         "recovery": {
           "subject": "Reset your Artsome Creations password",
           "content_path": "./supabase/templates/recovery.html"
+        },
+        "invite": {
+          "subject": "Welcome to Artsome Creations: choose your password",
+          "content_path": "./supabase/templates/invite.html"
         }
       },
 

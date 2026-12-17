@@ -7,7 +7,7 @@ export default async function ConfirmPage({ searchParams }: Search) {
   return (
     <ConfirmEmail
       tokenHash={typeof tokenHash === "string" ? tokenHash : ""}
-      type={type === "email" || type === "recovery" || type === "email_change" ? type : null}
+      type={type === "email" || type === "invite" || type === "recovery" || type === "email_change" ? type : null}
     />
   );
 }

@@ -1,4 +1,14 @@
-<h2>Artsome Creations</h2>
-<p>Use this link to choose a new password.</p>
-<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a></p>
-<p>If you did not ask for this, ignore this email. Your password stays the same.</p>
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;700&amp;family=Outfit:wght@600&amp;display=swap" rel="stylesheet"><title>Reset your password</title></head>
+<body style="margin:0;padding:0;background-color:#f3eeea;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3eeea;"><tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+<tr><td align="center" style="padding:0 0 20px 0;"><img src="https://artsome-creations.artandsaieen.workers.dev/brand/email-logo.png" width="168" alt="Artsome Creations" style="display:block;border:0;height:auto;width:168px;"></td></tr>
+<tr><td align="center" style="background-color:#ffffff;border-radius:16px;border:1px solid #ddd4cc;border-top:5px solid #f05926;padding:36px 28px 32px 28px;font-family:'Hanken Grotesk','Outfit',Arial,Helvetica,sans-serif;color:#2c2c2c;">
+<h1 style="margin:0 0 12px 0;font-family:'Outfit','Hanken Grotesk',Arial,Helvetica,sans-serif;font-size:26px;line-height:32px;font-weight:600;color:#2c2c2c;text-align:center;">Reset your password</h1>
+<p style="margin:0 0 26px 0;font-size:16px;line-height:25px;color:#2c2c2c;text-align:center;">We got a request to reset your password. Tap the button to choose a new one.</p>
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery" style="display:block;background-color:#f05926;color:#ffffff;font-family:'Hanken Grotesk','Outfit',Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;line-height:20px;text-align:center;text-decoration:none;padding:15px 24px;border-radius:12px;">Reset my password</a>
+<p style="margin:24px 0 0 0;padding:12px 14px;background-color:#fbeadf;border-radius:10px;font-size:13px;line-height:19px;color:#6b6560;text-align:center;">If you did not ask for this, ignore this email. Your password stays the same.</p>
+</td></tr>
+<tr><td align="center" style="padding:20px 8px 0 8px;font-family:'Hanken Grotesk','Outfit',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#6b6560;">Artsome Creations<br>Button not working? Copy this link: {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=recovery</td></tr>
+</table></td></tr></table></body></html>
