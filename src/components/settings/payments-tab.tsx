@@ -227,7 +227,7 @@ function MethodSheet({ row, onDone, onCancel }: { row: MethodRow | null; onDone:
               role="radio"
               aria-checked={kind === k}
               onClick={() => pickKind(k)}
-              className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ${kind === k ? "border-btn bg-soft text-accent" : "border-line hover:border-muted"}`}
+              className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors ${kind === k ? "border-text bg-text text-card" : "border-line hover:border-muted"}`}
             >
               {s.kinds[k]}
             </button>

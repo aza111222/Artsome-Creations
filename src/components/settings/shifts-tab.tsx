@@ -259,7 +259,7 @@ function ShiftSheet({ row, onDone, onCancel }: { row: Shift | null; onDone: (t: 
             const on = (days & (1 << d)) !== 0;
             return (
               <button key={d} type="button" aria-pressed={on} aria-label={t.settings.dayNames[(d + 6) % 7]} onClick={() => setDays(days ^ (1 << d))}
-                className={`min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold transition-colors ${on ? "border-btn bg-soft text-accent" : "border-line text-muted"}`}>
+                className={`min-h-9 min-w-12 rounded-full border px-3 text-sm font-semibold transition-colors ${on ? "border-text bg-text text-card" : "border-line text-muted"}`}>
                 {t.settings.dayNames[(d + 6) % 7]}
               </button>
             );
