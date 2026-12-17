@@ -801,7 +801,7 @@ function BudgetCard(props: {
             key={key}
             type="button"
             aria-expanded={tool === key}
-            className={`min-h-9 rounded-full border bg-card px-3 text-[13px] font-semibold transition-colors ${tool === key ? "border-text" : "border-line hover:border-muted"}`}
+            className={`min-h-9 rounded-full border bg-card px-3 text-[13px] font-semibold transition-colors ${tool === key ? "border-text bg-text text-card" : "border-line hover:border-muted"}`}
             onClick={() => setTool(tool === key ? null : key)}
           >
             {key === "match" ? q.matchBudget : q.makeSmaller}
