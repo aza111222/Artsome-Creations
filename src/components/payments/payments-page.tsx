@@ -131,26 +131,26 @@ export function PaymentsPage({ initial }: { initial: PaymentRow[] | null }) {
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       {/* Same layout as Services and Leads: title and view switch first, then the shared toolbar (search on the left), tabs under it. */}
       <div className="flex flex-wrap items-center gap-3">
-        {tab === "submitted" ? (
-          <SlideGroup kind="pill" active={mode} role="group" aria-label={p.viewLabel} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
+        {/* Always shown, so switching tabs never removes it or moves the page. Only "To check" has two views. */}
+        <SlideGroup kind="pill" active={tab === "submitted" ? mode : "list"} role="group" aria-label={p.viewLabel} className="inline-flex rounded-[10px] bg-line/50 p-[3px]">
             {(["list", "check"] as const).map((m) => {
               const Icon = m === "list" ? List : SquareStack;
-              const on = mode === m;
+              const on = (tab === "submitted" ? mode : "list") === m;
               return (
                 <button
                   key={m}
                   type="button"
                   aria-pressed={on}
+                  disabled={tab !== "submitted"}
                   onClick={() => setMode(m)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap ${on ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap disabled:cursor-default ${on ? "bg-card font-semibold shadow-sm" : "text-muted"} ${tab !== "submitted" ? "opacity-50" : ""}`}
                 >
                   <Icon aria-hidden className="size-4" />
                   {p.modes[m]}
                 </button>
               );
             })}
-          </SlideGroup>
-        ) : null}
+        </SlideGroup>
       </div>
       <ListToolbar search={{ value: query, onChange: setQuery, placeholder: p.search }} />
       <SlideGroup kind="line" active={tab} role="tablist" aria-label={p.title} className="flex gap-7 overflow-x-auto border-b border-line">
