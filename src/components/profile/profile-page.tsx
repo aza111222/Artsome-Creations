@@ -101,7 +101,7 @@ export function ProfilePage({ userId, name, email, newEmail, roles, details }: P
             key={item}
             type="button"
             aria-pressed={tab === item}
-            className="-mb-px min-h-11 border-b-2 border-transparent font-bold text-muted aria-pressed:border-btn aria-pressed:text-accent"
+            className="-mb-px min-h-11 border-b-2 border-transparent font-bold text-muted aria-pressed:border-btn aria-pressed:text-btn"
             onClick={() => setTab(item)}
           >
             {p[item === "profile" ? "tabProfile" : "tabSecurity"]}

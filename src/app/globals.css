@@ -12,6 +12,10 @@
   --on: #ffffff;
   --soft: #fbeadf;
   --accent: #b23b0a;
+  /* Selected chip (not list filters). VARIANT A: light orange. */
+  --chip: color-mix(in srgb, var(--btn) 20%, var(--card));
+  --chip-text: var(--accent);
+  --chip-line: color-mix(in srgb, var(--btn) 60%, transparent);
   /* Gentle "look at this" yellow (budget gap). Not an error. */
   --warn-soft: #fdf6e4;
   --warn-line: #f1e2b8;
@@ -103,6 +107,9 @@
   --color-on: var(--on);
   --color-soft: var(--soft);
   --color-accent: var(--accent);
+  --color-chip: var(--chip);
+  --color-chip-text: var(--chip-text);
+  --color-chip-line: var(--chip-line);
   --color-warn-soft: var(--warn-soft);
   --color-warn-line: var(--warn-line);
   --color-warn-text: var(--warn-text);
@@ -191,7 +198,7 @@
     transition: background-color 200ms;
   }
   :is(a, button).nav-item:hover { background: var(--soft); color: var(--text); }
-  .nav-item[aria-current="page"] { background: var(--soft); color: var(--accent); }
+  .nav-item[aria-current="page"] { background: var(--soft); color: var(--btn); }
 
 
   /* Phone menu: sheet from the bottom (owner's Version 2). Each level scrolls inside its own limit. */

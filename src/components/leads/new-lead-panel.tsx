@@ -109,7 +109,7 @@ export function NewLeadPanel({ onClose, onAdded }: { onClose: () => void; onAdde
                   type="button"
                   aria-pressed={on}
                   onClick={() => setSource(key)}
-                  className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors ${on ? "border-text bg-text font-semibold text-card" : "border-line text-muted hover:bg-soft"}`}
+                  className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors ${on ? "border-chip-line bg-chip font-semibold text-chip-text" : "border-line text-muted hover:bg-soft"}`}
                 >
                   {l.leadSources[key]}
                 </button>
