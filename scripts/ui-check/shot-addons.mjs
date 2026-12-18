@@ -22,7 +22,7 @@ if (MODE==="edit") {
   await page.getByRole("button",{name:"Rigged character animation",exact:true}).waitFor({timeout:40000}); await page.waitForTimeout(1200);
   await page.getByRole("button",{name:/^Add-ons/}).first().click(); await page.waitForTimeout(1200);
   await page.screenshot({path:`${OUT}/addons-tab${TAG}.png`});
-  await page.getByRole("button",{name:"Extra character",exact:true}).click(); await page.waitForTimeout(1500);
+  await page.getByRole("button",{name:"Character",exact:true}).click(); await page.waitForTimeout(1500);
   await page.screenshot({path:`${OUT}/addon-sheet${TAG}.png`});
 } else {
   await fetch(`${FAKE}/__scene/pkg_sales`,{method:"POST"});
@@ -37,8 +37,8 @@ if (MODE==="edit") {
   await qt.click().catch(()=>{}); await page.waitForTimeout(2500);
   await page.getByText(/Open to change|Badalne ke liye kholein/).first().click(); await page.waitForTimeout(1500);
   await page.getByRole("button",{name:/Rigged character/}).first().click(); await page.waitForTimeout(1200);
-  const more=(n)=>page.getByRole("button",{name:new RegExp(`(Add one more|Aik aur) ${n}|${n} barhayein`)});
-  await more("Extra character").click(); await more("Extra character").click(); await more("Extra scene").click(); await page.waitForTimeout(800);
+  const more=(n)=>page.getByRole("button",{name:new RegExp(`(Add one more|Aik aur) ${n}( barhayein)?$`)});
+  await more("Character").click(); await more("Character").click(); await more("Scene").click(); await page.waitForTimeout(800);
   await page.screenshot({path:`${OUT}/quote-editor${TAG}.png`});
   await page.getByRole("button",{name:/^(Done|Ho gaya)/}).first().click().catch(()=>{}); await page.waitForTimeout(2500);
   await page.screenshot({path:`${OUT}/quote-after${TAG}.png`});

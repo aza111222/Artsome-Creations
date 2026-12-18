@@ -292,9 +292,9 @@ function addWorkDays(from, days) {
 /** Same steps as app_private.price_quote. */
 // The studio's add-ons: a name, the steps (Tasks) it covers and ONE price. The minimum never leaves the Owner screens.
 let STUDIO_ADDONS = [
-  { id: "a1", name: "Extra character", name_ur: null, steps: ["t1", "t2", "t3"], price: 22, min_price: 16, price_pkr: 6000, min_price_pkr: 4500, sort: 1 },
-  { id: "a2", name: "Extra scene", name_ur: null, steps: ["t4", "t5"], price: 29, min_price: 22, price_pkr: 8000, min_price_pkr: 6000, sort: 2 },
-  { id: "a3", name: "Extra emote", name_ur: null, steps: ["t6", "t7"], price: 10, min_price: 8, price_pkr: 2800, min_price_pkr: 2200, sort: 3 },
+  { id: "a1", name: "Character", name_ur: null, steps: ["t1", "t2", "t3"], price: 22, min_price: 16, price_pkr: 6000, min_price_pkr: 4500, sort: 1 },
+  { id: "a2", name: "Scene", name_ur: null, steps: ["t4", "t5"], price: 29, min_price: 22, price_pkr: 8000, min_price_pkr: 6000, sort: 2 },
+  { id: "a3", name: "Emote", name_ur: null, steps: ["t6", "t7"], price: 10, min_price: 8, price_pkr: 2800, min_price_pkr: 2200, sort: 3 },
 ];
 
 function priceQuote(pLines, target, rush, deadline) {
