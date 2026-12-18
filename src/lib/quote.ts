@@ -9,19 +9,19 @@ export type QuoteStatus = "draft" | "needs_approval" | "rejected" | "sent" | "ac
 
 /** One line as the Salesperson edits it. price null = the service's normal (From) price. */
 export type Level = "simple" | "medium" | "hard";
-/** An extra on a line: an add-on of the service (its own price, how many), or, in old quotes, a step from the Tasks library. */
+/** An extra on a line: an add-on (the Owner's bundle with its own price) and how many; old quotes may hold a library step priced by hours. */
 export type Extra = { addon_id: string; qty: number } | { task_id: string };
 export type QuoteLine = { service: string; qty: number; price: number | null; difficulty?: Partial<Record<string, Level>>; extras?: Extra[] };
 
 /** What the Salesperson needs to pick difficulty and extra steps (never hours or costs). */
 export type Catalog = {
   tasks: { id: string; name: string; name_ur: string | null }[];
-  /** Add-ons of each service with their price in the quote's currency (add-ons without one are left out). */
-  addons: Record<string, { id: string; name: string; price: number }[]>;
+  /** The studio's add-ons with their price in the quote's currency, and the names of the steps each one covers. */
+  addons: { id: string; name: string; name_ur: string | null; price: number; steps: { name: string; name_ur: string | null }[] }[];
   parts: Record<string, string[]>;
   examples: Record<string, Record<string, Record<Level, string>>>;
 };
-export const EMPTY_CATALOG: Catalog = { tasks: [], addons: {}, parts: {}, examples: {} };
+export const EMPTY_CATALOG: Catalog = { tasks: [], addons: [], parts: {}, examples: {} };
 
 /** What preview_quote returns. Minimum prices never come back, only which services are below. */
 export type Preview = {

@@ -31,7 +31,7 @@ async function Settings() {
   // Only the Owner opens Studio settings. The database refuses anyone else too.
   if (session?.role_key !== "owner") redirect("/dashboard");
 
-  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, workSteps, addons, costs, expenses, team, hourCost, users, numbers, taskRows, exampleRows] = await Promise.all([
+  const [types, rates, floors, settings, methods, shifts, hoursRows, steps, workSteps, addons, costs, expenses, team, hourCost, users, numbers, taskRows, exampleRows, addonRows] = await Promise.all([
     supabase.from("service_types").select("key, unit, sort, label, name_ur, hint_en, is_active, outputs").is("deleted_at", null).order("sort"),
     supabase.from("service_rates").select("service_key, price_low, price_high, price_low_pkr, price_high_pkr, price_order, price_order_pkr"),
     supabase.from("service_rate_floors").select("service_key, price_min, price_min_pkr, price_min_order, price_min_order_pkr"),
@@ -56,9 +56,11 @@ async function Settings() {
     supabase.from("studio_numbers").select("key, value").in("key", ["team_hours_per_day", "target_profit_pct", "lowest_profit_pct", "revision_buffer_pct", "difficulty_medium_x", "difficulty_hard_x"]),
     supabase.from("service_tasks").select("id, name, name_ur, part, basis, hours, icon").order("sort"),
     supabase.from("service_difficulty_examples").select("service_key, part, simple, medium, hard"),
+    // Add-ons are new: if the table is not there yet, the page still works without them.
+    supabase.from("studio_addons").select("id, name, name_ur, steps, price, min_price, price_pkr, min_price_pkr").order("sort"),
   ]);
   if (types.error || rates.error || floors.error || settings.error || methods.error || shifts.error || hoursRows.error || steps.error || workSteps.error || addons.error || costs.error || expenses.error || team.error || hourCost.error || taskRows.error || exampleRows.error)
-    return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} tasks={null} />;
+    return <SettingsPage rows={null} settings={null} methods={null} shifts={null} costs={null} kharcha={null} tasks={null} addons={null} />;
 
   const studioNumber = (key: string) => {
     const v = numbers.data?.find((n) => n.key === key)?.value;
@@ -161,6 +163,14 @@ async function Settings() {
       }}
       kharcha={kharcha}
       tasks={tasks}
+      addons={(addonRows.data ?? []).map((a) => ({
+        id: a.id,
+        name: a.name,
+        nameUr: a.name_ur,
+        steps: (a.steps ?? []) as string[],
+        usd: a.price == null ? null : { price: Number(a.price), min: Number(a.min_price ?? 0) },
+        pkr: a.price_pkr == null ? null : { price: Number(a.price_pkr), min: Number(a.min_price_pkr ?? 0) },
+      }))}
     />
   );
 }

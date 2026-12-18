@@ -1,4 +1,4 @@
-// Add-ons: Edit service card (MODE=edit) and the quote line editor (default). SHOT_LANG=ur, SHOT_DARK=1, SHOT_W/SHOT_H, SHOT_TAG. Needs fake-supabase + next dev (see shot.mjs).
+// Add-ons: Add-ons tab + sheet (MODE=edit) and the quote line editor (default). SHOT_LANG=ur, SHOT_DARK=1, SHOT_W/SHOT_H, SHOT_TAG. Needs fake-supabase + next dev (see shot.mjs).
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 const BASE="http://localhost:3000", FAKE="http://127.0.0.1:54329";
@@ -19,11 +19,11 @@ const page=await ctx.newPage(); const errors=[]; page.on("pageerror",e=>errors.p
 if (MODE==="edit") {
   await fetch(`${FAKE}/__scene/owner`,{method:"POST"});
   await page.goto(BASE+"/settings/services",{waitUntil:"domcontentloaded"});
-  const btn=page.getByRole("button",{name:"Rigged character animation",exact:true});
-  await btn.waitFor({timeout:40000}); await page.waitForTimeout(1500); await btn.click(); await page.waitForTimeout(1200);
-  const h=page.getByRole("heading",{name:/Add-ons|Add-on/}).first();
-  await h.scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
-  await page.screenshot({path:`${OUT}/edit-addons${TAG}.png`});
+  await page.getByRole("button",{name:"Rigged character animation",exact:true}).waitFor({timeout:40000}); await page.waitForTimeout(1200);
+  await page.getByRole("button",{name:/^Add-ons/}).first().click(); await page.waitForTimeout(1200);
+  await page.screenshot({path:`${OUT}/addons-tab${TAG}.png`});
+  await page.getByRole("button",{name:"Extra character",exact:true}).click(); await page.waitForTimeout(1500);
+  await page.screenshot({path:`${OUT}/addon-sheet${TAG}.png`});
 } else {
   await fetch(`${FAKE}/__scene/pkg_sales`,{method:"POST"});
   await page.goto(BASE+"/leads",{waitUntil:"domcontentloaded"});

@@ -10,7 +10,6 @@ import { ARTIST_DAY_HOURS, profitPct, suggestPrice } from "@/lib/profit";
 import { taskForm, type Task } from "@/lib/tasks";
 import { taskIcon } from "@/lib/task-icons";
 import {
-  type AddonDraft,
   checkForm,
   examplesPayload,
   profit,
@@ -586,68 +585,6 @@ export function ServicePanel({
             ) : null}
             {fieldError("usd")}
             {costs.perHour == null ? <p className="text-xs text-muted">{p.noCost}</p> : null}
-          </Card>
-
-          {/* Add-ons: extras a quote can add, each with its own price (the quote uses this price, not a formula). */}
-          <Card
-            title={`${p.addonsTitle}${form.addons.length > 0 ? ` (${form.addons.length})` : ""}`}
-            action={
-              form.addons.length < 20 ? (
-                <button
-                  type="button"
-                  className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-accent"
-                  onClick={() => set({ addons: [...form.addons, { name: "", hours: "", animPct: "0", usd: { price: "", min: "" }, pkr: { price: "", min: "" } }] })}
-                >
-                  <Plus aria-hidden className="size-4" />
-                  {p.addAddon}
-                </button>
-              ) : null
-            }
-          >
-            <span className="-mt-2 text-xs text-muted">{p.addonsHint}</span>
-            {form.addons.map((a, i) => {
-              const editA = (patch: Partial<AddonDraft>) => set({ addons: form.addons.map((row, j) => (j === i ? { ...row, ...patch } : row)) });
-              // USD follows PKR (plus the abroad %), like the service's own price.
-              const editPkr = (field: "price" | "min", value: string) => {
-                const dollars = toUsd(parseMoney(value), costs);
-                editA({ pkr: { ...a.pkr, [field]: value }, ...(dollars != null ? { usd: { ...a.usd, [field]: String(dollars) } } : {}) });
-              };
-              const bad = Boolean(shown.addon);
-              return (
-                <div key={i} className="flex flex-col gap-3 border-t border-line/60 pt-4 first:border-t-0 first:pt-0">
-                  <div className="flex items-center gap-2">
-                    <input
-                      className="field min-w-0 flex-1 !rounded-xl !bg-card"
-                      value={a.name}
-                      maxLength={40}
-                      placeholder={p.addonNamePh}
-                      aria-label={`${p.addonName} ${i + 1}`}
-                      aria-invalid={bad && !a.name.trim()}
-                      onChange={(e) => editA({ name: e.target.value })}
-                    />
-                    <RemoveButton label={`${p.removeAddon} ${i + 1}`} onClick={() => set({ addons: form.addons.filter((_, j) => j !== i) })} />
-                  </div>
-                  <div className="grid grid-cols-3 items-start gap-x-3 gap-y-1.5">
-                    <span className="text-xs text-muted">{p.addonHours}</span>
-                    <span className="text-xs text-muted">{p.price}</span>
-                    <span className="text-xs text-muted">{p.min}</span>
-                    <input className="field w-full !rounded-xl !bg-card tabular-nums" inputMode="decimal" autoComplete="off" aria-label={`${p.addonHours} ${i + 1}`} aria-invalid={bad} value={a.hours} onChange={(e) => editA({ hours: e.target.value })} />
-                    {(["price", "min"] as const).map((field) => (
-                      <div key={field} className="flex min-w-0 flex-col gap-1.5">
-                        <label className="relative block">
-                          <span className="sr-only">{`${field === "price" ? p.addonPricePkr : p.addonMinPkr} ${i + 1}`}</span>
-                          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted">Rs</span>
-                          <input className="field w-full !rounded-xl !bg-card !pl-9 tabular-nums" inputMode="decimal" autoComplete="off" aria-invalid={bad} value={a.pkr[field]} onChange={(e) => editPkr(field, e.target.value)} />
-                        </label>
-                        <span className="text-xs text-muted tabular-nums">{parseMoney(a.usd[field]) != null && a.usd[field].trim() ? usd(parseMoney(a.usd[field]) ?? 0) : " "}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-            {form.addons.length === 0 ? <p className="text-sm text-muted">{p.addonsNone}</p> : null}
-            {fieldError("addon")}
           </Card>
 
           {/* Rare settings, folded: Difficulty examples, and packages / file types / visibility. */}

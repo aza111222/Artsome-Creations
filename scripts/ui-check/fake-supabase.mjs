@@ -290,12 +290,11 @@ function addWorkDays(from, days) {
 }
 
 /** Same steps as app_private.price_quote. */
-// Add-ons with their own prices (the quote uses these, no hours formula). The minimum never leaves the Owner screens.
-const ADDONS = [
-  { id: "a1", service_key: "rigged_character", sort: 1, name: "Extra character", hours: 3, anim_pct: 70, price: 22, min_price: 16, price_pkr: 6000, min_price_pkr: 4500 },
-  { id: "a2", service_key: "rigged_character", sort: 2, name: "Extra scene", hours: 1.5, anim_pct: 0, price: 11, min_price: 8, price_pkr: 3000, min_price_pkr: 2200 },
-  { id: "a3", service_key: "rigged_character", sort: 3, name: "Background", hours: 4, anim_pct: 0, price: 29, min_price: 22, price_pkr: 8000, min_price_pkr: 6000 },
-  { id: "a4", service_key: "animated_emotes", sort: 1, name: "Extra emote", hours: 2, anim_pct: 0, price: 10, min_price: 8, price_pkr: 2800, min_price_pkr: 2200 },
+// The studio's add-ons: a name, the steps (Tasks) it covers and ONE price. The minimum never leaves the Owner screens.
+let STUDIO_ADDONS = [
+  { id: "a1", name: "Extra character", name_ur: null, steps: ["t1", "t2", "t3"], price: 22, min_price: 16, price_pkr: 6000, min_price_pkr: 4500, sort: 1 },
+  { id: "a2", name: "Extra scene", name_ur: null, steps: ["t4", "t5"], price: 29, min_price: 22, price_pkr: 8000, min_price_pkr: 6000, sort: 2 },
+  { id: "a3", name: "Extra emote", name_ur: null, steps: ["t6", "t7"], price: 10, min_price: 8, price_pkr: 2800, min_price_pkr: 2200, sort: 3 },
 ];
 
 function priceQuote(pLines, target, rush, deadline) {
@@ -308,9 +307,12 @@ function priceQuote(pLines, target, rush, deadline) {
     if (!(l.qty > 0) || (l.price ?? 0) < 0) throw new Error("invalid_lines");
     const pkr = region.currency === "PKR";
     const extras = (l.extras ?? []).filter((e) => e.addon_id).map((e) => {
-      const a = ADDONS.find((x) => x.id === e.addon_id && x.service_key === l.service);
+      const a = STUDIO_ADDONS.find((x) => x.id === e.addon_id);
       if (!a) throw new Error("invalid_lines");
-      return { addon_id: a.id, name: a.name, qty: e.qty ?? 1, price: r2((e.qty ?? 1) * (pkr ? a.price_pkr : a.price)), min: r2((e.qty ?? 1) * (pkr ? a.min_price_pkr : a.min_price)), hours: (e.qty ?? 1) * a.hours };
+      const n = e.qty ?? 1;
+      if (!(n >= 1 && n <= 50)) throw new Error("invalid_lines");
+      const hrs = a.steps.reduce((m, id) => m + (TASKS.find((t) => t.id === id)?.hours ?? 0), 0);
+      return { addon_id: a.id, name: a.name, qty: n, price: r2(n * (pkr ? a.price_pkr : a.price)), min: r2(n * (pkr ? a.min_price_pkr : a.min_price)), hours: n * hrs };
     });
     const exTot = extras.reduce((m, e) => m + e.price, 0);
     const exMin = extras.reduce((m, e) => m + e.min, 0);
@@ -392,8 +394,8 @@ const tables = () => ({
     fixed_order_hours: k === "rigged_character" ? 8 : 0,
     revision_buffer_pct: 10,
   })),
-  service_addons: ADDONS,
-  _unused_addons: [
+  studio_addons: STUDIO_ADDONS,
+  service_addons: [
     { service_key: "rigged_character", sort: 1, name: "Extra character", hours: 3, anim_pct: 70, price: 6000, min_price: 4500, price_pkr: 6000, min_price_pkr: 4500 },
     { service_key: "rigged_character", sort: 2, name: "Extra scene", hours: 1.5, anim_pct: 0, price: 3000, min_price: 2200, price_pkr: 3000, min_price_pkr: 2200 },
     { service_key: "rigged_character", sort: 3, name: "Background", hours: 4, anim_pct: 0, price: 8000, min_price: 6000, price_pkr: 8000, min_price_pkr: 6000 },
@@ -516,7 +518,15 @@ function rpc(name, a) {
   if (name === "delete_task") return (TASKS = TASKS.filter((t) => t.id !== a.p_id)), null;
   if (name === "save_profit_settings") return (NUMBERS.target_profit_pct = a.p.target, NUMBERS.lowest_profit_pct = a.p.lowest, NUMBERS.revision_buffer_pct = a.p.revision, null);
   if (name === "save_abroad_markup") return (studioCosts = { ...studioCosts, abroad_markup_pct: a.p_pct }), null;
-  if (name === "quote_addons") return ADDONS.filter((x) => x.service_key === a.p_service).map(({ id, name: n, price, price_pkr }) => ({ id, name: n, price, price_pkr }));
+  if (name === "quote_addons") return STUDIO_ADDONS.map((x) => ({ id: x.id, name: x.name, name_ur: x.name_ur, price: x.price, price_pkr: x.price_pkr, steps: x.steps.map((id) => ({ name: TASKS.find((t) => t.id === id)?.name, name_ur: null })) }));
+  if (name === "save_studio_addon") {
+    const x = { id: a.p.id ?? `a${STUDIO_ADDONS.length + 10}`, name: a.p.name, name_ur: a.p.name_ur, steps: a.p.steps, price: a.p.price, min_price: a.p.min, price_pkr: a.p.price_pkr, min_price_pkr: a.p.min_pkr, sort: STUDIO_ADDONS.length + 1 };
+    const at = STUDIO_ADDONS.findIndex((y) => y.id === x.id);
+    if (at >= 0) STUDIO_ADDONS[at] = { ...STUDIO_ADDONS[at], ...x };
+    else STUDIO_ADDONS.push(x);
+    return x.id;
+  }
+  if (name === "delete_studio_addon") return (STUDIO_ADDONS = STUDIO_ADDONS.filter((y) => y.id !== a.p_id)), null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
   if (name === "save_quote") {
     const calc = priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);

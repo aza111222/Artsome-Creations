@@ -79,17 +79,11 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill, refreshKey = 0 }: 
     for (const r of ex.data ?? []) (examples[r.service_key] ??= {})[r.part] = { simple: r.simple ?? "", medium: r.medium ?? "", hard: r.hard ?? "" };
     const saved = (quote.data as SavedQuote | null) ?? null;
     const currency = saved?.currency ?? (lead.data?.currency as Currency | undefined) ?? "USD";
-    // Add-ons come with name and price only (the minimum stays with the Owner). If they cannot load, the quote still works.
-    const addons: Catalog["addons"] = {};
-    await Promise.all(
-      (types.data ?? []).filter((r) => r.is_active && !r.deleted_at).map(async (r) => {
-        const { data } = await supabase.rpc("quote_addons", { p_service: r.key });
-        const list = ((data ?? []) as { id: string; name: string; price: number | null; price_pkr: number | null }[])
-          .map((a) => ({ id: a.id, name: a.name, price: Number(currency === "PKR" ? a.price_pkr : a.price) }))
-          .filter((a) => Number.isFinite(a.price) && a.price > 0);
-        if (list.length) addons[r.key] = list;
-      }),
-    );
+    // Add-ons are Tasks with an add-on price: name and price only (the minimum stays with the Owner). If they cannot load, the quote still works.
+    const { data: addonRows } = await supabase.rpc("quote_addons");
+    const addons: Catalog["addons"] = ((addonRows ?? []) as { id: string; name: string; name_ur: string | null; price: number | null; price_pkr: number | null; steps: { name: string; name_ur: string | null }[] }[])
+      .map((a) => ({ id: a.id, name: a.name, name_ur: a.name_ur, price: Number(currency === "PKR" ? a.price_pkr : a.price), steps: a.steps ?? [] }))
+      .filter((a) => Number.isFinite(a.price) && a.price > 0);
     const catalog: Catalog = { tasks: (tasks.data ?? []).map((r) => ({ id: r.id, name: r.name, name_ur: r.name_ur })), addons, parts, examples };
     let lines: QuoteLine[] = [];
     let rows: ApprovalRow[] = [];
@@ -986,13 +980,13 @@ function DifficultyAndExtras({ service, difficulty, extras, onDifficulty, onExtr
   const { t, language } = useLanguage();
   const q = t.quote;
   const parts = catalog.parts[service] ?? [];
-  const addons = catalog.addons[service] ?? [];
+  const addons = catalog.addons;
   const qtyOf = (id: string) => extras.find((e): e is { addon_id: string; qty: number } => "addon_id" in e && e.addon_id === id)?.qty ?? 0;
   const setQty = (id: string, n: number) => {
     const rest = extras.filter((e) => !("addon_id" in e && e.addon_id === id));
     onExtras(n > 0 ? [...rest, { addon_id: id, qty: n }] : rest);
   };
-  // Old quotes may still hold steps from the Tasks library: they keep their price and can be removed.
+  // Old quotes may still hold library steps priced by hours: they keep their price and can be removed.
   const oldSteps = extras.filter((e): e is { task_id: string } => "task_id" in e);
   const taskName = (id: string) => {
     const task = catalog.tasks.find((x) => x.id === id);
@@ -1039,8 +1033,11 @@ function DifficultyAndExtras({ service, difficulty, extras, onDifficulty, onExtr
             return (
               <div key={a.id} className="flex items-center gap-2 text-sm">
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className={`truncate ${n ? "font-semibold" : ""}`}>{a.name}</span>
+                  <span className={`truncate ${n ? "font-semibold" : ""}`}>{(language === "ur-Latn" && a.name_ur) || a.name}</span>
                   <span className="text-xs text-muted tabular-nums">{q.addonEach.replace("{price}", money(a.price))}</span>
+                  {a.steps.length ? (
+                    <span className="text-xs text-muted">{q.addonIncludes.replace("{steps}", a.steps.map((st) => (language === "ur-Latn" && st.name_ur) || st.name).join(", "))}</span>
+                  ) : null}
                 </span>
                 <button type="button" className="flex size-10 items-center justify-center rounded-lg border border-line text-text disabled:opacity-40" aria-label={q.addonLess.replace("{name}", a.name)} disabled={n === 0} onClick={() => setQty(a.id, n - 1)}>
                   <Minus aria-hidden className="size-4" />

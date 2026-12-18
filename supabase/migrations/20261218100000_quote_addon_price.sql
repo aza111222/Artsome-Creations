@@ -1,30 +1,108 @@
--- Quote add-ons use the service's own add-on price from Services (decided by Aza, 18 Dec). No hours formula.
---  * A quote line's extras may now be  {addon_id, qty}  (new) as well as  {task_id}  (old quotes keep their old pricing).
---  * An add-on adds  qty x price  (and  qty x minimum, qty x hours of work)  to the line, in the quote's currency.
---    It is folded into the line's unit price like before, so the minimum-price and discount checks count it.
---  * An add-on with no price in the quote's currency raises 'addon_no_price'.
---  * Salespeople no longer read service_addons directly (it holds the minimum); they get  quote_addons()  (name + price only).
--- Nothing about old quotes changes.
+-- Quote add-ons (Aza, 18 Dec): an add-on is a named bundle the Owner sets up once for the whole studio, e.g. "Extra character".
+-- It lists the production steps it covers (rough, inking, coloring, shading ...) and has ONE price + minimum (PKR and USD).
+-- The Salesperson only picks the add-on and how many; the price is the add-on's own, never an hours formula.
+--  * Table studio_addons (Owner/Admin read only: it holds the minimum). Owner saves with save_studio_addon / delete_studio_addon.
+--  * A quote line's extras may now be  {addon_id, qty}.  Old  {task_id}  extras still price from hours (old drafts do not change).
+--  * The add-on amount is folded into the line's unit price, so the minimum and discount checks count it.
+--  * Salespeople list add-ons with quote_addons(): name, price and the NAMES of the steps it covers, never the minimum.
 
-drop policy service_addons_read on public.service_addons;
-create policy service_addons_read on public.service_addons for select to authenticated
+create table public.studio_addons (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  name_ur text check (name_ur is null or char_length(btrim(name_ur)) between 1 and 60),
+  steps uuid[] not null default '{}' check (cardinality(steps) <= 20),
+  price numeric(10, 2) check (price is null or (price > 0 and price <= 100000)),
+  min_price numeric(10, 2) check (min_price is null or min_price >= 0),
+  price_pkr numeric(12, 2) check (price_pkr is null or (price_pkr > 0 and price_pkr <= 100000000)),
+  min_price_pkr numeric(12, 2) check (min_price_pkr is null or min_price_pkr >= 0),
+  sort integer not null default 0,
+  created_at timestamptz not null default now(),
+  constraint studio_addons_one_price check (price is not null or price_pkr is not null),
+  constraint studio_addons_usd_check check ((price is null) = (min_price is null) and (min_price is null or min_price <= price)),
+  constraint studio_addons_pkr_check check ((price_pkr is null) = (min_price_pkr is null) and (min_price_pkr is null or min_price_pkr <= price_pkr))
+);
+create unique index studio_addons_name_idx on public.studio_addons (lower(name));
+revoke all on public.studio_addons from anon, authenticated;
+grant select on public.studio_addons to authenticated;
+alter table public.studio_addons enable row level security;
+create policy studio_addons_read on public.studio_addons for select to authenticated
 using ((select app_private.active_role()) in ('owner', 'admin'));
 
-create or replace function app_private.quote_addons(p_service text) returns jsonb
+create or replace function app_private.save_studio_addon(p jsonb) returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_id uuid;
+  nm text := btrim(coalesce(p ->> 'name', ''));
+  nm_ur text := nullif(btrim(coalesce(p ->> 'name_ur', '')), '');
+  v_steps uuid[];
+  v_usd numeric; v_usd_min numeric; v_pkr numeric; v_pkr_min numeric;
+begin
+  if app_private.active_role() is distinct from 'owner' then raise exception 'not_allowed' using errcode = '42501'; end if;
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'invalid_addon' using errcode = '22023'; end if;
+  begin
+    v_id := nullif(p ->> 'id', '')::uuid;
+    v_steps := coalesce((select array_agg(x::uuid) from jsonb_array_elements_text(coalesce(p -> 'steps', '[]'::jsonb)) x), '{}');
+    v_usd := nullif(p ->> 'price', '')::numeric; v_usd_min := nullif(p ->> 'min', '')::numeric;
+    v_pkr := nullif(p ->> 'price_pkr', '')::numeric; v_pkr_min := nullif(p ->> 'min_pkr', '')::numeric;
+  exception when others then raise exception 'invalid_addon' using errcode = '22023';
+  end;
+  if char_length(nm) not between 1 and 60 or char_length(coalesce(nm_ur, '')) > 60
+     or exists (select 1 from unnest(v_steps) s where not exists (select 1 from public.service_tasks t where t.id = s)) then
+    raise exception 'invalid_addon' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.studio_addons where lower(name) = lower(nm) and id is distinct from v_id) then
+    raise exception 'addon_name_taken' using errcode = '23505';
+  end if;
+  begin
+    if v_id is null then
+      insert into public.studio_addons (name, name_ur, steps, price, min_price, price_pkr, min_price_pkr, sort)
+      values (nm, nm_ur, v_steps, v_usd, v_usd_min, v_pkr, v_pkr_min, coalesce((select max(sort) from public.studio_addons), 0) + 1)
+      returning id into v_id;
+    else
+      update public.studio_addons set name = nm, name_ur = nm_ur, steps = v_steps, price = v_usd, min_price = v_usd_min,
+        price_pkr = v_pkr, min_price_pkr = v_pkr_min where id = v_id;
+      if not found then raise exception 'addon_not_found' using errcode = 'P0002'; end if;
+    end if;
+  exception when check_violation then raise exception 'invalid_addon' using errcode = '22023';
+  end;
+  return v_id;
+end
+$$;
+create or replace function app_private.delete_studio_addon(p_id uuid) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if app_private.active_role() is distinct from 'owner' then raise exception 'not_allowed' using errcode = '42501'; end if;
+  delete from public.studio_addons where id = p_id;
+end
+$$;
+create or replace function public.save_studio_addon(p jsonb) returns uuid
+language sql set search_path = '' as $$ select app_private.save_studio_addon(p) $$;
+create or replace function public.delete_studio_addon(p_id uuid) returns void
+language sql set search_path = '' as $$ select app_private.delete_studio_addon(p_id) $$;
+revoke all on function app_private.save_studio_addon(jsonb), app_private.delete_studio_addon(uuid) from public, anon;
+grant execute on function app_private.save_studio_addon(jsonb), app_private.delete_studio_addon(uuid) to authenticated;
+revoke all on function public.save_studio_addon(jsonb), public.delete_studio_addon(uuid) from public, anon;
+grant execute on function public.save_studio_addon(jsonb), public.delete_studio_addon(uuid) to authenticated;
+
+-- What a Salesperson sees: name, price, and the names of the steps the add-on covers (no minimum).
+create or replace function app_private.quote_addons() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
 begin
   if app_private.active_role() not in ('salesperson', 'sales_lead', 'pm', 'admin', 'owner') then raise exception 'not_allowed' using errcode = '42501'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name, 'price', a.price, 'price_pkr', a.price_pkr) order by a.sort)
-                   from public.service_addons a where a.service_key = p_service), '[]'::jsonb);
+  return coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name, 'name_ur', a.name_ur, 'price', a.price, 'price_pkr', a.price_pkr,
+      'steps', coalesce((select jsonb_agg(jsonb_build_object('name', t.name, 'name_ur', t.name_ur) order by t.sort) from public.service_tasks t where t.id = any (a.steps)), '[]'::jsonb)) order by a.sort, a.name)
+    from public.studio_addons a), '[]'::jsonb);
 end
 $$;
-create or replace function public.quote_addons(p_service text) returns jsonb
-language sql stable set search_path = '' as $$ select app_private.quote_addons(p_service) $$;
-revoke all on function app_private.quote_addons(text) from public, anon;
-grant execute on function app_private.quote_addons(text) to authenticated;
-revoke all on function public.quote_addons(text) from public, anon;
-grant execute on function public.quote_addons(text) to authenticated;
+create or replace function public.quote_addons() returns jsonb
+language sql stable set search_path = '' as $$ select app_private.quote_addons() $$;
+revoke all on function app_private.quote_addons() from public, anon;
+grant execute on function app_private.quote_addons() to authenticated;
+revoke all on function public.quote_addons() from public, anon;
+grant execute on function public.quote_addons() to authenticated;
 
 create or replace function app_private.price_quote(p_lines jsonb, p_target numeric, p_rush boolean, p_deadline date, p_currency text)
 returns jsonb
@@ -153,12 +231,14 @@ begin
     pkg := app_private.package_pct(svc, q);
     if pkg > 0 then dflt := greatest(round(list * (100 - pkg) / 100, 2), mn); end if;
     core := dflt;
-    -- Extra steps: priced from their hours so the profit matches this service's own profit; folded into the unit price.
+    -- Extra steps (library tasks): the task's own add-on price x qty, else (old) priced from hours; folded into the unit price.
     ex_list := '[]'::jsonb;
     ex_tot := 0;
     ex_tot_min := 0;
     ex_tot_hours := 0;
     has_task := false;
+    prof := null;
+    profm := null;
     if item ? 'extras' then
       if jsonb_typeof(item -> 'extras') is distinct from 'array' or jsonb_array_length(item -> 'extras') > 10 then
         raise exception 'invalid_lines' using errcode = '22023';
@@ -173,20 +253,20 @@ begin
         markup := coalesce((select value from public.studio_costs where key = 'abroad_markup_pct'), 0);
         svc_eff := coalesce(svc_pkr, svc_usd * usd_rate);
         min_eff := case when svc_pkr is not null then coalesce(svc_min_pkr, 0) else coalesce(svc_min_usd * usd_rate, 0) end;
-        if hour_cost is null or svc_eff is null or (p_currency = 'USD' and usd_rate is null) then
-          raise exception 'extras_need_costs' using errcode = '22023';
+        -- Costs are only needed for tasks with no add-on price (old hours-based pricing).
+        if not (hour_cost is null or svc_eff is null or (p_currency = 'USD' and usd_rate is null)) then
+          unit_cost := base_hrs * buf * hour_cost;
+          prof := least(greatest(1 - unit_cost / nullif(svc_eff, 0), lowest / 100), 0.8);
+          profm := least(greatest(1 - unit_cost / nullif(min_eff, 0), 0), 0.8);
         end if;
-        unit_cost := base_hrs * buf * hour_cost;
-        prof := least(greatest(1 - unit_cost / nullif(svc_eff, 0), lowest / 100), 0.8);
-        profm := least(greatest(1 - unit_cost / nullif(min_eff, 0), 0), 0.8);
       end if;
       if jsonb_array_length(item -> 'extras') > 0 and q is not null and q > 0 then
         for ex in select value from jsonb_array_elements(item -> 'extras') loop
           if ex ? 'addon_id' then
-            -- An add-on: the service's own price from Services, times how many. No hours formula.
+            -- An add-on bundle: its own price x how many. Work hours: the steps it covers (per-second steps scale with the line's quantity).
             begin
               ad_qty := coalesce((ex ->> 'qty')::integer, 1);
-              select a.* into ad from public.service_addons a where a.id = (ex ->> 'addon_id')::uuid and a.service_key = svc;
+              select a.* into ad from public.studio_addons a where a.id = (ex ->> 'addon_id')::uuid;
             exception when others then
               raise exception 'invalid_lines' using errcode = '22023';
             end;
@@ -198,7 +278,8 @@ begin
             ex_m := least(round(ad_qty * ad_min, 2), ex_p);
             ex_tot := ex_tot + ex_p;
             ex_tot_min := ex_tot_min + ex_m;
-            ex_tot_hours := ex_tot_hours + ad_qty * ad.hours;
+            ex_tot_hours := ex_tot_hours + ad_qty * coalesce((select sum(case t.basis when 'second' then t.hours * q else t.hours end)
+                                                              from public.service_tasks t where t.id = any (ad.steps)), 0);
             ex_list := ex_list || jsonb_build_object('addon_id', ad.id, 'name', ad.name, 'qty', ad_qty, 'price', ex_p);
             continue;
           end if;
@@ -209,6 +290,7 @@ begin
           end;
           if ex_task.id is null then raise exception 'invalid_lines' using errcode = '22023'; end if;
           ex_hours := case ex_task.basis when 'order' then ex_task.hours else ex_task.hours * q end;
+          if hour_cost is null or prof is null then raise exception 'extras_need_costs' using errcode = '22023'; end if;
           ex_cost := ex_hours * buf * hour_cost;
           ex_p := ceil(ex_cost / (1 - prof) / 100) * 100;
           ex_m := least(ceil(ex_cost / (1 - profm) / 100) * 100, ex_p);

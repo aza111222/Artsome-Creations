@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(10);
+select plan(13);
 
 -- Known starting numbers, whatever this computer has saved.
 delete from public.user_roles where role_key = 'salesperson';
@@ -56,10 +56,12 @@ $$;
 create temp table t (k text primary key, v text);
 grant all on t to authenticated;
 
-insert into public.service_addons (id, service_key, sort, name, hours, anim_pct, price, min_price, price_pkr, min_price_pkr) values
-  ('20000000-0000-0000-0000-000000000001', 'animated_emotes', 1, 'Extra emote', 2, 0, 10, 8, 2800, 2200),
-  ('20000000-0000-0000-0000-000000000002', 'stream_overlay', 1, 'Other service add-on', 1, 0, 5, 4, 1400, 1100),
-  ('20000000-0000-0000-0000-000000000003', 'animated_emotes', 2, 'USD only add-on', 1, 0, 7, 5, null, null);
+insert into public.service_tasks (id, name, part, basis, hours, sort) values
+  ('20000000-0000-0000-0000-0000000000a1', 'Rough', 'character', 'item', 1, 900),
+  ('20000000-0000-0000-0000-0000000000a2', 'Inking', 'character', 'item', 1, 901);
+insert into public.studio_addons (id, name, steps, price, min_price, price_pkr, min_price_pkr, sort) values
+  ('20000000-0000-0000-0000-000000000001', 'Extra emote', array['20000000-0000-0000-0000-0000000000a1', '20000000-0000-0000-0000-0000000000a2']::uuid[], 10, 8, 2800, 2200, 1),
+  ('20000000-0000-0000-0000-000000000002', 'USD only add-on', '{}', 5, 4, null, null, 2);
 set local role authenticated;
 
 -- The client sends a brief; it goes to sales1 (the only Salesperson).
@@ -91,14 +93,17 @@ select is(preview_quote((select v::uuid from t where k = 'lead'), (select v::jso
   '["animated_emotes"]'::jsonb, 'minimum counts the add-on minimum');
 select is(preview_quote((select v::uuid from t where k = 'lead'), (select v::jsonb from t where k = 'with'), 60, false, null) -> 'below_min',
   '[]'::jsonb, 'above the minimum is fine');
--- An add-on of another service is refused
+-- A bad quantity is refused
 select throws_ok($$ select preview_quote((select v::uuid from t where k = 'lead'),
-  '[{"service":"animated_emotes","qty":4,"extras":[{"addon_id":"20000000-0000-0000-0000-000000000002","qty":1}]}]', null, false, null) $$,
-  '22023', 'invalid_lines', 'add-on of another service is refused');
--- Salesperson lists add-ons with name and price only
-select is(quote_addons('animated_emotes') -> 0 ->> 'name', 'Extra emote', 'Salesperson can list add-ons');
-select ok(position('min' in quote_addons('animated_emotes')::text) = 0, 'add-on list has no minimum');
-select is((select count(*) from public.service_addons), 0::bigint, 'Salesperson cannot read service_addons directly');
+  '[{"service":"animated_emotes","qty":4,"extras":[{"addon_id":"20000000-0000-0000-0000-000000000001","qty":0}]}]', null, false, null) $$,
+  '22023', 'invalid_lines', 'add-on quantity must be 1 or more');
+-- Salesperson lists add-ons with name, price and the step names only
+select is(jsonb_array_length(quote_addons()), 2, 'Salesperson lists the add-ons');
+select is(quote_addons() -> 0 ->> 'name', 'Extra emote', 'add-on name');
+select is(quote_addons() -> 0 -> 'steps' -> 0 ->> 'name', 'Rough', 'add-on shows the steps it covers');
+select ok(position('min' in quote_addons()::text) = 0, 'add-on list has no minimum');
+select is((select count(*) from public.studio_addons), 0::bigint, 'Salesperson cannot read add-ons directly');
+select throws_ok($$ select save_studio_addon('{"name":"X","price":1,"min":1}') $$, '42501', 'not_allowed', 'Salesperson cannot save an add-on');
 
 select * from finish();
 rollback;
