@@ -16,6 +16,7 @@
 - [ ] 6. Task 7: PM → Artist → tasks → timer → reviews
 
 ## Abhi ka kaam (har chhote qadam ke baad overwrite)
+- (18 Dec) Quote add-on price PR: add-on = service ka apna price (migration `20261218100000`, online "haan" ka intezar), quote editor + Edit service Add-ons card. Baqi: online apply, phir 6b-3 test (`plan/6b-3-test-steps.md`). Details `HANDOFF.md` 000000000.
 - (16 Dec) 6b-4: New lead form + lead source PR (DB online `new_lead_source`). Details `HANDOFF.md` 00000000000000. Baqi: invite link.
 - (16 Dec) Quote round: live refresh PR (client + salesperson panels), details `HANDOFF.md` 000000000000. Baqi: PM chunne ki screen (Owner), purane DB tests, add-on price rule (Aza).
 - (15 Dec) Session band: PR #54-#59 merged. Agla qadam: Aza ka live feedback, phir quote round (design pehle). Details `HANDOFF.md` "START HERE".

@@ -32,6 +32,7 @@ import {
   type QuoteErrorKey,
   type QuoteLine,
   type Catalog,
+  type Extra,
   type Level,
   EMPTY_CATALOG,
   type SavedQuote,
@@ -76,8 +77,20 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill, refreshKey = 0 }: 
     }
     const examples: Catalog["examples"] = {};
     for (const r of ex.data ?? []) (examples[r.service_key] ??= {})[r.part] = { simple: r.simple ?? "", medium: r.medium ?? "", hard: r.hard ?? "" };
-    const catalog: Catalog = { tasks: (tasks.data ?? []).map((r) => ({ id: r.id, name: r.name, name_ur: r.name_ur })), parts, examples };
     const saved = (quote.data as SavedQuote | null) ?? null;
+    const currency = saved?.currency ?? (lead.data?.currency as Currency | undefined) ?? "USD";
+    // Add-ons come with name and price only (the minimum stays with the Owner). If they cannot load, the quote still works.
+    const addons: Catalog["addons"] = {};
+    await Promise.all(
+      (types.data ?? []).filter((r) => r.is_active && !r.deleted_at).map(async (r) => {
+        const { data } = await supabase.rpc("quote_addons", { p_service: r.key });
+        const list = ((data ?? []) as { id: string; name: string; price: number | null; price_pkr: number | null }[])
+          .map((a) => ({ id: a.id, name: a.name, price: Number(currency === "PKR" ? a.price_pkr : a.price) }))
+          .filter((a) => Number.isFinite(a.price) && a.price > 0);
+        if (list.length) addons[r.key] = list;
+      }),
+    );
+    const catalog: Catalog = { tasks: (tasks.data ?? []).map((r) => ({ id: r.id, name: r.name, name_ur: r.name_ur })), addons, parts, examples };
     let lines: QuoteLine[] = [];
     let rows: ApprovalRow[] = [];
     if (saved) {
@@ -88,7 +101,7 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill, refreshKey = 0 }: 
         qty: Number(l.qty),
         price: Number(l.unit_price) === Number(l.default_price) ? null : Number(l.unit_price),
         difficulty: (l.difficulty ?? {}) as QuoteLine["difficulty"],
-        extras: ((l.extras ?? []) as { task_id: string }[]).map((e) => e.task_id),
+        extras: (l.extras ?? []) as Extra[],
       }));
       rows = (data ?? []).map((l) => ({ service: l.service_key, qty: Number(l.qty), price: Number(l.unit_price), normal: Number(l.default_price) }));
     }
@@ -96,7 +109,7 @@ export function QuotePanel({ leadId, brief, leadOpen, onPill, refreshKey = 0 }: 
     const value = (key: string, fallback: number) => Number((nums.data ?? []).find((r) => r.key === key)?.value ?? fallback);
     setLoaded({
       // A quote keeps the currency it was made in; a new one uses the lead's.
-      currency: saved?.currency ?? (lead.data?.currency as Currency | undefined) ?? "USD",
+      currency,
       region: (lead.data as LeadRegion | null) ?? { currency: "USD" },
       saved,
       lines,
@@ -692,6 +705,11 @@ function Items(props: {
                   <span className="text-xs text-muted">
                     {line.qty} {unitWord(line.service, line.qty)}
                   </span>
+                  {preview?.lines[i]?.extras?.some((e) => e.addon_id) ? (
+                    <span className="truncate text-xs text-muted">
+                      {preview.lines[i].extras?.filter((e) => e.addon_id).map((e) => `${e.qty} × ${e.name}`).join(" · ")}
+                    </span>
+                  ) : null}
                   {pkg(i) > 0 ? (
                     <span className="mt-1 inline-flex self-start rounded-full bg-ok-soft px-2 py-0.5 text-xs font-semibold text-ok">
                       {q.packagePill.replace("{pct}", String(pkg(i)))}
@@ -875,7 +893,7 @@ function LineEditor({ line, title, unit, normal, previewLine, onDone, onRemove }
   const [price, setPrice] = useState(String(line.price ?? normal ?? ""));
   const [bad, setBad] = useState(false);
   const [difficulty, setDifficulty] = useState<NonNullable<QuoteLine["difficulty"]>>(line.difficulty ?? {});
-  const [extras, setExtras] = useState<string[]>(line.extras ?? []);
+  const [extras, setExtras] = useState<Extra[]>(line.extras ?? []);
   const n = parseQty(qty);
   const p = parsePrice(price);
 
@@ -885,7 +903,7 @@ function LineEditor({ line, title, unit, normal, previewLine, onDone, onRemove }
       onSubmit={(event) => {
         event.preventDefault();
         if (n === null || p === null) return setBad(true);
-        const changed = JSON.stringify(difficulty) !== JSON.stringify(line.difficulty ?? {}) || extras.join() !== (line.extras ?? []).join();
+        const changed = JSON.stringify(difficulty) !== JSON.stringify(line.difficulty ?? {}) || JSON.stringify(extras) !== JSON.stringify(line.extras ?? []);
         // Difficulty or extra steps change the normal price: the new price comes from the database.
         onDone({ ...line, qty: n, price: changed ? null : normal !== null && p === normal ? null : p, difficulty, extras });
       }}
@@ -954,28 +972,34 @@ function LineEditor({ line, title, unit, normal, previewLine, onDone, onRemove }
 
 const LEVELS: Level[] = ["simple", "medium", "hard"];
 
-/** "How hard is it?" for each Part of the service, and the Extra steps picked from the Tasks library. */
+/** "How hard is it?" for each Part of the service, and the service's add-ons (its own price each, how many). */
 function DifficultyAndExtras({ service, difficulty, extras, onDifficulty, onExtras, previewLine }: {
   service: string;
   difficulty: NonNullable<QuoteLine["difficulty"]>;
-  extras: string[];
+  extras: Extra[];
   onDifficulty: (next: NonNullable<QuoteLine["difficulty"]>) => void;
-  onExtras: (next: string[]) => void;
+  onExtras: (next: Extra[]) => void;
   previewLine?: Preview["lines"][number];
 }) {
   const catalog = useContext(CatalogContext);
   const money = useMoney();
   const { t, language } = useLanguage();
   const q = t.quote;
-  const [picking, setPicking] = useState(false);
   const parts = catalog.parts[service] ?? [];
+  const addons = catalog.addons[service] ?? [];
+  const qtyOf = (id: string) => extras.find((e): e is { addon_id: string; qty: number } => "addon_id" in e && e.addon_id === id)?.qty ?? 0;
+  const setQty = (id: string, n: number) => {
+    const rest = extras.filter((e) => !("addon_id" in e && e.addon_id === id));
+    onExtras(n > 0 ? [...rest, { addon_id: id, qty: n }] : rest);
+  };
+  // Old quotes may still hold steps from the Tasks library: they keep their price and can be removed.
+  const oldSteps = extras.filter((e): e is { task_id: string } => "task_id" in e);
   const taskName = (id: string) => {
     const task = catalog.tasks.find((x) => x.id === id);
     return (language === "ur-Latn" && task?.name_ur) || task?.name || id;
   };
   const priceOf = (id: string) => previewLine?.extras?.find((e) => e.task_id === id)?.price;
-  const free = catalog.tasks.filter((x) => !extras.includes(x.id));
-  if (!parts.length && !catalog.tasks.length) return null;
+  if (!parts.length && !addons.length && !oldSteps.length) return null;
   return (
     <div className="flex flex-col gap-3 border-t border-line pt-3">
       {parts.map((part) => {
@@ -1007,36 +1031,41 @@ function DifficultyAndExtras({ service, difficulty, extras, onDifficulty, onExtr
           </div>
         );
       })}
-      {catalog.tasks.length ? (
+      {addons.length ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-muted">{q.addons}</span>
+          {addons.map((a) => {
+            const n = qtyOf(a.id);
+            return (
+              <div key={a.id} className="flex items-center gap-2 text-sm">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className={`truncate ${n ? "font-semibold" : ""}`}>{a.name}</span>
+                  <span className="text-xs text-muted tabular-nums">{q.addonEach.replace("{price}", money(a.price))}</span>
+                </span>
+                <button type="button" className="flex size-10 items-center justify-center rounded-lg border border-line text-text disabled:opacity-40" aria-label={q.addonLess.replace("{name}", a.name)} disabled={n === 0} onClick={() => setQty(a.id, n - 1)}>
+                  <Minus aria-hidden className="size-4" />
+                </button>
+                <span className="w-6 text-center tabular-nums">{n}</span>
+                <button type="button" className="flex size-10 items-center justify-center rounded-lg border border-line text-text disabled:opacity-40" aria-label={q.addonMore.replace("{name}", a.name)} disabled={n >= 50} onClick={() => setQty(a.id, n + 1)}>
+                  <Plus aria-hidden className="size-4" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      {oldSteps.length ? (
         <div className="flex flex-col gap-1.5">
           <span className="text-xs text-muted">{q.extraSteps}</span>
-          {extras.map((id) => (
-            <div key={id} className="flex items-center gap-2 text-sm">
-              <span className="min-w-0 flex-1 truncate">{taskName(id)}</span>
-              {priceOf(id) !== undefined ? <b className="tabular-nums">{money(priceOf(id) ?? 0)}</b> : null}
-              <button type="button" className="flex size-8 items-center justify-center rounded-lg text-muted hover:text-accent" aria-label={q.remove} onClick={() => onExtras(extras.filter((x) => x !== id))}>
+          {oldSteps.map((e) => (
+            <div key={e.task_id} className="flex items-center gap-2 text-sm">
+              <span className="min-w-0 flex-1 truncate">{taskName(e.task_id)}</span>
+              {priceOf(e.task_id) !== undefined ? <b className="tabular-nums">{money(priceOf(e.task_id) ?? 0)}</b> : null}
+              <button type="button" className="flex size-8 items-center justify-center rounded-lg text-muted hover:text-accent" aria-label={q.remove} onClick={() => onExtras(extras.filter((x) => x !== e))}>
                 <Trash2 aria-hidden className="size-4" />
               </button>
             </div>
           ))}
-          {picking ? (
-            <select
-              className="field !min-h-10 text-text"
-              value=""
-              onChange={(e) => {
-                if (e.target.value) onExtras([...extras, e.target.value]);
-                setPicking(false);
-              }}
-            >
-              <option value="" disabled>{q.pickExtra}</option>
-              {free.map((x) => <option key={x.id} value={x.id}>{(language === "ur-Latn" && x.name_ur) || x.name}</option>)}
-            </select>
-          ) : extras.length < 10 && free.length ? (
-            <button type="button" className="inline-flex min-h-9 items-center gap-1.5 self-start text-sm font-semibold text-btn" onClick={() => setPicking(true)}>
-              <Plus aria-hidden className="size-4" />
-              {q.addExtra}
-            </button>
-          ) : null}
         </div>
       ) : null}
     </div>

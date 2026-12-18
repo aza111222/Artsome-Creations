@@ -9,20 +9,24 @@ export type QuoteStatus = "draft" | "needs_approval" | "rejected" | "sent" | "ac
 
 /** One line as the Salesperson edits it. price null = the service's normal (From) price. */
 export type Level = "simple" | "medium" | "hard";
-export type QuoteLine = { service: string; qty: number; price: number | null; difficulty?: Partial<Record<string, Level>>; extras?: string[] };
+/** An extra on a line: an add-on of the service (its own price, how many), or, in old quotes, a step from the Tasks library. */
+export type Extra = { addon_id: string; qty: number } | { task_id: string };
+export type QuoteLine = { service: string; qty: number; price: number | null; difficulty?: Partial<Record<string, Level>>; extras?: Extra[] };
 
 /** What the Salesperson needs to pick difficulty and extra steps (never hours or costs). */
 export type Catalog = {
   tasks: { id: string; name: string; name_ur: string | null }[];
+  /** Add-ons of each service with their price in the quote's currency (add-ons without one are left out). */
+  addons: Record<string, { id: string; name: string; price: number }[]>;
   parts: Record<string, string[]>;
   examples: Record<string, Record<string, Record<Level, string>>>;
 };
-export const EMPTY_CATALOG: Catalog = { tasks: [], parts: {}, examples: {} };
+export const EMPTY_CATALOG: Catalog = { tasks: [], addons: {}, parts: {}, examples: {} };
 
 /** What preview_quote returns. Minimum prices never come back, only which services are below. */
 export type Preview = {
   /** default = the price after any package step; list = the price before it. */
-  lines: { sort: number; service: string; qty: number; price: number; default: number; final: number; list?: number; package_pct?: number; extras?: { task_id: string; name: string; price: number }[]; parts?: { part: string; level: Level; amount: number }[] }[];
+  lines: { sort: number; service: string; qty: number; price: number; default: number; final: number; list?: number; package_pct?: number; extras?: { task_id?: string; addon_id?: string; qty?: number; name: string; price: number }[]; parts?: { part: string; level: Level; amount: number }[] }[];
   default_total: number;
   list_total?: number;
   package_saving?: number;
@@ -96,7 +100,7 @@ export const linesArg = (lines: QuoteLine[]) =>
     qty: l.qty,
     ...(l.price === null ? {} : { price: l.price }),
     ...(l.difficulty && Object.keys(l.difficulty).length ? { difficulty: l.difficulty } : {}),
-    ...(l.extras?.length ? { extras: l.extras.map((task_id) => ({ task_id })) } : {}),
+    ...(l.extras?.length ? { extras: l.extras } : {}),
   }));
 
 /** The client's date is earlier than we can do. */
@@ -177,6 +181,7 @@ const QUOTE_ERRORS = [
   "owner_must_approve",
   "quote_not_waiting",
   "extras_need_costs",
+  "addon_no_price",
 ] as const;
 export type QuoteErrorKey = (typeof QUOTE_ERRORS)[number] | "not_allowed" | "offline" | "unknown";
 
