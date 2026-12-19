@@ -1638,7 +1638,7 @@ const en = {
   },
   quoteFlow: {
     which: "Which ones? (from the Brief)",
-    addFromBrief: "+ Add from the Brief",
+    addFromBrief: "+ Add",
     addAll: "+ Add all remaining ({n})",
     emptyLine: "Pick at least one item from the Brief.",
     noBrief: "Nothing in the Brief for this service yet.",

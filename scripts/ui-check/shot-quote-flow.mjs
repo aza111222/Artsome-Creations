@@ -41,8 +41,9 @@ const rs = (n) => `Rs ${n.toLocaleString("en-US")}`;
   const start = await total();
   // Remove a chip: it returns to the dropdown.
   await page.getByRole("button", { name: "Remove Wink emote" }).click();
-  const dd = page.getByLabel("+ Add from the Brief").first();
-  assert((await dd.locator("option").allInnerTexts()).includes("Wink emote"), "removed chip is back in the dropdown");
+  const addBtn = page.getByRole("button", { name: "+ Add", exact: true }).first();
+  await addBtn.click();
+  await page.getByRole("button", { name: "+ Wink emote" }).waitFor();
   assert.notEqual(await total(), start, "total changed after removing a chip");
   // Brief details: closed at first; "i" opens that emote inside the toggle; one at a time; the toggle closes it.
   assert.equal(await page.getByRole("note").count(), 0, "closed by default");
@@ -58,7 +59,7 @@ const rs = (n) => `Rs ${n.toLocaleString("en-US")}`;
   assert.equal(await page.getByRole("note").count(), 1, "toggle opens the first item");
   await page.getByRole("button", { name: "Brief details" }).first().click();
   // Put it back through the dropdown.
-  await dd.selectOption("Wink emote");
+  await page.getByRole("button", { name: "+ Wink emote" }).click();
   assert.equal(await total(), start, "total back after re-adding");
   // Untick a task lowers the total.
   await page.getByRole("checkbox", { name: /Rough Sketch/ }).first().click();
@@ -79,7 +80,8 @@ const rs = (n) => `Rs ${n.toLocaleString("en-US")}`;
   const send = page.getByRole("button", { name: "Send to client" });
   assert(await send.isDisabled(), "Send disabled while a line is empty");
   await page.screenshot({ path: `${OUT}/en-empty-line.png` });
-  await page.getByLabel("+ Add from the Brief").last().selectOption("Forest");
+  await page.getByRole("button", { name: "+ Add", exact: true }).last().click();
+  await page.getByRole("button", { name: "+ Forest" }).click();
   assert(await send.isEnabled(), "Send enabled when all lines are filled");
   // Untick everything in the forest line: total of that line zero, but overall > 0 still sends. Untick all emote tasks too -> zero.
   await send.click();

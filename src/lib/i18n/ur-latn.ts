@@ -1640,7 +1640,7 @@ const urLatn: Dictionary = {
   },
   quoteFlow: {
     which: "Kaun kaun se? (Brief se)",
-    addFromBrief: "+ Brief se chunein",
+    addFromBrief: "+ Jorein",
     addAll: "+ Baqi sab jorein ({n})",
     emptyLine: "Brief se kam az kam ek item chunein.",
     noBrief: "Brief mein is service ka abhi kuch nahi.",

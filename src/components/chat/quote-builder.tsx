@@ -58,6 +58,8 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
   const [tab, setTab] = useState<"brief" | "quote">(initialTab);
   const [sent, setSent] = useState(false);
   // The one item whose Brief is open inside its line's "Brief details" toggle (closed by default).
+  // The line whose "+ Add" list of remaining Brief items is open.
+  const [addOpen, setAddOpen] = useState<string | null>(null);
   const [peek, setPeek] = useState<{ line: string; name: string } | null>(null);
   const [sections, setSections] = useState<Section[]>(() => [
     { id: "s1", svc: "emote", lines: [{ id: "l1", items: ["Smile emote", "Wink emote", "Angry emote", "Sleepy emote"], off: [], secs: 3 }, { id: "l2", items: ["Crying emote"], off: ["shade"], secs: 3 }] },
@@ -202,19 +204,34 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                           })()}
                         </div>
                       ) : null}
-                      {free.length > 0 ? (
-                        <select
-                          className="field mt-2"
-                          aria-label={f.addFromBrief}
-                          value=""
-                          disabled={sent}
-                          onChange={(e) => e.target.value && patchLine(sec.id, line.id, (l) => ({ ...l, items: [...l.items, e.target.value] }))}
-                        >
-                          <option value="">{f.addFromBrief}</option>
-                          {free.map((n) => (
-                            <option key={n} value={n}>{n}</option>
-                          ))}
-                        </select>
+                      {free.length > 0 && !sent ? (
+                        <div className="mt-2">
+                          <button
+                            type="button"
+                            aria-expanded={addOpen === line.id}
+                            className="btn-ghost btn-compact"
+                            onClick={() => setAddOpen(addOpen === line.id ? null : line.id)}
+                          >
+                            {f.addFromBrief}
+                          </button>
+                          {addOpen === line.id ? (
+                            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={f.addFromBrief}>
+                              {free.map((n) => (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  className="min-h-9 rounded-full border border-line px-3 text-sm font-semibold hover:bg-soft"
+                                  onClick={() => {
+                                    patchLine(sec.id, line.id, (l) => ({ ...l, items: [...l.items, n] }));
+                                    if (free.length <= 1) setAddOpen(null);
+                                  }}
+                                >
+                                  + {n}
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
                       ) : null}
                       {line.items.length === 0 ? (
                         <p role="alert" className="mt-2 flex items-center gap-1.5 rounded-lg border border-warn-line bg-warn-soft px-3 py-2 text-sm text-warn-text">
