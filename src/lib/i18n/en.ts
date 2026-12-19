@@ -1649,7 +1649,6 @@ const en = {
     remove: "Remove",
     details: "Details of {name}",
     briefDetails: "Brief details",
-    hideDetails: "Hide details",
     removeItem: "Remove {name}",
     addLine: "Add a different one",
     addService: "Add another service",

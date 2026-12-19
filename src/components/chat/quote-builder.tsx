@@ -57,10 +57,8 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
   const f = t.quoteFlow;
   const [tab, setTab] = useState<"brief" | "quote">(initialTab);
   const [sent, setSent] = useState(false);
-  // Which item's description is open under the chips (one at a time).
-  const [peek, setPeek] = useState<string | null>(null);
-  // Lines whose "Brief details" toggle is open (closed by default).
-  const [openLines, setOpenLines] = useState<string[]>([]);
+  // The one item whose Brief is open inside its line's "Brief details" toggle (closed by default).
+  const [peek, setPeek] = useState<{ line: string; name: string } | null>(null);
   const [sections, setSections] = useState<Section[]>(() => [
     { id: "s1", svc: "emote", lines: [{ id: "l1", items: ["Smile emote", "Wink emote", "Angry emote", "Sleepy emote"], off: [], secs: 3 }, { id: "l2", items: ["Crying emote"], off: ["shade"], secs: 3 }] },
     { id: "s2", svc: "background", lines: [{ id: "l3", items: ["Forest"], off: [], secs: 5 }] },
@@ -151,9 +149,9 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                             <button
                               type="button"
                               aria-label={f.details.replace("{name}", name)}
-                              aria-expanded={peek === name}
+                              aria-expanded={peek?.line === line.id && peek.name === name}
                               className="flex min-h-9 items-center pl-3 pr-1.5"
-                              onClick={() => setPeek(peek === name ? null : name)}
+                              onClick={() => setPeek(peek?.line === line.id && peek.name === name ? null : { line: line.id, name })}
                             >
                               <Info aria-hidden className="size-3.5" />
                             </button>
@@ -176,41 +174,32 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                           </span>
                         ))}
                       </div>
-                      {line.items.includes(peek ?? "") ? (
-                        <div className="mt-2 rounded-lg bg-inset px-3 py-1 text-sm" role="note">
-                          <button type="button" className="flex min-h-9 w-full items-center gap-2 text-left" aria-label={f.hideDetails} onClick={() => setPeek(null)}>
-                            <b className="flex-1">{peek}</b>
-                            <ChevronDown aria-hidden className="size-4 rotate-180 text-accent" />
-                          </button>
-                          <p>{brief.find((b) => b.name === peek)?.text}</p>
-                          <p className="mt-1 pb-1 text-muted">{brief.find((b) => b.name === peek)?.refs.join(" · ")}</p>
-                        </div>
-                      ) : null}
                       {line.items.length > 0 ? (
                         <div className="mt-2">
-                          <button
-                            type="button"
-                            aria-expanded={openLines.includes(line.id)}
-                            className="flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent"
-                            onClick={() => setOpenLines((all) => (all.includes(line.id) ? all.filter((x) => x !== line.id) : [...all, line.id]))}
-                          >
-                            <ChevronDown aria-hidden className={`size-4 transition-transform duration-200 ${openLines.includes(line.id) ? "rotate-180" : ""}`} />
-                            {f.briefDetails}
-                          </button>
-                          {openLines.includes(line.id) ? (
-                            <ul className="mt-1 flex flex-col gap-2" data-testid="line-details">
-                              {line.items.map((name) => {
-                                const b = brief.find((x) => x.name === name);
-                                return (
-                                  <li key={name} className="rounded-lg bg-inset px-3 py-2 text-sm">
-                                    <b>{name}</b>
-                                    <p>{b?.text}</p>
-                                    <p className="mt-1 text-muted">{b?.refs.join(" · ")}</p>
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          ) : null}
+                          {(() => {
+                            const open = peek?.line === line.id && line.items.includes(peek.name);
+                            const b = open ? brief.find((x) => x.name === peek.name) : undefined;
+                            return (
+                              <>
+                                <button
+                                  type="button"
+                                  aria-expanded={open}
+                                  className="flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent"
+                                  onClick={() => setPeek(open ? null : { line: line.id, name: line.items[0] })}
+                                >
+                                  <ChevronDown aria-hidden className={`size-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+                                  {f.briefDetails}
+                                </button>
+                                {open && b ? (
+                                  <div className="mt-1 rounded-lg bg-inset px-3 py-2 text-sm" role="note">
+                                    <b>{b.name}</b>
+                                    <p>{b.text}</p>
+                                    <p className="mt-1 text-muted">{b.refs.join(" · ")}</p>
+                                  </div>
+                                ) : null}
+                              </>
+                            );
+                          })()}
                         </div>
                       ) : null}
                       {free.length > 0 ? (

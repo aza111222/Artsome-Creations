@@ -44,24 +44,19 @@ const rs = (n) => `Rs ${n.toLocaleString("en-US")}`;
   const dd = page.getByLabel("+ Add from the Brief").first();
   assert((await dd.locator("option").allInnerTexts()).includes("Wink emote"), "removed chip is back in the dropdown");
   assert.notEqual(await total(), start, "total changed after removing a chip");
-  // Details of a chip open and close in place (no tab switch).
+  // Brief details: closed at first; "i" opens that emote inside the toggle; one at a time; the toggle closes it.
+  assert.equal(await page.getByRole("note").count(), 0, "closed by default");
   await page.getByRole("button", { name: "Details of Smile emote" }).click();
   await page.getByRole("note").getByText("Happy face, eyes close, small bounce.", { exact: false }).waitFor();
+  await page.getByRole("button", { name: "Details of Angry emote" }).click();
+  assert.equal(await page.getByRole("note").count(), 1, "one brief at a time");
+  await page.getByRole("note").getByText("Red face", { exact: false }).waitFor();
   await page.screenshot({ path: `${OUT}/en-chip-details.png` });
-  // The box closes from its own header arrow too.
-  await page.getByRole("button", { name: "Hide details" }).click();
-  assert.equal(await page.getByRole("note").count(), 0);
-  await page.getByRole("button", { name: "Details of Smile emote" }).click();
-  await page.getByRole("button", { name: "Details of Smile emote" }).click();
-  assert.equal(await page.getByRole("note").count(), 0);
-  // The line toggle is closed at first, opens all details of the line, closes again.
-  assert.equal(await page.getByTestId("line-details").count(), 0, "details closed by default");
-  const toggle = page.getByRole("button", { name: "Brief details" }).first();
-  await toggle.click();
-  assert.equal(await page.getByTestId("line-details").first().locator("li").count(), 3);
-  await page.screenshot({ path: `${OUT}/en-line-details.png` });
-  await toggle.click();
-  assert.equal(await page.getByTestId("line-details").count(), 0);
+  await page.getByRole("button", { name: "Brief details" }).first().click();
+  assert.equal(await page.getByRole("note").count(), 0, "toggle closes it");
+  await page.getByRole("button", { name: "Brief details" }).first().click();
+  assert.equal(await page.getByRole("note").count(), 1, "toggle opens the first item");
+  await page.getByRole("button", { name: "Brief details" }).first().click();
   // Put it back through the dropdown.
   await dd.selectOption("Wink emote");
   assert.equal(await total(), start, "total back after re-adding");
