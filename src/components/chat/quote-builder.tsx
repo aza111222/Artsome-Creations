@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Info, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, Info, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
@@ -59,6 +59,8 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
   const [sent, setSent] = useState(false);
   // Which item's description is open under the chips (one at a time).
   const [peek, setPeek] = useState<string | null>(null);
+  // Lines whose "Brief details" toggle is open (closed by default).
+  const [openLines, setOpenLines] = useState<string[]>([]);
   const [sections, setSections] = useState<Section[]>(() => [
     { id: "s1", svc: "emote", lines: [{ id: "l1", items: ["Smile emote", "Wink emote", "Angry emote", "Sleepy emote"], off: [], secs: 3 }, { id: "l2", items: ["Crying emote"], off: ["shade"], secs: 3 }] },
     { id: "s2", svc: "background", lines: [{ id: "l3", items: ["Forest"], off: [], secs: 5 }] },
@@ -179,6 +181,33 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                           <b>{peek}</b>
                           <p>{brief.find((b) => b.name === peek)?.text}</p>
                           <p className="mt-1 text-muted">{brief.find((b) => b.name === peek)?.refs.join(" · ")}</p>
+                        </div>
+                      ) : null}
+                      {line.items.length > 0 ? (
+                        <div className="mt-2">
+                          <button
+                            type="button"
+                            aria-expanded={openLines.includes(line.id)}
+                            className="flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent"
+                            onClick={() => setOpenLines((all) => (all.includes(line.id) ? all.filter((x) => x !== line.id) : [...all, line.id]))}
+                          >
+                            <ChevronDown aria-hidden className={`size-4 transition-transform duration-200 ${openLines.includes(line.id) ? "rotate-180" : ""}`} />
+                            {f.briefDetails}
+                          </button>
+                          {openLines.includes(line.id) ? (
+                            <ul className="mt-1 flex flex-col gap-2" data-testid="line-details">
+                              {line.items.map((name) => {
+                                const b = brief.find((x) => x.name === name);
+                                return (
+                                  <li key={name} className="rounded-lg bg-inset px-3 py-2 text-sm">
+                                    <b>{name}</b>
+                                    <p>{b?.text}</p>
+                                    <p className="mt-1 text-muted">{b?.refs.join(" · ")}</p>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          ) : null}
                         </div>
                       ) : null}
                       {free.length > 0 ? (

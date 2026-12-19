@@ -1648,6 +1648,7 @@ const en = {
     quantity: "Quantity",
     remove: "Remove",
     details: "Details of {name}",
+    briefDetails: "Brief details",
     removeItem: "Remove {name}",
     addLine: "Add a different one",
     addService: "Add another service",

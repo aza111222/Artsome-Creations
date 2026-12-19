@@ -50,6 +50,14 @@ const rs = (n) => `Rs ${n.toLocaleString("en-US")}`;
   await page.screenshot({ path: `${OUT}/en-chip-details.png` });
   await page.getByRole("button", { name: "Details of Smile emote" }).click();
   assert.equal(await page.getByRole("note").count(), 0);
+  // The line toggle is closed at first, opens all details of the line, closes again.
+  assert.equal(await page.getByTestId("line-details").count(), 0, "details closed by default");
+  const toggle = page.getByRole("button", { name: "Brief details" }).first();
+  await toggle.click();
+  assert.equal(await page.getByTestId("line-details").first().locator("li").count(), 3);
+  await page.screenshot({ path: `${OUT}/en-line-details.png` });
+  await toggle.click();
+  assert.equal(await page.getByTestId("line-details").count(), 0);
   // Put it back through the dropdown.
   await dd.selectOption("Wink emote");
   assert.equal(await total(), start, "total back after re-adding");
