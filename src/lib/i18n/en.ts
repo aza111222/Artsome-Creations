@@ -1647,6 +1647,7 @@ const en = {
     seconds: "Seconds",
     quantity: "Quantity",
     remove: "Remove",
+    details: "Details of {name}",
     removeItem: "Remove {name}",
     addLine: "Add a different one",
     addService: "Add another service",

@@ -44,6 +44,12 @@ const rs = (n) => `Rs ${n.toLocaleString("en-US")}`;
   const dd = page.getByLabel("+ Add from the Brief").first();
   assert((await dd.locator("option").allInnerTexts()).includes("Wink emote"), "removed chip is back in the dropdown");
   assert.notEqual(await total(), start, "total changed after removing a chip");
+  // Details of a chip open and close in place (no tab switch).
+  await page.getByRole("button", { name: "Details of Smile emote" }).click();
+  await page.getByRole("note").getByText("Happy face, eyes close, small bounce.", { exact: false }).waitFor();
+  await page.screenshot({ path: `${OUT}/en-chip-details.png` });
+  await page.getByRole("button", { name: "Details of Smile emote" }).click();
+  assert.equal(await page.getByRole("note").count(), 0);
   // Put it back through the dropdown.
   await dd.selectOption("Wink emote");
   assert.equal(await total(), start, "total back after re-adding");

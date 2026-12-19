@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, TriangleAlert, X } from "lucide-react";
+import { Check, Info, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
@@ -57,6 +57,8 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
   const f = t.quoteFlow;
   const [tab, setTab] = useState<"brief" | "quote">(initialTab);
   const [sent, setSent] = useState(false);
+  // Which item's description is open under the chips (one at a time).
+  const [peek, setPeek] = useState<string | null>(null);
   const [sections, setSections] = useState<Section[]>(() => [
     { id: "s1", svc: "emote", lines: [{ id: "l1", items: ["Smile emote", "Wink emote", "Angry emote", "Sleepy emote"], off: [], secs: 3 }, { id: "l2", items: ["Crying emote"], off: ["shade"], secs: 3 }] },
     { id: "s2", svc: "background", lines: [{ id: "l3", items: ["Forest"], off: [], secs: 5 }] },
@@ -143,25 +145,42 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                       <p className="mb-1.5 text-sm text-muted">{f.which}</p>
                       <div className="flex flex-wrap gap-1.5">
                         {line.items.map((name) => (
-                          <button
-                            key={name}
-                            type="button"
-                            disabled={sent}
-                            aria-label={f.removeItem.replace("{name}", name)}
-                            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-soft px-3 text-sm font-semibold text-accent"
-                            onClick={() =>
-                              patchSection(sec.id, (s) => {
-                                const lines = s.lines.map((l) => (l.id === line.id ? { ...l, items: l.items.filter((x) => x !== name) } : l));
-                                // A line that empties is dropped, unless it is the only one.
-                                return { ...s, lines: lines.length > 1 ? lines.filter((l) => l.items.length) : lines };
-                              })
-                            }
-                          >
-                            {name}
-                            <X aria-hidden className="size-3.5" />
-                          </button>
+                          <span key={name} className="inline-flex items-center rounded-full bg-soft text-sm font-semibold text-accent">
+                            <button
+                              type="button"
+                              aria-label={f.details.replace("{name}", name)}
+                              aria-expanded={peek === name}
+                              className="flex min-h-9 items-center pl-3 pr-1.5"
+                              onClick={() => setPeek(peek === name ? null : name)}
+                            >
+                              <Info aria-hidden className="size-3.5" />
+                            </button>
+                            <span>{name}</span>
+                            <button
+                              type="button"
+                              disabled={sent}
+                              aria-label={f.removeItem.replace("{name}", name)}
+                              className="flex min-h-9 items-center pl-1.5 pr-3"
+                              onClick={() =>
+                                patchSection(sec.id, (s) => {
+                                  const lines = s.lines.map((l) => (l.id === line.id ? { ...l, items: l.items.filter((x) => x !== name) } : l));
+                                  // A line that empties is dropped, unless it is the only one.
+                                  return { ...s, lines: lines.length > 1 ? lines.filter((l) => l.items.length) : lines };
+                                })
+                              }
+                            >
+                              <X aria-hidden className="size-3.5" />
+                            </button>
+                          </span>
                         ))}
                       </div>
+                      {line.items.includes(peek ?? "") ? (
+                        <div className="mt-2 rounded-lg bg-inset px-3 py-2 text-sm" role="note">
+                          <b>{peek}</b>
+                          <p>{brief.find((b) => b.name === peek)?.text}</p>
+                          <p className="mt-1 text-muted">{brief.find((b) => b.name === peek)?.refs.join(" · ")}</p>
+                        </div>
+                      ) : null}
                       {free.length > 0 ? (
                         <select
                           className="field mt-2"

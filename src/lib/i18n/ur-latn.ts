@@ -1649,6 +1649,7 @@ const urLatn: Dictionary = {
     seconds: "Seconds",
     quantity: "Tadaad",
     remove: "Hatayein",
+    details: "{name} ki details",
     removeItem: "{name} hatayein",
     addLine: "Alag wala jorein",
     addService: "Ek aur service jorein",
