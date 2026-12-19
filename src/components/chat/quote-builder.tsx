@@ -2,7 +2,9 @@
 
 import { Check, ChevronDown, Info, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { AddStepsPanel } from "@/components/settings/add-steps-panel";
 import { useLanguage } from "@/lib/i18n";
+import type { Task } from "@/lib/tasks";
 import { formatMoney } from "@/lib/money";
 
 /**
@@ -47,6 +49,8 @@ export const SAMPLE_BRIEF: BriefEntry[] = [
 /** Every task of the library with its sample hours and whether it is priced per second (for extra tasks). */
 const LIBRARY: Record<string, { per: boolean; hours: number }> = {};
 for (const svc of SERVICES) for (const [key, per] of TASKS[svc]) LIBRARY[key] ??= { per, hours: HOURS[svc][key] ?? 0 };
+const PART_OF: Partial<Record<TaskKey, Task["part"]>> = { smart: "overall", sfx: "overall", cam: "overall", vid: "overall" };
+const asTask = (key: TaskKey, name: string): Task => ({ id: key, name, nameUr: null, part: PART_OF[key] ?? "character", basis: LIBRARY[key].per ? "second" : "item", hours: LIBRARY[key].hours });
 const ALL_TASKS = Object.keys(LIBRARY) as TaskKey[];
 /** The tasks of a line: the service's own, then the extra ones the Salesperson added. */
 const tasksOf = (svc: SvcKey, line: Line): [TaskKey, boolean][] => [...TASKS[svc], ...(line.extra ?? []).map((k): [TaskKey, boolean] => [k, LIBRARY[k].per])];
@@ -66,8 +70,8 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
   // The one item whose Brief is open inside its line's "Brief details" toggle (closed by default).
   // The line whose "+ Add" list of remaining Brief items is open.
   const [addOpen, setAddOpen] = useState<string | null>(null);
-  // The line whose "+ Add task" list is open.
-  const [taskOpen, setTaskOpen] = useState<string | null>(null);
+  // The line whose "+ Add task" panel (the same picker as Edit service) is open.
+  const [taskPanel, setTaskPanel] = useState<{ sec: string; line: string } | null>(null);
   const [peek, setPeek] = useState<{ line: string; name: string } | null>(null);
   const [sections, setSections] = useState<Section[]>(() => [
     { id: "s1", svc: "emote", lines: [{ id: "l1", items: ["Smile emote", "Wink emote", "Angry emote", "Sleepy emote"], off: [], secs: 3 }, { id: "l2", items: ["Crying emote"], off: ["shade"], secs: 3 }] },
@@ -286,36 +290,11 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                               );
                             })}
                           </ul>
-                          {!sent ? (
+                          {!sent && ALL_TASKS.some((k) => !tasksOf(sec.svc, line).some(([x]) => x === k)) ? (
                             <div className="mt-1">
-                              {(() => {
-                                const more = ALL_TASKS.filter((k) => !tasksOf(sec.svc, line).some(([x]) => x === k));
-                                if (more.length === 0) return null;
-                                return (
-                                  <>
-                                    <button type="button" aria-expanded={taskOpen === line.id} className="btn-ghost btn-compact" onClick={() => setTaskOpen(taskOpen === line.id ? null : line.id)}>
-                                      {f.addTask}
-                                    </button>
-                                    {taskOpen === line.id ? (
-                                      <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={f.addTask}>
-                                        {more.map((k) => (
-                                          <button
-                                            key={k}
-                                            type="button"
-                                            className="min-h-9 rounded-full border border-line px-3 text-sm font-semibold hover:bg-soft"
-                                            onClick={() => {
-                                              patchLine(sec.id, line.id, (l) => ({ ...l, extra: [...(l.extra ?? []), k] }));
-                                              if (more.length <= 1) setTaskOpen(null);
-                                            }}
-                                          >
-                                            + {f.tasksList[k]}
-                                          </button>
-                                        ))}
-                                      </div>
-                                    ) : null}
-                                  </>
-                                );
-                              })()}
+                              <button type="button" className="btn-ghost btn-compact" onClick={() => setTaskPanel({ sec: sec.id, line: line.id })}>
+                                {f.addTask}
+                              </button>
                             </div>
                           ) : null}
                           {showSecs ? (
@@ -397,6 +376,26 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
           <p className="text-center text-xs text-muted">{f.previewNote}</p>
         </div>
       )}
+      {taskPanel
+        ? (() => {
+            const sec = sections.find((s) => s.id === taskPanel.sec);
+            const line = sec?.lines.find((l) => l.id === taskPanel.line);
+            if (!sec || !line) return null;
+            return (
+              <AddStepsPanel
+                tasks={ALL_TASKS.map((k) => asTask(k, f.tasksList[k]))}
+                unit="each"
+                serviceName={svcName(sec.svc)}
+                subtitle={svcName(sec.svc)}
+                canCreate={false}
+                anyBasis
+                addedIds={new Set(tasksOf(sec.svc, line).map(([k]) => k))}
+                onClose={() => setTaskPanel(null)}
+                onAdd={(picked) => patchLine(sec.id, line.id, (l) => ({ ...l, extra: [...(l.extra ?? []), ...picked.map((p) => p.id as TaskKey)] }))}
+              />
+            );
+          })()
+        : null}
     </aside>
   );
 }

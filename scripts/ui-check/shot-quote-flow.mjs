@@ -68,7 +68,11 @@ const rs = (n) => `Rs ${n.toLocaleString("en-US")}`;
   // Extra task: add one the service does not have (Bone Rigging), it counts; unticking it takes it out.
   const beforeExtra = await total();
   await page.getByRole("button", { name: "+ Add task" }).first().click();
-  await page.getByRole("button", { name: "+ Bone Rigging" }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByPlaceholder(/Search/i).fill("rig");
+  await panel.getByText("Bone Rigging").click();
+  await page.screenshot({ path: `${OUT}/en-task-panel.png` });
+  await panel.getByRole("button", { name: /Add/ }).last().click();
   await page.getByRole("checkbox", { name: /Bone Rigging/ }).first().waitFor();
   assert.notEqual(await total(), beforeExtra, "extra task changes the total");
   await page.screenshot({ path: `${OUT}/en-extra-task.png` });
