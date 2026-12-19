@@ -11,6 +11,8 @@ import { AccessTab } from "./access-tab";
 import { PaymentsTab, type MethodRow } from "./payments-tab";
 import { RatesTab } from "./rates-tab";
 import { TasksTab } from "./tasks-tab";
+import { AddonsTab } from "./addons-tab";
+import type { Addon } from "@/lib/addons";
 import type { Task } from "@/lib/tasks";
 import { SlideGroup } from "@/lib/motion";
 import { CostsTab, type Staff } from "./costs-tab";
@@ -27,6 +29,7 @@ export function SettingsPage({
   costs,
   kharcha,
   tasks,
+  addons,
 }: {
   rows: RateRow[] | null;
   settings: Record<SettingKey, boolean> | null;
@@ -35,15 +38,16 @@ export function SettingsPage({
   costs: Costs | null;
   kharcha: { expenses: Expense[]; team: Member[]; cost: HourCost; staff: Staff[] } | null;
   tasks: Task[] | null;
+  addons: Addon[] | null;
 }) {
   const { t } = useLanguage();
   const section = sectionOf(usePathname());
   // Numbers count up once, only when the page opens on Services.
   const [opened, setOpened] = useState(section !== "services");
   // Services and Tasks share the Services section; the choice stays when the page reloads its data.
-  const [view, setViewState] = useState<"services" | "tasks">("services");
+  const [view, setViewState] = useState<"services" | "tasks" | "addons">("services");
   // Also kept for the browser tab: a refresh that remounts the page (even an automatic one) brings you back to the same tab.
-  const setView = (v: "services" | "tasks") => {
+  const setView = (v: "services" | "tasks" | "addons") => {
     setViewState(v);
     try {
       window.sessionStorage.setItem("artsome.settings.view", v);
@@ -51,8 +55,9 @@ export function SettingsPage({
   };
   useEffect(() => {
     try {
+      const saved = window.sessionStorage.getItem("artsome.settings.view");
       // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after mount (the server render has no storage)
-      if (window.sessionStorage.getItem("artsome.settings.view") === "tasks") setViewState("tasks");
+      if (saved === "tasks" || saved === "addons") setViewState(saved);
     } catch {}
   }, []);
   // A service picked from the Tasks tab: go to Services and open its panel.
@@ -66,7 +71,7 @@ export function SettingsPage({
     return () => window.removeEventListener("settings:services-home", home);
   }, []);
 
-  if (!rows || !settings || !methods || !shifts || !costs || !kharcha || !tasks)
+  if (!rows || !settings || !methods || !shifts || !costs || !kharcha || !tasks || !addons)
     return (
       <p role="alert" className="text-muted">
         {t.rates.loadFailed}
@@ -78,7 +83,7 @@ export function SettingsPage({
     services: (
       <>
         <SlideGroup kind="pill" active={view} className={`${editing ? "!hidden" : "inline-flex"} self-start rounded-[10px] bg-line/50 p-[3px]`}>
-          {(["services", "tasks"] as const).map((v) => (
+          {(["services", "tasks", "addons"] as const).map((v) => (
             <button
               key={v}
               type="button"
@@ -86,7 +91,7 @@ export function SettingsPage({
               onClick={() => setView(v)}
               className={`inline-flex min-h-9 items-center rounded-lg px-4 text-sm whitespace-nowrap ${view === v ? "bg-card font-semibold shadow-sm" : "text-muted"}`}
             >
-              {v === "services" ? t.tasks.tabServices : t.tasks.tabTasks}
+              {v === "services" ? t.tasks.tabServices : v === "tasks" ? t.tasks.tabTasks : t.tasks.tabAddons}
             </button>
           ))}
         </SlideGroup>
@@ -113,6 +118,9 @@ export function SettingsPage({
               setOpenKey(key);
             }}
           />
+        </div>
+        <div hidden={view !== "addons"}>
+          <AddonsTab addons={addons} tasks={tasks} costs={costs} />
         </div>
       </>
     ),

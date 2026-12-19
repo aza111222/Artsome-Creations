@@ -290,6 +290,13 @@ function addWorkDays(from, days) {
 }
 
 /** Same steps as app_private.price_quote. */
+// The studio's add-ons: a name, the steps (Tasks) it covers and ONE price. The minimum never leaves the Owner screens.
+let STUDIO_ADDONS = [
+  { id: "a1", name: "Character", name_ur: null, steps: ["t1", "t2", "t3"], price: 22, min_price: 16, price_pkr: 6000, min_price_pkr: 4500, sort: 1 },
+  { id: "a2", name: "Scene", name_ur: null, steps: ["t4", "t5"], price: 29, min_price: 22, price_pkr: 8000, min_price_pkr: 6000, sort: 2 },
+  { id: "a3", name: "Emote", name_ur: null, steps: ["t6", "t7"], price: 10, min_price: 8, price_pkr: 2800, min_price_pkr: 2200, sort: 3 },
+];
+
 function priceQuote(pLines, target, rush, deadline) {
   if (!Array.isArray(pLines) || pLines.length < 1 || pLines.length > 20) throw new Error("invalid_lines");
   let def = 0, tot = 0, hours = 0;
@@ -297,12 +304,24 @@ function priceQuote(pLines, target, rush, deadline) {
     const [list, min] = (region.currency === "PKR" ? PKR_RATES : RATES)[l.service] ?? (() => { throw new Error("service_not_found"); })();
     const pkg = pkgPct(l.service, l.qty);
     const d = pkg ? Math.max(r2((list * (100 - pkg)) / 100), min) : list;
-    const price = l.price ?? d;
-    if (!(l.qty > 0) || price < 0) throw new Error("invalid_lines");
-    def += r2(l.qty * d);
-    tot += r2(l.qty * price);
-    hours += l.qty * HOURS[l.service];
-    return { sort: i + 1, service: l.service, qty: l.qty, price, default: d, min, list, package_pct: pkg };
+    if (!(l.qty > 0) || (l.price ?? 0) < 0) throw new Error("invalid_lines");
+    const pkr = region.currency === "PKR";
+    const extras = (l.extras ?? []).filter((e) => e.addon_id).map((e) => {
+      const a = STUDIO_ADDONS.find((x) => x.id === e.addon_id);
+      if (!a) throw new Error("invalid_lines");
+      const n = e.qty ?? 1;
+      if (!(n >= 1 && n <= 50)) throw new Error("invalid_lines");
+      const hrs = a.steps.reduce((m, id) => m + (TASKS.find((t) => t.id === id)?.hours ?? 0), 0);
+      return { addon_id: a.id, name: a.name, qty: n, price: r2(n * (pkr ? a.price_pkr : a.price)), min: r2(n * (pkr ? a.min_price_pkr : a.min_price)), hours: n * hrs };
+    });
+    const exTot = extras.reduce((m, e) => m + e.price, 0);
+    const exMin = extras.reduce((m, e) => m + e.min, 0);
+    const dd = r2(d + exTot / l.qty), mm = r2(min + exMin / l.qty), ll = r2(list + exTot / l.qty);
+    const pr = l.price ?? dd;
+    def += r2(l.qty * dd);
+    tot += r2(l.qty * pr);
+    hours += l.qty * HOURS[l.service] + extras.reduce((m, e) => m + e.hours, 0);
+    return { sort: i + 1, service: l.service, qty: l.qty, price: pr, default: dd, min: mm, list: ll, package_pct: pkg, extras: extras.map(({ min: _m, hours: _h, ...e }) => e) };
   });
   if (target != null && target <= 0) throw new Error("invalid_total");
   const final = target ?? tot;
@@ -315,7 +334,7 @@ function priceQuote(pLines, target, rush, deadline) {
   const today = new Date().toISOString().slice(0, 10);
   const earliest = addWorkDays(BUSY_UNTIL > today ? BUSY_UNTIL : today, Math.ceil(hours / NUMBERS.team_hours_per_day));
   return {
-    lines: out.map((l) => ({ sort: l.sort, service: l.service, qty: l.qty, price: l.price, default: l.default, final: r2(l.price * factor), list: l.list, package_pct: l.package_pct })),
+    lines: out.map((l) => ({ sort: l.sort, service: l.service, qty: l.qty, price: l.price, default: l.default, final: r2(l.price * factor), list: l.list, package_pct: l.package_pct, extras: l.extras })),
     default_total: r2(def), lines_total: r2(tot), final_total: final, discount, discount_pct: pct,
     max_discount_pct: NUMBERS.max_discount_pct, over_max: pct > NUMBERS.max_discount_pct, below_min: below,
     rush_pct: rushPct, rush_amount: rushAmount, client_total: r2(final + rushAmount), work_hours: hours,
@@ -375,6 +394,7 @@ const tables = () => ({
     fixed_order_hours: k === "rigged_character" ? 8 : 0,
     revision_buffer_pct: 10,
   })),
+  studio_addons: STUDIO_ADDONS,
   service_addons: [
     { service_key: "rigged_character", sort: 1, name: "Extra character", hours: 3, anim_pct: 70, price: 6000, min_price: 4500, price_pkr: 6000, min_price_pkr: 4500 },
     { service_key: "rigged_character", sort: 2, name: "Extra scene", hours: 1.5, anim_pct: 0, price: 3000, min_price: 2200, price_pkr: 3000, min_price_pkr: 2200 },
@@ -498,6 +518,15 @@ function rpc(name, a) {
   if (name === "delete_task") return (TASKS = TASKS.filter((t) => t.id !== a.p_id)), null;
   if (name === "save_profit_settings") return (NUMBERS.target_profit_pct = a.p.target, NUMBERS.lowest_profit_pct = a.p.lowest, NUMBERS.revision_buffer_pct = a.p.revision, null);
   if (name === "save_abroad_markup") return (studioCosts = { ...studioCosts, abroad_markup_pct: a.p_pct }), null;
+  if (name === "quote_addons") return STUDIO_ADDONS.map((x) => ({ id: x.id, name: x.name, name_ur: x.name_ur, price: x.price, price_pkr: x.price_pkr, steps: x.steps.map((id) => ({ name: TASKS.find((t) => t.id === id)?.name, name_ur: null })) }));
+  if (name === "save_studio_addon") {
+    const x = { id: a.p.id ?? `a${STUDIO_ADDONS.length + 10}`, name: a.p.name, name_ur: a.p.name_ur, steps: a.p.steps, price: a.p.price, min_price: a.p.min, price_pkr: a.p.price_pkr, min_price_pkr: a.p.min_pkr, sort: STUDIO_ADDONS.length + 1 };
+    const at = STUDIO_ADDONS.findIndex((y) => y.id === x.id);
+    if (at >= 0) STUDIO_ADDONS[at] = { ...STUDIO_ADDONS[at], ...x };
+    else STUDIO_ADDONS.push(x);
+    return x.id;
+  }
+  if (name === "delete_studio_addon") return (STUDIO_ADDONS = STUDIO_ADDONS.filter((y) => y.id !== a.p_id)), null;
   if (name === "preview_quote") return priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
   if (name === "save_quote") {
     const calc = priceQuote(a.p_lines, a.p_target, a.p_rush, a.p_deadline);
@@ -514,7 +543,7 @@ function rpc(name, a) {
       free_revisions: a.p_free_revisions, note_to_client: a.p_note, discount_reason: calc.discount > 0 ? a.p_reason : null,
     });
     lines = lines.filter((l) => l.quote_id !== q.id).concat(
-      calc.lines.map((l) => ({ quote_id: q.id, sort: l.sort, service_key: l.service, qty: l.qty, unit_price: l.price, default_price: l.default })),
+      calc.lines.map((l) => ({ quote_id: q.id, sort: l.sort, service_key: l.service, qty: l.qty, unit_price: l.price, default_price: l.default, extras: (a.p_lines[l.sort - 1]?.extras ?? []) })),
     );
     return q.id;
   }
