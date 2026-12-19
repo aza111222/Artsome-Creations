@@ -20,6 +20,9 @@ export function AddStepsPanel({
   addedIds,
   onClose,
   onAdd,
+  canCreate = true,
+  anyBasis = false,
+  subtitle,
 }: {
   tasks: Task[];
   unit: Unit;
@@ -27,6 +30,11 @@ export function AddStepsPanel({
   addedIds: Set<string>;
   onClose: () => void;
   onAdd: (picked: Task[]) => void;
+  /** The Salesperson's quote picks from the library but never makes tasks. */
+  canCreate?: boolean;
+  /** A quote line can mix per-second and per-item tasks, so nothing is held back for its kind. */
+  anyBasis?: boolean;
+  subtitle?: string;
 }) {
   const { t } = useLanguage();
   const p = t.rates.panel;
@@ -44,7 +52,7 @@ export function AddStepsPanel({
   const all = [...tasks, ...made.filter((m) => !tasks.some((x) => x.id === m.id))];
   const own = basisFor(unit);
   const blocked = (task: Task): string | null =>
-    addedIds.has(task.id) ? g.added : task.basis !== "order" && task.basis !== own ? (task.basis === "item" ? g.onlyItem : g.onlySecond) : null;
+    addedIds.has(task.id) ? g.added : !anyBasis && task.basis !== "order" && task.basis !== own ? (task.basis === "item" ? g.onlyItem : g.onlySecond) : null;
   const needle = query.trim().toLowerCase();
   const shown = all
     .filter((x) => (part === "all" || x.part === part) && (!needle || x.name.toLowerCase().includes(needle)))
@@ -75,7 +83,7 @@ export function AddStepsPanel({
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <h2 id="add-steps-title" className="text-xl">{g.stepsPanel}</h2>
               <span className="text-sm text-muted">
-                {serviceName} · {g.soldAs.replace("{unit}", p.units[unit])}
+                {subtitle ?? `${serviceName} · ${g.soldAs.replace("{unit}", p.units[unit])}`}
               </span>
             </div>
             <button type="button" className="btn-icon min-h-11 flex-none text-muted" aria-label={p.close} onClick={() => closeDialog(ref.current)}>
@@ -135,12 +143,14 @@ export function AddStepsPanel({
               </li>
             );
           })}
-          <li>
-            <button type="button" className="flex min-h-12 w-full items-center gap-2 rounded-xl px-2 text-sm font-semibold text-accent hover:bg-inset" onClick={() => setCreating(true)}>
-              <Plus aria-hidden className="size-4" />
-              {g.createTask}
-            </button>
-          </li>
+          {canCreate ? (
+            <li>
+              <button type="button" className="flex min-h-12 w-full items-center gap-2 rounded-xl px-2 text-sm font-semibold text-accent hover:bg-inset" onClick={() => setCreating(true)}>
+                <Plus aria-hidden className="size-4" />
+                {g.createTask}
+              </button>
+            </li>
+          ) : null}
         </ul>
 
         <div className="flex items-center gap-2.5 border-t border-line/60 p-4">

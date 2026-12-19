@@ -3,6 +3,10 @@
 > Last session: 14-15 Dec 2026 (Edit service naya look, icons, Services toolbar, set target switches; PRs #54-#59 merged) · pehle: 14 Dec (Edit service redesign, PR #53, 5 screens) · pehle: 13 Dec 2026 (Pricing settings card, order-price list, Set all to target; PRs #47, #48, #50 merged) · pehle: 12 Dec (PR #45) · branch `main` · working tree clean, sab push ho chuka.
 
 
+## 000000000. 19 Dec - Quote flow design preview (PR "Quote flow design preview")
+Naya `src/components/chat/quote-builder.tsx` + preview page `/leads/quote-design` (sample data, kuch save nahi, live Quote tab nahi badla). Aza ne DB changes se pehle sirf design chuna. Strings: `quoteFlow` in en.ts / ur-latn.ts. Test+shots: `scripts/ui-check/shot-quote-flow.mjs` (docs/ui-shots/quote-flow/).
+**Agla (Aza ki ijazat chahiye, online DB):** brief items table (naam, service, description, refs), quote_lines mein items / untick tasks / seconds, naya price function (untick task ka hissa task ghante / service ghante se kam). Phir builder ko live QuotePanel se jodna.
+
 ## 00000000. 17 Dec — Users tab login status (PR "Users login status")
 All users mein naya **Login** column (`login-status.tsx`): hara dot "Logged in" + aakhri login date, orange dot "Invite pending" + "Invited <date>" (`last_sign_in_at` null). Naya chip "Invite pending" (sirf active accounts; band account Off mein). Side sheet mein bhi wahi status. DB change nahi (`last_sign_in_at` pehle se aata hai). Board: /mnt/project-files/design/users-login-status-board.html. Shots: `shot-users-lists.mjs`.
 **BACKLOG (abhi code nahi, Aza ki baat):** naya user phone, address, city khud bharega (New user form mein ye fields nahi). Jab wo sab bhar de to company ko yaqeen ho ke banda verify hai, KYC/identity verification jaisi (baad mein shayad add hogi). Tay karna baqi: kaun si fields, kaunsa verified status/badge.
