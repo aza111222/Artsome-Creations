@@ -13,7 +13,7 @@ import { formatMoney } from "@/lib/money";
 export type SvcKey = "emote" | "character" | "background" | "frame" | "video";
 type TaskKey = "rough" | "ink" | "color" | "shade" | "sep" | "rig" | "smart" | "sfx" | "cam" | "vid" | "fRough" | "fInk" | "fColor" | "fShade";
 export type BriefEntry = { name: string; svc: SvcKey; text: string; refs: string[] };
-type Line = { id: string; items: string[]; off: TaskKey[]; secs: number };
+type Line = { id: string; items: string[]; off: TaskKey[]; secs: number; extra?: TaskKey[] };
 type Section = { id: string; svc: SvcKey; lines: Line[] };
 
 const SERVICES: SvcKey[] = ["emote", "character", "background", "frame", "video"];
@@ -44,10 +44,16 @@ export const SAMPLE_BRIEF: BriefEntry[] = [
   { name: "Forest", svc: "background", text: "Dark forest at night, leaves moving, slow camera move to the right. 5 seconds.", refs: ["Image", "Image", "Video"] },
 ];
 
+/** Every task of the library with its sample hours and whether it is priced per second (for extra tasks). */
+const LIBRARY: Record<string, { per: boolean; hours: number }> = {};
+for (const svc of SERVICES) for (const [key, per] of TASKS[svc]) LIBRARY[key] ??= { per, hours: HOURS[svc][key] ?? 0 };
+const ALL_TASKS = Object.keys(LIBRARY) as TaskKey[];
+/** The tasks of a line: the service's own, then the extra ones the Salesperson added. */
+const tasksOf = (svc: SvcKey, line: Line): [TaskKey, boolean][] => [...TASKS[svc], ...(line.extra ?? []).map((k): [TaskKey, boolean] => [k, LIBRARY[k].per])];
 const taskCost = (svc: SvcKey, line: Line, key: TaskKey, perSecond: boolean) =>
-  (HOURS[svc][key] ?? 0) * (perSecond ? line.secs : 1) * line.items.length * RATE;
+  (HOURS[svc][key] ?? LIBRARY[key]?.hours ?? 0) * (perSecond ? line.secs : 1) * line.items.length * RATE;
 const lineTotal = (svc: SvcKey, line: Line) =>
-  TASKS[svc].reduce((sum, [key, per]) => sum + (line.off.includes(key) ? 0 : taskCost(svc, line, key, per)), 0);
+  tasksOf(svc, line).reduce((sum, [key, per]) => sum + (line.off.includes(key) ? 0 : taskCost(svc, line, key, per)), 0);
 
 let counter = 0;
 const uid = () => `n${++counter}`;
@@ -60,6 +66,8 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
   // The one item whose Brief is open inside its line's "Brief details" toggle (closed by default).
   // The line whose "+ Add" list of remaining Brief items is open.
   const [addOpen, setAddOpen] = useState<string | null>(null);
+  // The line whose "+ Add task" list is open.
+  const [taskOpen, setTaskOpen] = useState<string | null>(null);
   const [peek, setPeek] = useState<{ line: string; name: string } | null>(null);
   const [sections, setSections] = useState<Section[]>(() => [
     { id: "s1", svc: "emote", lines: [{ id: "l1", items: ["Smile emote", "Wink emote", "Angry emote", "Sleepy emote"], off: [], secs: 3 }, { id: "l2", items: ["Crying emote"], off: ["shade"], secs: 3 }] },
@@ -141,7 +149,7 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                 <p className="mt-2 text-sm text-muted">{ofSvc ? f.inQuote.replace("{n}", String(inSec)).replace("{total}", String(ofSvc)) : f.noBrief}</p>
 
                 {sec.lines.map((line, i) => {
-                  const showSecs = TASKS[sec.svc].some(([k, per]) => per && !line.off.includes(k));
+                  const showSecs = tasksOf(sec.svc, line).some(([k, per]) => per && !line.off.includes(k));
                   return (
                     <div key={line.id} className={`mt-4 ${i > 0 ? "border-t border-line pt-4" : ""}`}>
                       <p className="mb-1.5 text-sm text-muted">{f.which}</p>
@@ -249,7 +257,7 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                         <>
                           <p className="mt-4 mb-1 text-sm text-muted">{f.tasks}</p>
                           <ul>
-                            {TASKS[sec.svc].map(([key, per]) => {
+                            {tasksOf(sec.svc, line).map(([key, per]) => {
                               const on = !line.off.includes(key);
                               return (
                                 <li key={key}>
@@ -259,7 +267,14 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                                     aria-checked={on}
                                     disabled={sent}
                                     className="flex min-h-11 w-full items-center gap-3 text-left"
-                                    onClick={() => patchLine(sec.id, line.id, (l) => ({ ...l, off: on ? [...l.off, key] : l.off.filter((x) => x !== key) }))}
+                                    onClick={() =>
+                                      patchLine(sec.id, line.id, (l) =>
+                                        // An extra task is taken out again; a service task is only unticked.
+                                        (l.extra ?? []).includes(key)
+                                          ? { ...l, extra: (l.extra ?? []).filter((x) => x !== key) }
+                                          : { ...l, off: on ? [...l.off, key] : l.off.filter((x) => x !== key) },
+                                      )
+                                    }
                                   >
                                     <span className={`flex size-[22px] flex-none items-center justify-center rounded-md border ${on ? "border-btn bg-btn text-on" : "border-line bg-card"}`}>
                                       {on ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : null}
@@ -271,6 +286,38 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                               );
                             })}
                           </ul>
+                          {!sent ? (
+                            <div className="mt-1">
+                              {(() => {
+                                const more = ALL_TASKS.filter((k) => !tasksOf(sec.svc, line).some(([x]) => x === k));
+                                if (more.length === 0) return null;
+                                return (
+                                  <>
+                                    <button type="button" aria-expanded={taskOpen === line.id} className="btn-ghost btn-compact" onClick={() => setTaskOpen(taskOpen === line.id ? null : line.id)}>
+                                      {f.addTask}
+                                    </button>
+                                    {taskOpen === line.id ? (
+                                      <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={f.addTask}>
+                                        {more.map((k) => (
+                                          <button
+                                            key={k}
+                                            type="button"
+                                            className="min-h-9 rounded-full border border-line px-3 text-sm font-semibold hover:bg-soft"
+                                            onClick={() => {
+                                              patchLine(sec.id, line.id, (l) => ({ ...l, extra: [...(l.extra ?? []), k] }));
+                                              if (more.length <= 1) setTaskOpen(null);
+                                            }}
+                                          >
+                                            + {f.tasksList[k]}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    ) : null}
+                                  </>
+                                );
+                              })()}
+                            </div>
+                          ) : null}
                           {showSecs ? (
                             <div className="mt-1.5 flex items-center justify-between border-t border-line pt-3">
                               <span>{f.seconds}</span>

@@ -65,6 +65,15 @@ const rs = (n) => `Rs ${n.toLocaleString("en-US")}`;
   await page.getByRole("checkbox", { name: /Rough Sketch/ }).first().click();
   assert.notEqual(await total(), start);
   await page.getByRole("checkbox", { name: /Rough Sketch/ }).first().click();
+  // Extra task: add one the service does not have (Bone Rigging), it counts; unticking it takes it out.
+  const beforeExtra = await total();
+  await page.getByRole("button", { name: "+ Add task" }).first().click();
+  await page.getByRole("button", { name: "+ Bone Rigging" }).click();
+  await page.getByRole("checkbox", { name: /Bone Rigging/ }).first().waitFor();
+  assert.notEqual(await total(), beforeExtra, "extra task changes the total");
+  await page.screenshot({ path: `${OUT}/en-extra-task.png` });
+  await page.getByRole("checkbox", { name: /Bone Rigging/ }).first().click();
+  assert.equal(await total(), beforeExtra, "removing the extra task restores the total");
   // Remove every chip in the second line: warning shows, Send disabled.
   await page.getByRole("button", { name: "Remove Crying emote" }).click();
   await page.getByRole("button", { name: "Remove Sleepy emote" }).click();
