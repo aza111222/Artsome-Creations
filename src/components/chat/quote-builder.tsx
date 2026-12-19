@@ -259,7 +259,14 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
 
                       {line.items.length > 0 ? (
                         <>
-                          <p className="mt-4 mb-1 text-sm text-muted">{f.tasks}</p>
+                          <div className="mt-4 mb-1 flex items-center justify-between gap-3">
+                            <p className="text-sm text-muted">{f.tasks}</p>
+                            {!sent && ALL_TASKS.some((k) => !tasksOf(sec.svc, line).some(([x]) => x === k)) ? (
+                              <button type="button" className="btn-ghost btn-compact flex-none" onClick={() => setTaskPanel({ sec: sec.id, line: line.id })}>
+                                {f.addTask}
+                              </button>
+                            ) : null}
+                          </div>
                           <ul>
                             {tasksOf(sec.svc, line).map(([key, per]) => {
                               const on = !line.off.includes(key);
@@ -290,13 +297,6 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                               );
                             })}
                           </ul>
-                          {!sent && ALL_TASKS.some((k) => !tasksOf(sec.svc, line).some(([x]) => x === k)) ? (
-                            <div className="mt-1">
-                              <button type="button" className="btn-ghost btn-compact" onClick={() => setTaskPanel({ sec: sec.id, line: line.id })}>
-                                {f.addTask}
-                              </button>
-                            </div>
-                          ) : null}
                           {showSecs ? (
                             <div className="mt-1.5 flex items-center justify-between border-t border-line pt-3">
                               <span>{f.seconds}</span>
