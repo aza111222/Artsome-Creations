@@ -48,6 +48,10 @@ const rs = (n) => `Rs ${n.toLocaleString("en-US")}`;
   await page.getByRole("button", { name: "Details of Smile emote" }).click();
   await page.getByRole("note").getByText("Happy face, eyes close, small bounce.", { exact: false }).waitFor();
   await page.screenshot({ path: `${OUT}/en-chip-details.png` });
+  // The box closes from its own header arrow too.
+  await page.getByRole("button", { name: "Hide details" }).click();
+  assert.equal(await page.getByRole("note").count(), 0);
+  await page.getByRole("button", { name: "Details of Smile emote" }).click();
   await page.getByRole("button", { name: "Details of Smile emote" }).click();
   assert.equal(await page.getByRole("note").count(), 0);
   // The line toggle is closed at first, opens all details of the line, closes again.

@@ -177,10 +177,13 @@ export function QuoteBuilder({ brief = SAMPLE_BRIEF, initialTab = "quote" }: { b
                         ))}
                       </div>
                       {line.items.includes(peek ?? "") ? (
-                        <div className="mt-2 rounded-lg bg-inset px-3 py-2 text-sm" role="note">
-                          <b>{peek}</b>
+                        <div className="mt-2 rounded-lg bg-inset px-3 py-1 text-sm" role="note">
+                          <button type="button" className="flex min-h-9 w-full items-center gap-2 text-left" aria-label={f.hideDetails} onClick={() => setPeek(null)}>
+                            <b className="flex-1">{peek}</b>
+                            <ChevronDown aria-hidden className="size-4 rotate-180 text-accent" />
+                          </button>
                           <p>{brief.find((b) => b.name === peek)?.text}</p>
-                          <p className="mt-1 text-muted">{brief.find((b) => b.name === peek)?.refs.join(" · ")}</p>
+                          <p className="mt-1 pb-1 text-muted">{brief.find((b) => b.name === peek)?.refs.join(" · ")}</p>
                         </div>
                       ) : null}
                       {line.items.length > 0 ? (
